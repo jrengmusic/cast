@@ -64,6 +64,9 @@ transform operations a format cell may declare (§8).
 | @id     | placeholder      | `placeholder`        | Placeholder token name.                                     |
 | @id     | rows             | `rows`               | --tables JSON output key.                                   |
 | @id     | separator        | `separator`          | Separator column key.                                       |
+| @id     | cast             | `cast`               | Sync info-file cast table name.                             |
+| @id     | patch            | `patch`              | Sync info-file patch table name.                            |
+| @id     | resources        | `resources`          | Sync info-file resources table name.                        |
 | @id     | submodule        | `submodule`          | Sync info-file submodule table name.                        |
 | @id     | symbol           | `symbol`             | Index symbol column key.                                    |
 | @id     | sync             | `sync`               | --sync CLI flag word.                                       |

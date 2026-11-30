@@ -77,6 +77,9 @@ extern const juce::Identifier owner;           ///< Wrapper's parent shape ordin
 extern const juce::Identifier placeholder;     ///< Placeholder token name.
 extern const juce::Identifier rows;            ///< --tables JSON output key.
 extern const juce::Identifier separator;       ///< Separator column key.
+extern const juce::Identifier cast;            ///< Sync info-file cast table name.
+extern const juce::Identifier patch;           ///< Sync info-file patch table name.
+extern const juce::Identifier resources;       ///< Sync info-file resources table name.
 extern const juce::Identifier submodule;       ///< Sync info-file submodule table name.
 extern const juce::Identifier symbol;          ///< Index symbol column key.
 extern const juce::Identifier sync;            ///< --sync CLI flag word.

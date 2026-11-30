@@ -72,13 +72,13 @@ juce::Result Sync::isSubmoduleDeclared (const juce::File& sourceRoot, const juce
 {
     if (const auto result { isSubmoduleListed (sourceRoot,
             getDiskPaths (sourceRoot, sourceKernelNames, getIgnorePatterns (sourceInfo)),
-            getDeclaredSubmodulePaths (sourceInfo), jam::HashSet<juce::String> {}) };
+            getDeclaredSubmodulePaths (sourceInfo, sourceKernelNames), jam::HashSet<juce::String> {}) };
         not result.wasOk())
         return result;
 
     if (const auto result { isSubmoduleListed (targetRoot,
             getDiskPaths (targetRoot, targetKernelNames, getIgnorePatterns (targetInfo)),
-            getDeclaredSubmodulePaths (targetInfo), targetKernelSubmodulePaths) };
+            getDeclaredSubmodulePaths (targetInfo, targetKernelNames), targetKernelSubmodulePaths) };
         not result.wasOk())
         return result;
 
@@ -342,6 +342,20 @@ jam::HashSet<juce::String> Sync::getDeclaredModuleNames (const Model& info)
     return names;
 }
 
+const jam::Array<juce::Identifier>& Sync::getDirectoryTables()
+{
+    static const jam::Array<juce::Identifier> directoryTables { Id::cast, Id::resources, Id::patch };
+
+    return directoryTables;
+}
+
+juce::String Sync::getDirectoryPath (const Model& info, const juce::Identifier& tableId, const Model::Element& row)
+{
+    static const auto slashText { juce::String::charToString (Chars::slash) };
+
+    return tableId.toString() + slashText + info.getValue (row, Id::path);
+}
+
 jam::HashSet<juce::String> Sync::getKernelModuleNames (const Model& info)
 {
     static const auto kernelClassText { Id::kernel.toString() };
@@ -351,6 +365,11 @@ jam::HashSet<juce::String> Sync::getKernelModuleNames (const Model& info)
     for (auto* row : info.getTableRows (Id::tokenModule))
         if (info.getValue (*row, Id::codeClass).compare (kernelClassText) == 0)
             names.insert (info.getValue (*row, Id::name));
+
+    for (const auto& tableId : getDirectoryTables())
+        for (auto* row : info.getTableRows (tableId))
+            if (info.getValue (*row, Id::codeClass).compare (kernelClassText) == 0)
+                names.insert (tableId.toString());
 
     return names;
 }
@@ -367,17 +386,26 @@ jam::Array<juce::String> Sync::getIgnorePatterns (const Model& info)
 
 juce::String Sync::getSubmodulePath (const Model& info, const Model::Element& row)
 {
-    static const auto slashText { juce::String::charToString (Chars::slash) };
-
-    return info.getValue (row, Id::tokenModule) + slashText + info.getValue (row, Id::path);
+    return info.getValue (row, Id::path);
 }
 
-jam::HashSet<juce::String> Sync::getDeclaredSubmodulePaths (const Model& info)
+jam::HashSet<juce::String> Sync::getDeclaredSubmodulePaths (const Model& info,
+    const jam::HashSet<juce::String>& kernelNames)
 {
     jam::HashSet<juce::String> paths;
 
     for (auto* row : info.getTableRows (Id::submodule))
-        paths.insert (getSubmodulePath (info, *row));
+    {
+        const auto path { getSubmodulePath (info, *row) };
+
+        if (kernelNames.contains (getKernelScopeName (path)))
+            paths.insert (path);
+    }
+
+    for (const auto& tableId : getDirectoryTables())
+        if (kernelNames.contains (tableId.toString()))
+            for (auto* row : info.getTableRows (tableId))
+                paths.insert (getDirectoryPath (info, tableId, *row));
 
     return paths;
 }
@@ -391,6 +419,11 @@ jam::HashSet<juce::String> Sync::getKernelSubmodulePaths (const Model& info)
     for (auto* row : info.getTableRows (Id::submodule))
         if (info.getValue (*row, Id::codeClass).compare (kernelClassText) == 0)
             paths.insert (getSubmodulePath (info, *row));
+
+    for (const auto& tableId : getDirectoryTables())
+        for (auto* row : info.getTableRows (tableId))
+            if (info.getValue (*row, Id::codeClass).compare (kernelClassText) == 0)
+                paths.insert (getDirectoryPath (info, tableId, *row));
 
     return paths;
 }
@@ -442,6 +475,11 @@ jam::Array<juce::File> Sync::getSyncFiles (const juce::File& root, const Model& 
     for (auto* row : info.getTableRows (Id::submodule))
         if (info.getValue (*row, Id::codeClass).compare (kernelClassText) == 0)
             files.add (root.getChildFile (getSubmodulePath (info, *row)));
+
+    for (const auto& tableId : getDirectoryTables())
+        for (auto* row : info.getTableRows (tableId))
+            if (info.getValue (*row, Id::codeClass).compare (kernelClassText) == 0)
+                files.add (root.getChildFile (getDirectoryPath (info, tableId, *row)));
 
     return files;
 }

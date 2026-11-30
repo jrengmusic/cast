@@ -511,8 +511,8 @@ private:
     static jam::Array<juce::String> getIgnorePatterns (const Model& info);
 
     /**
-     * @brief Returns @p row's own root-relative submodule path -- its
-     *        module name, a slash, and its own @c path cell.
+     * @brief Returns @p row's own root-relative submodule path from its
+     *        @c path cell.
      *
      * @param info The parsed info file @p row belongs to.
      * @param row  The @c ## submodule row whose path is built.
@@ -521,13 +521,34 @@ private:
     static juce::String getSubmodulePath (const Model& info, const Model::Element& row);
 
     /**
+     * @brief Returns the root-directory table identifiers synced alongside
+     *        @c ## submodule -- @c cast, @c resources, and @c patch.
+     *
+     * @returns The root-directory table identifiers, in canonical order.
+     */
+    static const jam::Array<juce::Identifier>& getDirectoryTables();
+
+    /**
+     * @brief Returns @p row's own root-relative directory-table path -- its
+     *        table name, a slash, and its own @c path cell.
+     *
+     * @param info    The parsed info file @p row belongs to.
+     * @param tableId The root-directory table identifier naming the root directory.
+     * @param row     The directory-table row whose path is built.
+     * @returns The root-relative path of @p row's own file.
+     */
+    static juce::String getDirectoryPath (const Model& info, const juce::Identifier& tableId, const Model::Element& row);
+
+    /**
      * @brief Returns every @c ## submodule row's own root-relative path in
      *        @p info, every class alike.
      *
-     * @param info The parsed info file whose submodule table is read.
-     * @returns @p info's own declared submodule paths.
+     * @param info        The parsed info file whose submodule and directory tables are read.
+     * @param kernelNames The kernel-classed directory names to include.
+     * @returns @p info's own declared paths under @p kernelNames.
      */
-    static jam::HashSet<juce::String> getDeclaredSubmodulePaths (const Model& info);
+    static jam::HashSet<juce::String> getDeclaredSubmodulePaths (const Model& info,
+        const jam::HashSet<juce::String>& kernelNames);
 
     /**
      * @brief Returns every @c ## submodule row's own root-relative path
