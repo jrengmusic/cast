@@ -8,12 +8,12 @@
 /**
  * @struct Sync
  * @brief Mirrors one framework's kernel onto another's -- parses each
- *        root's own @c user-modules-info.md, validates the
- *        sync-specific gates through its own check members, then walks the source's
- *        own kernel @c ## submodule rows, transforms each file, and
- *        writes it into the target root. A file the target holds in a
+ *        root's own @c user-modules-info.md, validates the sync-specific
+ *        gates through its own check members, then walks the source's own
+ *        kernel rows across @c ## submodule and the root-directory tables
+ *        (@c ## cast, @c ## resources, @c ## patch), transforms each file,
+ *        and writes it into the target root. A file the target holds in a
  *        @c ## region keeps its own region lines. Sync deletes nothing.
- *
  * Sync owns no state of its own -- every member is static, matching
  * Validator and Transforms. run() is the one public entry point; every
  * other member is a step of its own pipeline, threaded by value through
@@ -55,10 +55,10 @@ private:
     static juce::String getNormalizedPath (const juce::String& relativePath);
 
     /**
-     * @brief Resolves both roots' own @c filePrefix, module-name sets, and
-     *        kernel submodule path sets, checks isKernelDeclared() and
-     *        isSubmoduleDeclared(), then runs runWalk().
-     *
+     * @brief Resolves both roots' own @c filePrefix, scope-name sets
+     *        (@c ## module plus root-directory tables), and kernel path
+     *        sets, checks isKernelDeclared() and isSubmoduleDeclared(),
+     *        then runs runWalk().
      * @param sourceRoot The framework root sync reads from.
      * @param targetRoot The framework root sync writes into.
      * @param sourceInfo @p sourceRoot's own parsed info file.
@@ -73,9 +73,10 @@ private:
     /**
      * @brief Checks the listing gate at both roots, then the
      *        correspondence gate between the source's and the target's
-     *        kernel submodule paths, through isSubmoduleListed() and
-     *        isCorresponding(). At the target, a
-     *        kernel row's file can be absent, because sync writes it.
+     *        kernel paths (from @c ## submodule and the root-directory
+     *        tables), through isSubmoduleListed() and isCorresponding().
+     *        At the target, a kernel row's file can be absent, because
+     *        sync writes it.
      *
      * @param sourceRoot                 The framework root sync reads from.
      * @param targetRoot                 The framework root sync writes into.
@@ -84,13 +85,13 @@ private:
      * @param targetInfo                 @p targetRoot's own parsed info
      *                                   file.
      * @param sourceKernelNames          @p sourceRoot's own
-     *                                   @c kernel-classed module names.
+     *                                   @c kernel-classed scope names.
      * @param targetKernelNames          @p targetRoot's own
-     *                                   @c kernel-classed module names.
+     *                                   @c kernel-classed scope names.
      * @param sourceKernelSubmodulePaths @p sourceRoot's own
-     *                                   @c kernel-classed submodule paths.
+     *                                   @c kernel-classed synced paths.
      * @param targetKernelSubmodulePaths @p targetRoot's own
-     *                                   @c kernel-classed submodule paths.
+     *                                   @c kernel-classed synced paths.
      * @param sourceFilePrefix           @p sourceRoot's own identity
      *                                   @c filePrefix value.
      * @param targetFilePrefix           @p targetRoot's own identity
@@ -135,9 +136,9 @@ private:
 
     /**
      * @brief Builds the ordered replacement pairs and the source's own
-     *        kernel submodule file list, runs runContamination() over
-     *        them, then, once clean, runTransform().
-     *
+     *        kernel file list (from @c ## submodule and the root-directory
+     *        tables), runs runContamination() over them, then, once clean,
+     *        runTransform().
      * @param sourceRoot        The framework root sync reads from.
      * @param targetRoot        The framework root sync writes into.
      * @param sourceInfo        @p sourceRoot's own parsed info file.
@@ -161,8 +162,8 @@ private:
      *        of Sync's own two-pass walk. The contamination fatal
      *        must stop the run before any write, never after.
      *
-     * @param sourceFiles         The source's own kernel submodule rows'
-     *                            files.
+     * @param sourceFiles         The source's own kernel files from
+     *                            @c ## submodule and the root-directory tables.
      * @param sourceRoot          The framework root @p sourceFiles are
      *                            resolved under.
      * @param sourceInfo          @p sourceRoot's own parsed info file.
@@ -187,8 +188,8 @@ private:
      *        own two-pass walk, run only once runContamination() has
      *        cleared every file.
      *
-     * @param sourceFiles        The source's own kernel submodule rows'
-     *                           files.
+     * @param sourceFiles        The source's own kernel files from
+     *                           @c ## submodule and the root-directory tables.
      * @param sourceRoot         The framework root @p sourceFiles are
      *                           resolved under.
      * @param targetRoot         The framework root each file is written
@@ -219,8 +220,8 @@ private:
      * @brief Runs getSyncResults(), collects every written path, and, when
      *        every file wrote or was already current, prints the report.
      *
-     * @param sourceFiles        The source's own kernel submodule rows'
-     *                           files.
+     * @param sourceFiles        The source's own kernel files from
+     *                           @c ## submodule and the root-directory tables.
      * @param sourceRoot         The framework root @p sourceFiles are
      *                           resolved under.
      * @param targetRoot         The framework root each file is written
@@ -493,12 +494,14 @@ private:
     static jam::HashSet<juce::String> getDeclaredModuleNames (const Model& info);
 
     /**
-     * @brief Returns every module row's own name whose @c class cell is
-     *        @c kernel -- every other class value is provision
-     *        and is never walked.
+     * @brief Returns every @c ## module row's own name whose @c class cell
+     *        is @c kernel, plus every root-directory table name in
+     *        getDirectoryTables() holding at least one @c kernel row --
+     *        every other class value is provision and is never walked.
      *
-     * @param info The parsed info file whose module table is read.
-     * @returns @p info's own @c kernel-classed module names.
+     * @param info The parsed info file whose module and root-directory
+     *             tables are read.
+     * @returns @p info's own @c kernel-classed scope names.
      */
     static jam::HashSet<juce::String> getKernelModuleNames (const Model& info);
 
@@ -540,10 +543,12 @@ private:
     static juce::String getDirectoryPath (const Model& info, const juce::Identifier& tableId, const Model::Element& row);
 
     /**
-     * @brief Returns every @c ## submodule row's own root-relative path in
-     *        @p info, every class alike.
+     * @brief Returns every declared root-relative path under @p kernelNames
+     *        across @c ## submodule and each root-directory table in
+     *        getDirectoryTables(), every class alike.
      *
-     * @param info        The parsed info file whose submodule and directory tables are read.
+     * @param info        The parsed info file whose submodule and
+     *                    root-directory tables are read.
      * @param kernelNames The kernel-classed directory names to include.
      * @returns @p info's own declared paths under @p kernelNames.
      */
@@ -551,12 +556,14 @@ private:
         const jam::HashSet<juce::String>& kernelNames);
 
     /**
-     * @brief Returns every @c ## submodule row's own root-relative path
-     *        whose @c class cell is @c kernel -- every other class value is
-     *        provision and is never walked.
+     * @brief Returns every @c kernel-classed row's own root-relative path
+     *        across @c ## submodule and every root-directory table in
+     *        getDirectoryTables() -- every other class value is provision
+     *        and is never walked.
      *
-     * @param info The parsed info file whose submodule table is read.
-     * @returns @p info's own @c kernel-classed submodule paths.
+     * @param info The parsed info file whose submodule and root-directory
+     *             tables are read.
+     * @returns @p info's own @c kernel-classed synced paths.
      */
     static jam::HashSet<juce::String> getKernelSubmodulePaths (const Model& info);
 
@@ -597,11 +604,13 @@ private:
         const jam::HashSet<juce::String>& kernelNames, const jam::Array<juce::String>& ignorePatterns);
 
     /**
-     * @brief Returns the file of every @c kernel-classed @c ## submodule
-     *        row in @p info, in authored order.
+     * @brief Returns the file of every @c kernel-classed row across
+     *        @c ## submodule and each root-directory table in
+     *        getDirectoryTables(), in authored order.
      *
      * @param root The framework root each row's path is resolved against.
-     * @param info The parsed info file whose submodule table is read.
+     * @param info The parsed info file whose submodule and root-directory
+     *             tables are read.
      * @returns The files sync reads, in the rows' own order.
      */
     static jam::Array<juce::File> getSyncFiles (const juce::File& root, const Model& info);
@@ -891,7 +900,7 @@ private:
      * @brief Checks that every directory at @p root whose own name starts
      *        with @p filePrefix is declared in @p declaredNames -- the
      *        @c \<filePrefix\>* declaration fatal, checked at each
-     *        root).
+     *        root.
      *
      * @param root          The sync root walked for @p filePrefix's own
      *                      directories.
@@ -907,16 +916,17 @@ private:
 
     /**
      * @brief Checks that the files on disk under a root's own kernel
-     *        scopes are exactly the files its @c ## submodule rows name --
-     *        except that a declared file listed in @p writablePaths can be
-     *        absent, because sync writes it.
+     *        scopes are exactly the files its @c ## submodule and
+     *        root-directory tables (@c ## cast, @c ## resources,
+     *        @c ## patch) name -- except that a declared file listed in
+     *        @p writablePaths can be absent, because sync writes it.
      *
      * @param root          The sync root, named in a failure.
      * @param diskPaths     The root-relative paths on disk under the
      *                      root's own kernel scopes, after the ignore
      *                      globs.
-     * @param declaredPaths The root-relative paths the root's own
-     *                      @c ## submodule rows name.
+     * @param declaredPaths The root-relative paths declared in
+     *                      @c ## submodule and the root-directory tables.
      * @param writablePaths The declared paths that can be absent from disk.
      * @returns juce::Result::ok() when the two sets agree, or a failure
      *          naming @p root and the first differing path, in ascending
@@ -929,14 +939,14 @@ private:
      * @brief Checks that @p sourceKernelNames, each name transformed by
      *        the @p sourceFilePrefix-to-@p targetFilePrefix pair,
      *        corresponds one to one with @p targetKernelNames. A name is a
-     *        module name or a submodule path.
+     *        kernel scope name (module or root directory) or a synced path.
      *
      * @param sourceRoot        The sync source root, named in a failure.
      * @param targetRoot        The sync target root, named in a failure.
-     * @param sourceKernelNames The source's own @c kernel-classed module
-     *                          names or submodule paths.
-     * @param targetKernelNames The target's own @c kernel-classed module
-     *                          names or submodule paths.
+     * @param sourceKernelNames The source's own @c kernel-classed scope
+     *                          names or synced paths.
+     * @param targetKernelNames The target's own @c kernel-classed scope
+     *                          names or synced paths.
      * @param sourceFilePrefix  The source's own identity @c filePrefix
      *                          value.
      * @param targetFilePrefix  The target's own identity @c filePrefix
@@ -944,6 +954,7 @@ private:
      * @returns juce::Result::ok() when the two sets correspond, or a
      *          failure naming both roots and the first differing name, in
      *          ascending order.
+     */
      */
     static juce::Result isCorresponding (const juce::File& sourceRoot, const juce::File& targetRoot,
         const jam::HashSet<juce::String>& sourceKernelNames, const jam::HashSet<juce::String>& targetKernelNames,
