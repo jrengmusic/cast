@@ -137,21 +137,39 @@ Every field is a complete literal; nothing downstream derives, concatenates, or 
 | @user-module | jam_markdown_graphics | Markdown and mermaid materialisation, layout and view component                                  |
 | @user-module | jam_terminal          | VT read-side engine, TTY, protocol vocabulary, keyboard encoding                                 |
 | @user-module | jam_tui               | Terminal user interface components, painted through the terminal graphics context                |
+| @user-module | jam_audio_devices     | JAM Audio Device Abstractions                                                                    |
+| @user-module | jam_syntax_tree       | Programming-language tokenizers and parsers over jam::Document                                   |
 +--------------+-----------------------+--------------------------------------------------------------------------------------------------+
 
 ## program module
 
-+---------------+----------------+
-| name          | value          |
-+===============+================+
-| core          | juce_core      |
-| events        | juce_events    |
-| jamCore       | jam_core       |
-| jamDocument   | jam_document   |
-| jamMarkdown   | jam_markdown   |
-| jamWeb        | jam_web        |
-| jamSubprocess | jam_subprocess |
-+---------------+----------------+
++---------------------+-----------------------+
+| name                | value                 |
++=====================+=======================+
+| core                | juce_core             |
+| events              | juce_events           |
+| jamCore             | jam_core              |
+| jamDocument         | jam_document          |
+| jamMarkdown         | jam_markdown          |
+| jamWeb              | jam_web               |
+| dataStructures      | juce_data_structures  |
+| graphics            | juce_graphics         |
+| guiBasics           | juce_gui_basics       |
+| audioProcessors     | juce_audio_processors |
+| audioDevices        | juce_audio_devices    |
+| jamFreetype         | jam_freetype          |
+| jamGraphics         | jam_graphics          |
+| jamDataStructures   | jam_data_structures   |
+| jamStyle            | jam_style             |
+| jamGui              | jam_gui               |
+| jamMermaidDiagram   | jam_mermaid_diagram   |
+| jamMarkdownGraphics | jam_markdown_graphics |
+| jamTerminal         | jam_terminal          |
+| jamTui              | jam_tui               |
+| jamAudioDevices     | jam_audio_devices     |
+| jamSubprocess       | jam_subprocess        |
+| jamSyntaxTree       | jam_syntax_tree       |
++---------------------+-----------------------+
 
 ## program user module
 
@@ -214,11 +232,16 @@ Every field is a complete literal; nothing downstream derives, concatenates, or 
 
 ## binary
 
-+------------+---------------------------------+--------------------------+
-| name       | value                           | description              |
-+============+=================================+==========================+
-| castOutput | Source/resources/cast-output.md | Output document resource |
-+------------+---------------------------------+--------------------------+
++-------------+---------------------------------+----------------------------------------------+
+| name        | value                           | description                                  |
++=============+=================================+==============================================+
+| castOutput  | Source/resources/cast-output.md | Output document resource                     |
+| styleSheet  | Source/style.css                | Stylesheet, embedded as BinaryData           |
+| settings    | Source/settings.md              | Default keybindings, embedded as BinaryData  |
+| theme       | Source/theme.md                 | Default theme header, embedded as BinaryData |
+| parameters  | Source/parameters.md            | Model parameters, embedded as BinaryData     |
+| panelLayout | Source/layout/PanelLayout.html  | Panel layout, embedded as BinaryData         |
++-------------+---------------------------------+----------------------------------------------+
 
 ## library
 

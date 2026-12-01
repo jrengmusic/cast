@@ -80,6 +80,19 @@ struct Diagnostics
     static constexpr const char* const failFlagUnknown        { "unknown flag"                                                                                               };///< A dash argument on a --format or --tables line that is not a flag word of that line.
     static constexpr const char* const failStandardInput      { "standard input cannot be read"                                                                              };///< Stdin could not be read.
     static constexpr const char* const done                   { "Fine."                                                                                                      };///< Every step of the run succeeded.
+    static constexpr const char* const consolePromptPrefix    { "$ "                                                                                                         };///< Echoed toolchain command prefix.
+    static constexpr const char* const consoleSuccessPrefix   { "\xe2\x9c\x93"                                                                                               };///< Toolchain success summary prefix.
+    static constexpr const char* const consoleFailurePrefix   { "\xe2\x9c\x97"                                                                                               };///< Toolchain failure summary prefix.
+    static constexpr const char* const consoleDone            { "\xe2\x9c\x93 Done"                                                                                          };///< Console line when toolchain succeeds with warnings.
+    static constexpr const char* const consoleFailed          { "\xe2\x9c\x97 Failed (exit %s)"                                                                              };///< Console line when toolchain exits non-zero.
+    static constexpr const char* const consoleAborted         { "\xe2\x9c\x97 Cancelled"                                                                                     };///< Console line when user cancels active toolchain.
+    static constexpr const char* const consoleFooterRunning   { "Ctrl+C Cancel  \xe2\x94\x82  j/k Scroll  \xe2\x94\x82  / Search"                                            };///< Footer shortcut hint while running.
+    static constexpr const char* const consoleFooterIdle      { "r Rerun  \xe2\x94\x82  j/k Scroll  \xe2\x94\x82  / Search  \xe2\x94\x82  q Quit"                            };///< Footer shortcut hint when idle with warnings or errors.
+    static constexpr const char* const consoleTooSmall        { "Terminal too small"                                                                                         };///< Message painted when terminal is below minColumns x minRows.
+    static constexpr const char* const consoleStatusSeparator { "\xe2\x94\x82"                                                                                               };///< Separator between working directory and diagnostic summary in TUI header.
+    static constexpr const char* const consoleErrorsSuffix    { "errors,"                                                                                                    };///< Suffix after error count in TUI header.
+    static constexpr const char* const consoleWarningsSuffix  { "warnings"                                                                                                   };///< Suffix after warning count in TUI header.
+    static constexpr const char* const directoryMark          { "\xf0\x9f\x93\x81"                                                                                           };///< Folder prefix rendered before project name in the TUI header.
 };
 
 /**______________________________END OF NAMESPACE______________________________*/

@@ -955,7 +955,6 @@ private:
      *          failure naming both roots and the first differing name, in
      *          ascending order.
      */
-     */
     static juce::Result isCorresponding (const juce::File& sourceRoot, const juce::File& targetRoot,
         const jam::HashSet<juce::String>& sourceKernelNames, const jam::HashSet<juce::String>& targetKernelNames,
         const juce::String& sourceFilePrefix, const juce::String& targetFilePrefix);

@@ -111,6 +111,52 @@
 
 ## SPRINT HISTORY
 
+## Sprint: console-tui — Interactive ConsoleView TUI, Shared jam::RunProcessor/ConsoleView, EVE Overlay Progress Bar ✅
+
+**Date:** 2026-12-02
+**Scope:** Promote `TITRunProcessor`/`ConsoleView` and `drawShortcutFooter()` into `jam` (`jam::RunProcessor`, `jam::ConsoleView`, `jam::StyleTerminal::drawShortcutFooter()`), rewire `tit` to consume them, and upgrade `cast` to render toolchain runs in an interactive `jam::ConsoleView` TUI with an EVE-aligned inline progress bar overlay, `CAST_HEADLESS=1` nested-run guard, and auto-exit vs hold-open lifecycle. Unbiased 3-repo contract audit + full fixes + Doxygen + `SPEC.md`/`ARCHITECTURE.md` sync.
+
+### Agents Participated
+- TELECASTER: architecture, implementation, live PTY verification, audit triage & fixes, Doxygen, docs, build verification.
+- Independent Contract Auditors (`JAM`, `TIT`, `CAST` subagents): unbiased contract audits against `MANIFESTO`, `CODING`, `NAMES`, `SPEC`, `ARCHITECTURE`.
+
+### Files Modified
+- `cast`:
+  - `Source/CastApplication.{h,cpp}`, `Source/main.cpp` — Extracted `CastApplication` (`jam::TerminalApp`) with `CAST_HEADLESS=1` child env propagation and unified `shouldRunConsole()` TTY/flag dispatch.
+  - `Source/CastAppProcessor.{h,cpp}` — Async manifest prep (including `.cast-format` / `_cast-format` resolution), sequential `jam::RunProcessor::run(program, flag, workingDirectory)` dispatch, `ThreadPool` cancellation (`std::atomic<bool> isCancelled`), progress `[n/N]` parsing, warning/error tracking, auto-exit on clean `0`, hold-open on warnings/errors.
+  - `Source/CastView.{h,cpp}`, `Source/CastStyle.{h,cpp}`, `Source/CastModel.{h,cpp}`, `Source/CastConsoleDocument.{h,cpp}` — EVE-aligned `TextEditor` overlay progress bar (`CastStyle::drawProgressBar`), shared `jam::StyleTerminal::drawShortcutFooter()`, colon-anchored diagnostic keyword counting, `jam::Union<int32_t, uint32_t>` byte-cell lookup, `jam::HashMap` label colouring, `focusGained` visibility guard.
+  - `Source/Processor.{h,cpp}` — Shared `getNearestStyleFile()`, verbatim `(command, flag, workingDirectory)` `applyToolchainRows()`, unquoted `getProjectName()`.
+  - `Source/layout/panel.html`, `Source/parameters.md`, `Source/settings.md`, `Source/style.css`, `Source/theme.md`, `cast/{cmake.cast,files.md,identifiers.md,spell.md,text.md}`, `Source/generated/*`, `CMakeLists.txt`, `project-info.md`, `SPEC.md`.
+- `jam` (sprint-scoped files only):
+  - `jam_tui/processor/jam_RunProcessor.{h,cpp}`, `jam_tui/view/jam_ConsoleView.{h,cpp}`, `jam_tui/app/jam_TerminalApp.{h,cpp}`, `jam_tui/jam_tui.{h,cpp}` — Shared `jam::RunProcessor` (`jam::ParameterText liveLine`, verbatim `run(program, arguments, workingDirectory)`, non-wiping `audioDeviceAboutToStart`, `tty->setWinsize` in `prepare`) and tell-only `jam::ConsoleView` overlay forwarding.
+  - `jam_terminal/style/jam_StyleTerminal.{h,cpp}` — Shared `drawShortcutFooter()` with `│`-separated highlighted keys.
+  - `jam_gui/widgets/jam_TextEditor.{h,cpp}` — `setOverlayRows()`, `getOverlayBounds()`, `setPaintOverlay()` rendered inside `TextEditor::Content::paintOverChildren()`.
+  - `cast/terminal.md`, `generated/jam_Terminal.{h,cpp}`, `user-modules-info.md`.
+- `tit`:
+  - Removed `Source/TITRunProcessor.{h,cpp}` and `Source/ConsoleView.{h,cpp}`; rewired `Source/TITGitProcessor.{h,cpp}`, `Source/TITProcessor.h`, `Source/TITView.h`, `Source/ViewerPane.h`, `Source/TITStyle.cpp`, `Source/ConflictView.{h,cpp}` (fixed missing `state.removeListener(this)` in `~ConflictView()`), `cast/identifiers.md`, `Source/generated/*`, `ARCHITECTURE.md`.
+
+### Alignment Check
+- [x] BLESSED principles followed
+- [x] NAMES.md adhered
+- [x] MANIFESTO.md & CODING.md principles applied
+- [x] Doxygen pass completed across all touched files
+- [x] `cast` and `tit` Debug builds clean (0 warnings, 0 errors); live 100x30 PTY smoke test verified
+
+### Problems Solved
+- Eliminated nested double-pane TUI launch via `CAST_HEADLESS=1` in `CastApplication::prepareEnvironment()`.
+- Fixed quoted header `projectName` (`value.unquoted()` + `Id::projectInfo = project_info`).
+- Fixed missing progress bar: `jam::RunProcessor::process()` now calls `copyLastLiveLine()`/`triggerAsyncUpdate()` even when `terminalProcessor.process()` returns `false` on drained reads (< 64 KB), and paints via EVE-aligned `TextEditor::Content::paintOverChildren()` overlay.
+- Eliminated duplicate shortcut footer renderer by promoting `jam::StyleTerminal::drawShortcutFooter()`.
+- Fixed CommonMark inline-code space trimming on header diagnostic suffixes and `CastView::focusGained()` teardown `jassert`.
+
+### Debts Paid
+- Removed hand-rolled seqlock + cross-thread `onOutput` callback in `jam::RunProcessor` in favor of `jam::ParameterText liveLine`.
+- Fixed dangling `ValueTree::Listener` in `tit/Source/ConflictView`.
+- Restricted `CastConsoleDocument` diagnostic counting to colon-anchored keywords so filenames like `error.cpp.o` do not false-positive.
+- Extracted `CastApplication` from `main.cpp` into its own TU and removed file-scope globals.
+
+**Status:** ✅ APPROVED
+
 ## Sprint: model-loads — Model Loads, Document Parses; JSON Through jam::JsonDocument ✅
 
 **Date:** 2026-11-14

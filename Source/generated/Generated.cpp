@@ -99,6 +99,18 @@ namespace Id
     const juce::String     toUTF8           { juce::String::fromUTF8 ("to UTF8") };
     const juce::Identifier windowLeft       { juce::String::fromUTF8 ("window-left") };
     const juce::Identifier windowTop        { juce::String::fromUTF8 ("window-top") };
+    const juce::Identifier console          { juce::String::fromUTF8 ("console") };
+    const juce::Identifier errorCount       { juce::String::fromUTF8 ("errorCount") };
+    const juce::Identifier exitCode         { juce::String::fromUTF8 ("exitCode") };
+    const juce::Identifier footer           { juce::String::fromUTF8 ("footer") };
+    const juce::Identifier header           { juce::String::fromUTF8 ("header") };
+    const juce::Identifier isRunning        { juce::String::fromUTF8 ("isRunning") };
+    const juce::Identifier minColumns       { juce::String::fromUTF8 ("minColumns") };
+    const juce::Identifier minRows          { juce::String::fromUTF8 ("minRows") };
+    const juce::Identifier progress         { juce::String::fromUTF8 ("progress") };
+    const juce::Identifier projectInfo      { juce::String::fromUTF8 ("project_info") };
+    const juce::Identifier projectName      { juce::String::fromUTF8 ("projectName") };
+    const juce::Identifier warningCount     { juce::String::fromUTF8 ("warningCount") };
     const juce::Identifier wiring           { juce::String::fromUTF8 ("wiring") };
     const juce::Identifier word             { juce::String::fromUTF8 ("word") };
     const juce::String     zip              { juce::String::fromUTF8 ("zip") };
@@ -118,6 +130,9 @@ const juce::String castHelp            { juce::String::fromUTF8 ("HELP.frame") }
 const juce::String castOutput          { juce::String::fromUTF8 ("cast-output.md") };
 const juce::String screenErase         { juce::String::fromUTF8 ("erase.frame") };
 const juce::String standardInput       { juce::String::fromUTF8 ("<stdin>") };
+const juce::String panelLayout         { juce::String::fromUTF8 ("PanelLayout.html") };
+const juce::String parameters          { juce::String::fromUTF8 ("parameters.md") };
+const juce::String settings            { juce::String::fromUTF8 ("settings.md") };
 const juce::String userModulesInfo     { juce::String::fromUTF8 ("user-modules-info.md") };
 
 /**______________________________END OF NAMESPACE______________________________*/

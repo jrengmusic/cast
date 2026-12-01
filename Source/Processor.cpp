@@ -7,7 +7,7 @@ Processor::Processor (const juce::String& text, const juce::File& documentFile, 
 {
 }
 
-juce::Result Processor::generate (const juce::String& output, const juce::String& toolchainArgument)
+juce::Result Processor::generateOutputs (const juce::String& output)
 {
     if (const auto validation { Validator::isValid (*model, templateDocument) }; not validation.wasOk())
         return validation;
@@ -15,10 +15,80 @@ juce::Result Processor::generate (const juce::String& output, const juce::String
     model->addChains ([this] (const Model::Element& wrapper)
                       { return Items::getNextShapeLine (*model, templateDocument, wrapper); });
 
-    if (const auto written { writer.toFile (model->getFile (output)) }; not written.wasOk())
+    return writer.toFile (model->getFile (output));
+}
+
+juce::Result Processor::generate (const juce::String& output, const juce::String& toolchainArgument)
+{
+    if (const auto written { generateOutputs (output) }; not written.wasOk())
         return written;
 
     return run (toolchainArgument);
+}
+
+juce::Result Processor::applyToolchainRows (const juce::String& toolchainArgument,
+                                            const std::function<juce::Result (const juce::String&, const juce::String&, const juce::File&)>& callback) const
+{
+    const auto isToolchainArgumentGiven { toolchainArgument.isNotEmpty() };
+    auto hasMatchedToolchainRow { false };
+
+    for (auto* table : model->getTables (Id::toolchain))
+    {
+        for (auto* row : model->getTableRows (*table))
+        {
+            const auto argument { model->getColumnValue (*row, Id::argument) };
+
+            if (argument.compare (toolchainArgument) == 0)
+            {
+                hasMatchedToolchainRow = true;
+
+                const auto& command { model->getValue (*row, Id::command) };
+                const auto& flag { model->getValue (*row, Id::flag) };
+                const auto workingDirectory { model->getFile (*row).getParentDirectory() };
+
+                if (const auto result { callback (command, flag, workingDirectory) }; not result.wasOk())
+                    return result;
+            }
+        }
+    }
+
+    if (isToolchainArgumentGiven and not hasMatchedToolchainRow)
+        return juce::Result::fail (toolchainArgument + Id::diagnosticSeparator
+                                   + text::Diagnostics::failToolchainArgument);
+
+    return juce::Result::ok();
+}
+
+juce::String Processor::getProjectName() const
+{
+    for (auto* table : model->getTables (Id::projectInfo))
+    {
+        for (auto* row : model->getTableRows (*table))
+        {
+            if (model->getColumnValue (*row, Id::name).compare (Id::projectName.toString()) == 0)
+            {
+                if (const auto value { model->getColumnValue (*row, Id::value) }; value.isNotEmpty())
+                    return value.unquoted();
+            }
+        }
+    }
+
+    return model->getFile (model->getManifestOrigin()).getFileName();
+}
+
+juce::File Processor::getNearestStyleFile (const juce::File& directory)
+{
+    static const jam::Strings styleNames { files::castFormat, files::castFormatAlternate };
+
+    for (auto current { directory }; ; current = current.getParentDirectory())
+    {
+        for (const auto& name : styleNames)
+            if (const auto file { current.getChildFile (name) }; file.existsAsFile())
+                return file;
+
+        if (current.isRoot())
+            return juce::File {};
+    }
 }
 
 juce::Result Processor::format (const jam::MarkdownWriter& formatter)
@@ -60,30 +130,12 @@ std::pair<juce::Result, juce::String> Processor::getText (const JsonWriter& tabl
 
 juce::Result Processor::run (const juce::String& toolchainArgument)
 {
-    const auto isToolchainArgumentGiven { toolchainArgument.isNotEmpty() };
-    auto hasMatchedToolchainRow { false };
-
-    for (auto* table : model->getTables (Id::toolchain))
+    return applyToolchainRows (toolchainArgument, [] (const juce::String& command, const juce::String& flag, const juce::File& workingDirectory)
     {
-        for (auto* row : model->getTableRows (*table))
-        {
-            const auto argument { model->getColumnValue (*row, Id::argument) };
-
-            if (argument.compare (toolchainArgument) == 0)
-            {
-                hasMatchedToolchainRow = true;
-
-                if (const auto result { runToolchainRow (*row) }; not result.wasOk())
-                    return result;
-            }
-        }
-    }
-
-    if (isToolchainArgumentGiven and not hasMatchedToolchainRow)
-        return juce::Result::fail (toolchainArgument + Id::diagnosticSeparator
-                                   + text::Diagnostics::failToolchainArgument);
-
-    return juce::Result::ok();
+        const auto arguments { Toolchain::getToolchainArguments (command, flag) };
+        const auto diagnosticLine { flag.isNotEmpty() ? command + Chars::space + flag : command };
+        return Toolchain::runProcess (arguments, workingDirectory, diagnosticLine);
+    });
 }
 
 jam::Strings Processor::getOrigins() const
@@ -132,16 +184,3 @@ juce::Result Processor::getWriteResult (const jam::Array<juce::String>& formatFa
     return juce::Result::ok();
 }
 
-juce::Result Processor::runToolchainRow (const Model::Element& row)
-{
-    const auto& command { model->getValue (row, Id::command) };
-
-    const auto& flag { model->getValue (row, Id::flag) };
-    const auto arguments { Toolchain::getToolchainArguments (command, flag) };
-    const auto diagnosticLine { flag.isNotEmpty()
-                                    ? command + Chars::space + flag
-                                    : command };
-    const auto workingDirectory { model->getFile (row).getParentDirectory() };
-
-    return Toolchain::runProcess (arguments, workingDirectory, diagnosticLine);
-}

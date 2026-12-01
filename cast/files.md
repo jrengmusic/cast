@@ -22,5 +22,8 @@
 | @string | castOutput          | `cast-output.md`       | Banner artwork source.                    |
 | @string | screenErase         | `erase.frame`          | Screen erase sequence.                    |
 | @string | standardInput       | `<stdin>`              | Stdin file name in a diagnostic.          |
+| @string | panelLayout         | `PanelLayout.html`     | TUI panel layout file name.               |
+| @string | parameters          | `parameters.md`        | TUI model parameter schema file name.     |
+| @string | settings            | `settings.md`          | TUI keybinding config file name.          |
 | @string | userModulesInfo     | `user-modules-info.md` | Sync root info file name.                 |
 +---------+---------------------+------------------------+-------------------------------------------+

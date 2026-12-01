@@ -103,9 +103,84 @@ extern const juce::String     toUpper;         ///< UPPERCASE operation.
 extern const juce::String     toUTF8;          ///< UTF-8 encode operation.
 extern const juce::Identifier windowLeft;      ///< --pack layout option word.
 extern const juce::Identifier windowTop;       ///< --pack layout option word.
+extern const juce::Identifier console;         ///< TUI console subtree key.
+extern const juce::Identifier errorCount;      ///< TUI error counter key.
+extern const juce::Identifier exitCode;        ///< TUI toolchain exit code key.
+extern const juce::Identifier footer;          ///< TUI footer text key.
+extern const juce::Identifier header;          ///< TUI header container key.
+extern const juce::Identifier isRunning;       ///< TUI active toolchain flag key.
+extern const juce::Identifier minColumns;      ///< TUI minimum terminal columns metric key.
+extern const juce::Identifier minRows;         ///< TUI minimum terminal rows metric key.
+extern const juce::Identifier progress;        ///< TUI build progress fraction key.
+extern const juce::Identifier projectInfo;     ///< Project info manifest table key.
+extern const juce::Identifier projectName;     ///< Project display name key.
+extern const juce::Identifier warningCount;    ///< TUI warning counter key.
 extern const juce::Identifier wiring;          ///< Manifest wiring-table classification.
 extern const juce::Identifier word;            ///< Sync identity-row boundary keyword — whole-word matching.
 extern const juce::String     zip;             ///< Zip archive extension.
 
 /**______________________________END OF NAMESPACE______________________________*/
 }// namespace Id
+namespace map
+{
+/*_____________________________________________________________________________*/
+
+/** @brief Command-id to command-name map for CAST TUI. */
+struct CommandId : public jam::Bimap<int, juce::Identifier>
+{
+    CommandId() : jam::Bimap<int, juce::Identifier> { {
+            { quit,   juce::Identifier { "quit" } },
+            { rerun,  juce::Identifier { "rerun" } },
+            { cancel, juce::Identifier { "cancel" } },
+    } } {}
+
+    enum value : int
+    {
+        quit   = 0x4b00001,
+        rerun  = 0x4b00002,
+        cancel = 0x4b00003,
+    };
+
+    static CommandId* getInstance() noexcept
+    {
+        return jam::SharedInstance<CommandId>::getInstance();
+    }
+};
+/** @brief Build and compiler diagnostic keywords for CastConsoleDocument. */
+struct ConsoleKeyword : public jam::Bimap<int>
+{
+    ConsoleKeyword() : jam::Bimap<int> { {
+            { tokenError,       juce::String::fromUTF8 ("error") },
+            { tokenFatal,       juce::String::fromUTF8 ("fatal") },
+            { tokenFailed,      juce::String::fromUTF8 ("FAILED") },
+            { tokenWarning,     juce::String::fromUTF8 ("warning") },
+            { tokenWarn,        juce::String::fromUTF8 ("WARN") },
+            { tokenNote,        juce::String::fromUTF8 ("note") },
+            { tokenBuilding,    juce::String::fromUTF8 ("Building") },
+            { tokenLinking,     juce::String::fromUTF8 ("Linking") },
+            { tokenGenerating,  juce::String::fromUTF8 ("Generating") },
+            { tokenConfiguring, juce::String::fromUTF8 ("Configuring") },
+    } } {}
+
+    enum value : int
+    {
+        tokenError       = 1,
+        tokenFatal       = 2,
+        tokenFailed      = 3,
+        tokenWarning     = 4,
+        tokenWarn        = 5,
+        tokenNote        = 6,
+        tokenBuilding    = 7,
+        tokenLinking     = 8,
+        tokenGenerating  = 9,
+        tokenConfiguring = 10,
+    };
+
+    static ConsoleKeyword* getInstance() noexcept
+    {
+        return jam::SharedInstance<ConsoleKeyword>::getInstance();
+    }
+};
+
+/**______________________________END OF NAMESPACE______________________________*/
+}// namespace map

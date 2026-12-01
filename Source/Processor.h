@@ -52,11 +52,37 @@ struct Processor
      *                           directory.
      * @param toolchainArgument  The CLI-selected toolchain group, passed
      *                           through to run().
-     * @returns juce::Result::ok() when validation succeeds, every output
-     *          file writes successfully, and run() succeeds, or the first
-     *          failure encountered.
+     * @returns juce::Result::ok() when validation, writes, and toolchain succeed, or the first failure.
      */
     juce::Result generate (const juce::String& output = {}, const juce::String& toolchainArgument = {});
+    /**
+     * @brief Validates the manifest, stamps chains, and writes declared outputs without running toolchain rows.
+     * @param output  Output directory path relative to the manifest directory, or empty for the manifest directory.
+     * @returns juce::Result::ok() when validation and all output writes succeed, or the first failure.
+     */
+    juce::Result generateOutputs (const juce::String& output = {});
+
+    /**
+     * @brief Invokes @p callback for every `## toolchain` row matching @p toolchainArgument.
+     * @param toolchainArgument  Selected toolchain group argument, or empty for default rows.
+     * @param callback           Visitor receiving verbatim `(command, flag, workingDirectory)` and returning `juce::Result`.
+     * @returns juce::Result::ok() when all matched rows succeed, or the first callback/lookup failure.
+     */
+    juce::Result applyToolchainRows (const juce::String& toolchainArgument,
+                                     const std::function<juce::Result (const juce::String&, const juce::String&, const juce::File&)>& callback) const;
+
+    /**
+     * @brief Returns the unquoted `projectName` value from `## project info`, or the manifest filename if absent.
+     * @returns Project display name.
+     */
+    juce::String getProjectName() const;
+
+    /**
+     * @brief Walks @p directory and its ancestors for the nearest `.cast-format` or `_cast-format` style file.
+     * @param directory  Starting directory for the upward walk.
+     * @returns Matching style file, or an empty `juce::File` when none exists.
+     */
+    static juce::File getNearestStyleFile (const juce::File& directory);
 
     /**
      * @brief Re-canonicalizes every origin file the manifest declares,
@@ -173,7 +199,7 @@ private:
      * @returns juce::Result::ok() when the process of @p row starts and
      *          exits zero, or a failure naming its command line.
      */
-    juce::Result runToolchainRow (const Model::Element& row);
+
 
     //==============================================================================
     /** The parsed manifest, spliced into one addressable document. */

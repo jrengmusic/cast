@@ -1,0 +1,114 @@
+:root {
+    --blank: #00000000;
+    --bunker: #090D12;
+    --abyss: #0D1A24;
+    --corbeau: #0D141C;
+    --trappedDarkness: #112130;
+    --midnightDreams: #002B35;
+    --deepSea: #1B2A31;
+    --littleMermaid: #2C4144;
+    --mediterranea: #33535B;
+    --paradiso: #4E8C93;
+    --lagoon: #519299;
+    --tranquiliTeal: #699DAA;
+    --dolphin: #8CC9D9;
+    --caribbeanBlue: #01C2D2;
+    --blueBikini: #00C8D8;
+    --poseidonJr: #67DFEF;
+    --frostbite: #B3F9F5;
+    --gentleCold: #C5F0E9;
+    --paleSky: #BAFFFD;
+    --silkStar: #F3F5C5;
+    --mattWhite: #FEFFD2;
+    --smokeDragon: #CBC2A8;
+    --sage: #2EE86C;
+    --preciousPersimmon: #FC704C;
+}
+
+.appearance {
+    --TextEditor--backgroundColourId: var(--blank);
+    --TextEditor--textColourId: var(--dolphin);
+    --TextEditor--highlightColourId: var(--deepSea);
+    --TextEditor--addedColourId: var(--sage);
+    --TextEditor--modifiedColourId: var(--silkStar);
+    --TextEditor--removedColourId: var(--preciousPersimmon);
+    --TextEditorStatusBar--backgroundColourId: var(--trappedDarkness);
+    --TextEditorStatusBar--textColourId: var(--dolphin);
+    --TextEditorStatusBar--normalColourId: var(--caribbeanBlue);
+    --TextEditorStatusBar--visualColourId: var(--silkStar);
+    --TextEditorStatusBar--openColourId: var(--poseidonJr);
+    --TextEditorStatusBar--insertColourId: var(--frostbite);
+    --TextEditorStatusBar--labelTextColourId: var(--bunker);
+    --TextEditorStatusBar--rulerColourId: var(--deepSea);
+    --HeaderView--backgroundColourId: var(--blank);
+    --HeaderView--textColourId: var(--paradiso);
+    --HeaderView--labelColourId: var(--dolphin);
+    --HeaderView--accentColourId: var(--caribbeanBlue);
+    --HeaderView--warningColourId: var(--silkStar);
+    --HeaderView--dirtyColourId: var(--preciousPersimmon);
+    --HeaderView--separatorColourId: var(--littleMermaid);
+    --FooterView--backgroundColourId: var(--blank);
+    --FooterView--textColourId: var(--lagoon);
+    --PopupMenu--shortcutTextColourId: var(--poseidonJr);
+    --PaneComponent--backgroundColourId: var(--blank);
+    --PaneComponent--focusedBackgroundColourId: var(--blank);
+    --PaneComponent--outlineColourId: var(--littleMermaid);
+    --PaneComponent--focusedOutlineColourId: var(--caribbeanBlue);
+    --ProgressBar--backgroundColourId: var(--mediterranea);
+    --ProgressBar--foregroundColourId: var(--frostbite);
+    --Ansi--colour1ColourId: var(--preciousPersimmon);
+    --Ansi--colour2ColourId: var(--sage);
+    --Ansi--colour6ColourId: var(--caribbeanBlue);
+    --Console--commandColourId: var(--blueBikini);
+    --Console--successColourId: var(--sage);
+    --Console--errorColourId: var(--preciousPersimmon);
+    --Console--warningColourId: var(--silkStar);
+    --Console--hintColourId: var(--paradiso);
+    --Console--remoteColourId: var(--caribbeanBlue);
+    --Console--hashColourId: var(--silkStar);
+    --Console--numberColourId: var(--poseidonJr);
+    --Console--stringColourId: var(--gentleCold);
+    --Console--diffAddedColourId: var(--sage);
+    --Console--diffRemovedColourId: var(--preciousPersimmon);
+    --Console--diffHunkColourId: var(--caribbeanBlue);
+}
+
+.appearance.DARK {
+}
+
+.metrics {
+    fontSize: 1em;
+    lineHeight: 1em;
+    minColumns: 40;
+    minRows: 10;
+    --PaneComponent--paddingTop: 0em;
+    --PaneComponent--paddingRight: 1em;
+    --PaneComponent--paddingBottom: 0em;
+    --PaneComponent--paddingLeft: 1em;
+    scrollBarThickness: 1;
+    scrollBarContentGap: 1;
+}
+
+@font-face {
+    font-family: "--text";
+    --typefaceName: system-ui;
+    --typefaceStyle: Regular;
+    --height: 16;
+    --kerning: 0;
+}
+
+@font-face {
+    font-family: "--textBold";
+    --typefaceName: system-ui;
+    --typefaceStyle: Bold;
+    --height: 16;
+    --kerning: 0;
+}
+
+@font-face {
+    font-family: "--mono";
+    --typefaceName: system-ui;
+    --typefaceStyle: Regular;
+    --height: 16;
+    --kerning: 0;
+}

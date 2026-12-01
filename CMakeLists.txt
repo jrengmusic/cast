@@ -247,6 +247,8 @@ juce_add_module("${CMAKE_CURRENT_SOURCE_DIR}/../jam/jam_mermaid_diagram")  # Cle
 juce_add_module("${CMAKE_CURRENT_SOURCE_DIR}/../jam/jam_markdown_graphics")# Markdown and mermaid materialisation, layout and view component
 juce_add_module("${CMAKE_CURRENT_SOURCE_DIR}/../jam/jam_terminal")         # VT read-side engine, TTY, protocol vocabulary, keyboard encoding
 juce_add_module("${CMAKE_CURRENT_SOURCE_DIR}/../jam/jam_tui")              # Terminal user interface components, painted through the terminal graphics context
+juce_add_module("${CMAKE_CURRENT_SOURCE_DIR}/../jam/jam_audio_devices")    # JAM Audio Device Abstractions
+juce_add_module("${CMAKE_CURRENT_SOURCE_DIR}/../jam/jam_syntax_tree")      # Programming-language tokenizers and parsers over jam::Document
 
 juce_add_module("${CMAKE_CURRENT_SOURCE_DIR}/../jam/jam_subprocess")# JUCE-based subprocess launcher with streaming output and byte-cap truncation
 
@@ -352,17 +354,36 @@ jam_mermaid_diagram
 jam_markdown_graphics
 jam_terminal
 jam_tui
+jam_audio_devices
+jam_syntax_tree
 )
 
 target_link_libraries(${PROJECT_NAME}
     PRIVATE
+        ${CAST_CORE_FRAMEWORKS}
 juce_core
 juce_events
 jam_core
 jam_document
 jam_markdown
 jam_web
+juce_data_structures
+juce_graphics
+juce_gui_basics
+juce_audio_processors
+juce_audio_devices
+jam_freetype
+jam_graphics
+jam_data_structures
+jam_style
+jam_gui
+jam_mermaid_diagram
+jam_markdown_graphics
+jam_terminal
+jam_tui
+jam_audio_devices
 jam_subprocess
+jam_syntax_tree
     PUBLIC
         juce::juce_recommended_config_flags
 )
@@ -452,6 +473,11 @@ add_custom_command(
 
 file(GLOB CAST_BINARY_FILES CONFIGURE_DEPENDS
 Source/resources/cast-output.md
+Source/style.css
+Source/settings.md
+Source/theme.md
+Source/parameters.md
+Source/layout/PanelLayout.html
 )
 
 juce_add_binary_data(${PROJECT_NAME}_BinaryData

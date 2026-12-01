@@ -8,6 +8,7 @@
 #include "Processor.h"
 #include "Sync.h"
 #include "Pack.h"
+#include "CastApplication.h"
 
 #ifdef _WIN32
 #include <io.h>
@@ -1564,6 +1565,21 @@ static int runPackArguments (int argc, char* argv[])
  * @returns @c 0 when the selected dispatch succeeds, or @c 1 after
  *          printing its own failure.
  */
+static bool shouldRunConsole (int argc, char* argv[])
+{
+    return CastApplication::isInteractiveInput()
+           and isTerminalOutput()
+           and not CastApplication::isHeadlessEnvironment()
+           and isManifestDeclared (argc, argv)
+           and not isVersion (argc, argv)
+           and not isHelp (argc, argv)
+           and not isFormatOnly (argc, argv)
+           and not isPackFlag (argc, argv)
+           and not isSyncFlag (argc, argv)
+           and not isTablesFlag (argc, argv)
+           and getDocumentFile (argc, argv).existsAsFile();
+}
+
 static int runCommandLine (int argc, char* argv[], int lineWrap)
 {
     if (isVersion (argc, argv))
@@ -1586,8 +1602,16 @@ static int runCommandLine (int argc, char* argv[], int lineWrap)
         const auto documentFile { getDocumentFile (argc, argv) };
 
         if (documentFile.existsAsFile())
-            return runDocument (lineWrap, documentFile, isSkipFormat (argc, argv),
-                getOutputDirectory (argc, argv), getToolchainArgument (argc, argv));
+        {
+            const auto skipFormat { isSkipFormat (argc, argv) };
+            const auto outputDirectory { getOutputDirectory (argc, argv) };
+            const auto toolchainArgument { getToolchainArgument (argc, argv) };
+
+            if (shouldRunConsole (argc, argv))
+                return CastApplication::run (argc, argv, { documentFile, skipFormat, outputDirectory, toolchainArgument, lineWrap });
+
+            return runDocument (lineWrap, documentFile, skipFormat, outputDirectory, toolchainArgument);
+        }
 
         return runDocumentNotFound (documentFile);
     }
@@ -1596,22 +1620,6 @@ static int runCommandLine (int argc, char* argv[], int lineWrap)
     return 0;
 }
 
-/**
- * @brief `cast`'s own entry point -- sets the Windows console to UTF-8,
- *        clears the terminal unless the run is a `--format`, `--pack`, or
- *        `--tables` run, then dispatches @p argv to runPackArguments() for
- *        `--pack`, to runSyncArguments() for `--sync`, to runTables() for
- *        `--tables`, and to runCommandLine() otherwise.
- *
- * An invalid `--line-wrap` value fails with a flag-value error before
- * runCommandLine() is reached. The `--pack`, `--sync`, and `--tables` runs
- * return before that check.
- *
- * @param argc The argument count.
- * @param argv The argument vector.
- * @returns The dispatched function's own result, or @c 1 after printing
- *          the flag-value error.
- */
 int main (int argc, char* argv[])
 {
 #ifdef _WIN32
@@ -1619,8 +1627,9 @@ int main (int argc, char* argv[])
 #endif
 
     const auto lineWrap { getFlagValue (argc, argv, getLineWrapFlag(), absentFlagValue) };
+    const auto isConsoleRun { shouldRunConsole (argc, argv) };
 
-    if (isTerminalOutput() and not isFormatOnly (argc, argv) and not isPackFlag (argc, argv) and not isTablesFlag (argc, argv))
+    if (isTerminalOutput() and not isConsoleRun and not isFormatOnly (argc, argv) and not isPackFlag (argc, argv) and not isTablesFlag (argc, argv))
     {
         const auto [data, size] { BinaryData::fetcher (files::screenErase.toRawUTF8()) };
         assert (data != nullptr);

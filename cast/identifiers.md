@@ -90,7 +90,54 @@ transform operations a format cell may declare (§8).
 | @string | toUTF8           | `to UTF8`            | UTF-8 encode operation.                                     |
 | @id     | windowLeft       | `window-left`        | --pack layout option word.                                  |
 | @id     | windowTop        | `window-top`         | --pack layout option word.                                  |
+| @id     | console          | `console`            | TUI console subtree key.                                    |
+| @id     | errorCount       | `errorCount`         | TUI error counter key.                                      |
+| @id     | exitCode         | `exitCode`           | TUI toolchain exit code key.                                |
+| @id     | footer           | `footer`             | TUI footer text key.                                        |
+| @id     | header           | `header`             | TUI header container key.                                   |
+| @id     | isRunning        | `isRunning`          | TUI active toolchain flag key.                              |
+| @id     | minColumns       | `minColumns`         | TUI minimum terminal columns metric key.                    |
+| @id     | minRows          | `minRows`            | TUI minimum terminal rows metric key.                       |
+| @id     | progress         | `progress`           | TUI build progress fraction key.                            |
+| @id     | projectInfo      | `project_info`       | Project info manifest table key.                            |
+| @id     | projectName      | `projectName`        | Project display name key.                                   |
+| @id     | warningCount     | `warningCount`       | TUI warning counter key.                                    |
 | @id     | wiring           | `wiring`             | Manifest wiring-table classification.                       |
 | @id     | word             | `word`               | Sync identity-row boundary keyword — whole-word matching.   |
 | @string | zip              | `zip`                | Zip archive extension.                                      |
 +---------+------------------+----------------------+-------------------------------------------------------------+
+
+## CommandId
+
+```
+@brief Command-id to command-name map for CAST TUI.
+```
+
++--------+-----------+----------+
+| name   | key       | value    |
++========+===========+==========+
+| quit   | 0x4b00001 | `quit`   |
+| rerun  | 0x4b00002 | `rerun`  |
+| cancel | 0x4b00003 | `cancel` |
++--------+-----------+----------+
+
+## ConsoleKeyword
+
+```
+@brief Build and compiler diagnostic keywords for CastConsoleDocument.
+```
+
++------------------+-----+---------------+
+| name             | key | value         |
++==================+=====+===============+
+| tokenError       | 1   | `error`       |
+| tokenFatal       | 2   | `fatal`       |
+| tokenFailed      | 3   | `FAILED`      |
+| tokenWarning     | 4   | `warning`     |
+| tokenWarn        | 5   | `WARN`        |
+| tokenNote        | 6   | `note`        |
+| tokenBuilding    | 7   | `Building`    |
+| tokenLinking     | 8   | `Linking`     |
+| tokenGenerating  | 9   | `Generating`  |
+| tokenConfiguring | 10  | `Configuring` |
++------------------+-----+---------------+

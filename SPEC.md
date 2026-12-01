@@ -113,8 +113,12 @@ cast --help
 - `--no-format`: generate only. No format occurs.
 - `--<word>`: after format and generate, the engine runs only the `## toolchain` rows whose
   `argument` cell equals `word` (§6.9). The default-flow rows do not run.
-- `--sync`: no manifest — the two arguments are framework root directories, and the run follows §2.2
-  alone. It composes with nothing else on the line except `--style=file:<path>`. A `--sync` line
+- **Interactive terminal console**: when a manifest run starts with both stdin and stdout attached to
+  an interactive TTY and `CAST_HEADLESS` is unset, `cast` renders toolchain execution inside its
+  `jam::ConsoleView` TUI (setting `CAST_HEADLESS=1` in child processes so nested `cast` invocations
+  remain headless). On clean completion (`exitCode == 0` with zero warnings and zero errors) the TUI
+  exits `0` automatically; on any warning or error it stays open until explicit quit (`q` / `Ctrl+C`).
+  When piped, redirected, or launched with `CAST_HEADLESS` set, the run stays headless CLI.
   without exactly two roots is fatal (§10.1).
 - `--pack`: no manifest. The run packs one archive (§6.12) and follows §6.12 alone. The build system
   calls it, with the values that the build system knows. The first argument that is not an option is
