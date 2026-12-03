@@ -111,6 +111,7 @@ private:
     juce::StringArray pendingFlags;
     juce::StringArray pendingDirectories;
     int64_t runStartLine { 0 };
+    int activeCommandLine { jam::TextEditor::noCommandLine };
     std::atomic<bool> isPrepared { false };
     std::atomic<bool> isCancelled { false };
     bool hasStarted { false };

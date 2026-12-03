@@ -20,7 +20,6 @@
 | @string | castFormatAlternate | `_cast-format`         | Style file name, searched second.         |
 | @string | castHelp            | `HELP.frame`           | Rendered help text.                       |
 | @string | castOutput          | `cast-output.md`       | Banner artwork source.                    |
-| @string | screenErase         | `erase.frame`          | Screen erase sequence.                    |
 | @string | standardInput       | `<stdin>`              | Stdin file name in a diagnostic.          |
 | @string | parameters          | `parameters.md`        | TUI model parameter schema file name.     |
 | @string | settings            | `settings.md`          | TUI keybinding config file name.          |

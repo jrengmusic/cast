@@ -38,8 +38,6 @@ public:
 private:
     static int getKeywordColourId (int key);
     static int getTokenColourId (const jam::Document::Token& token);
-    void addTokenRuns (jam::AttributedGraphics& graphics, const jam::AttributedString& cells, const jam::Document::Numbers& advances,
-                       juce::Range<int> rowSpan, float indent, float rowTop, float right, bool isFilled) const;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (CastStyle)
 };

@@ -52,14 +52,15 @@
     --PopupMenu--shortcutTextColourId: var(--poseidonJr);
     --PaneComponent--backgroundColourId: var(--blank);
     --PaneComponent--focusedBackgroundColourId: var(--blank);
-    --PaneComponent--outlineColourId: var(--littleMermaid);
-    --PaneComponent--focusedOutlineColourId: var(--caribbeanBlue);
+    --PaneComponent--outlineColourId: var(--mediterranea);
+    --PaneComponent--focusedOutlineColourId: var(--mediterranea);
     --ProgressBar--backgroundColourId: var(--mediterranea);
     --ProgressBar--foregroundColourId: var(--frostbite);
     --Ansi--colour1ColourId: var(--preciousPersimmon);
     --Ansi--colour2ColourId: var(--sage);
     --Ansi--colour6ColourId: var(--caribbeanBlue);
     --Console--commandColourId: var(--blueBikini);
+    --Console--spinnerColourId: var(--preciousPersimmon);
     --Console--successColourId: var(--sage);
     --Console--errorColourId: var(--preciousPersimmon);
     --Console--warningColourId: var(--silkStar);

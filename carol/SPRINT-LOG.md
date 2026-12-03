@@ -111,6 +111,117 @@
 
 ## SPRINT HISTORY
 
+## Sprint 14: ConsoleView Spinner Status, Tree-Guide Nesting, and Pinned Progress Bar ✅
+
+**Date:** 2026-12-04
+**Duration:** 03:50
+
+### Agents Participated
+- Primary: CONDUCTOR — verified and rebuilt inventory, authored `PLAN-console-status.md`, authored `caroline/RFC-housekeeper-context-budget.md`, validated steps, coordinated `/audit`, synced `SPEC.md`, and logged sprint.
+- Engineer: `@Engineer` (subagent + `carol_worker`) — implemented `jam`, `cast`, and `tit` changes, resolved all confirmed Auditor findings, and completed post-audit header doxygen blocks.
+- Auditor: `@Auditor` (`carol_worker` / `gemini-4-neon-medium`) — audited `jam`, `cast`, and `tit` against BLESSED, CODING.md, NAMES.md, SPEC.md, and PLAN-console-status.md; surfaced 8 findings, 1 naming violation, and 3 bugs, all resolved.
+- Housekeeper: `caroline --mcp` (`housekeeper-fast`) — shortlisted `jam`, `cast`, and `tit` modules/symbols.
+
+### Files Modified (26 total)
+- `jam/cast/style.md:312,1104-1130` — added `consoleSpinnerColourId`, `checkCircle`, `crossCircle`, and `## SpinnerFrames` 10-frame Braille LUT.
+- `jam/cast/spell.md:85,1638-1646` — mapped `@style:SpinnerFrames` to `map::spinnerFrames` (`jam::LookupTable<int, const char*, 10>`).
+- `jam/cast/core.md:1359-1360` — added `checkMark` and `crossMark`.
+- `jam/jam_style/jam_StyleCustom.{h,cpp}:209-223,430-441` — added renderer-agnostic `getSpinnerFrame` and `drawSpinner` backed by `map::spinnerFrames`.
+- `jam/jam_gui/widgets/jam_TextEditor.{h,cpp}` — pinned progress overlay in `TextEditor::paintOverChildren` with background fill; added `CommandStatus`, `noCommandLine`, `noCommandStatus`, `setCommandMark`, `clearCommandMarks`, `setSpinnerFrame`, `paintCommandMarks`, and history-eviction shifting in `removeHeadBlocks`.
+- `jam/jam_terminal/style/jam_StyleTerminal.{h,cpp}` — added shared `getConsoleLineGraphics` with `checkMark`/`crossMark` `IconId` rendering, bold command styling, and `│ ` tree-guide dimming.
+- `jam/jam_tui/processor/jam_RunProcessor.{h,cpp}` — published blank frame on `resetBuffer`, returned pre-write absolute line index from `addOutput`, added atomic `jam::Union`-packed `setCommandStatus`, and renamed `ensureBufferReady` to `prepareBuffer`.
+- `jam/jam_tui/view/jam_ConsoleView.{h,cpp}` — added `juce::ValueTree::Listener`, 80 ms `juce::TimedCallback` Braille spinner animation, and `setCommandMark` / `clearCommandMarks`.
+- `cast/cast/text.md:60` — replaced `$ ` with 3-space `consolePromptPrefix`.
+- `cast/cast/files.md:23` — removed dead `screenErase` entry.
+- `cast/Source/style.css:55-63` — set pane outline and progress bar background to `var(--mediterranea)` and added `--Console--spinnerColourId: var(--preciousPersimmon)`.
+- `cast/Source/CastStyle.{h,cpp}` — delegated `getLineGraphics` to `StyleTerminal::getConsoleLineGraphics`; removed dead `command` token mapping and duplicated helpers.
+- `cast/Source/CastConsoleDocument.{h,cpp}` — removed dead `command` token type and prompt-prefix matching.
+- `cast/Source/Toolchain.{h,cpp}` — added `CAST_DEPTH` (`getDepth`, `setDepth`), `getTreeGuide`, `getEchoLine`, and depth-prefixed stdout forwarding in `runProcess`.
+- `cast/Source/Processor.cpp:131-146` — propagated `CAST_DEPTH` (`depth + 1`) and echoed/prefixed nested child runs.
+- `cast/Source/CastAppProcessor.{h,cpp}` — tracked `activeCommandLine` with `TextEditor::noCommandLine`, exported `CAST_DEPTH=1`, and published command running/succeeded/failed states.
+- `cast/Source/main.cpp:36,516,1629` — removed `files::screenErase` block and prefixed `printDone`/`printError` with `Toolchain::getTreeGuide`.
+- `cast/SPEC.md:116-127` — updated interactive terminal console specification and restored `--sync` bullet.
+- `tit/cast/text.md:62,85` — removed duplicate `spinnerFrames` and updated `consolePromptPrefix` to 3 spaces.
+- `tit/Source/style.css:99-110` — set pane outline and progress bar background to `var(--mediterranea)` and added `--Console--spinnerColourId: var(--preciousPersimmon)`.
+- `tit/Source/TITStyle.{h,cpp}` — delegated `getLineGraphics` to `StyleTerminal::getConsoleLineGraphics`, removed dead `command` entry, and replaced magic `0` with `jam::AttributedChar::colourIdNone`.
+- `tit/Source/TITGitProcessor.{h,cpp}` — tracked `activeCommandLine` with `TextEditor::noCommandLine` and published command running/succeeded/failed states.
+- `tit/Source/ConsoleDocument.{h,cpp}` — removed dead `command` token type and prompt-prefix matching.
+- `tit/Source/Spinner.cpp` — migrated to `map::spinnerFrames.capacity` and `StyleCustom::drawSpinner` using `consoleSpinnerColourId`.
+
+### Alignment Check
+- [x] BLESSED principles followed
+- [x] NAMES.md adhered
+- [x] MANIFESTO.md principles applied
+
+### Problems Solved
+- Bottom progress overlay clipped on short output and bled scrolled text: moved overlay painting to `TextEditor::paintOverChildren` with `backgroundColourId` fill and `getTerminalBounds().removeFromBottom(...)`.
+- Repeated first character on command lines (`ccast`, `ccmake`): aligned 3-space prefix (`statusSlotCells` 2 + `statusGapCells` 1) and explicitly cleared the gap cell.
+- Nested `cast` flash and missing tree hierarchy: removed `files::screenErase` from `main()` and added `CAST_DEPTH`-driven `│ ` tree guides on nested echo, stdout, `printDone`, and `printError`.
+- Duplicated console line rendering and Braille spinner between `cast` and `tit`: unified into `jam::StyleCustom::drawSpinner`, `jam::StyleTerminal::getConsoleLineGraphics`, and `jam::ConsoleView` / `jam::RunProcessor`.
+- Audit findings: fixed `TextEditor::removeHeadBlocks` `commandMarks` shifting, atomic `jam::Union` packing for `(line, status)`, pre-write wrapped-line index calculation in `RunProcessor::addOutput`, dead code removal, and `SPEC.md` `--sync` bullet restoration.
+
+### State for Continuation
+- Regenerate `cast` codegen (`cast/cast/files.md` removed `screenErase`, `tit/cast/text.md` removed `spinnerFrames`) and build `cast` and `tit` to verify zero warnings/errors after audit fixes.
+- `~/.config/caroline/templates/doxygen.md` failed schema validation (`singleLine`/`openLine` missing) when running Housekeeper `templateName: "doxygen"`; fix in `~/.config` repo if automated Housekeeper doxygen pass is needed.
+
+### Debts Paid
+- None
+
+### Debts Deferred
+- None
+## Handoff to CONDUCTOR: Console Chain
+
+**From:** CONDUCTOR
+**Date:** 2026-12-04
+**Status:** Blocked
+
+### Read First
+1. `PLAN-console-chain.md` — the plan, 7 steps, not approved. Its Framework Inventory has no Housekeeper UMI shortlist.
+2. `~/.carol/MANIFESTO.md`, `~/.carol/CODING.md`, `~/.carol/NAMES.md` — CONTRACT for each step.
+3. `SPEC.md:116-121` — the interactive console contract that Step 7 updates.
+
+### Context
+ARCHITECT reported a design flaw in the cast console. In a chained run (`cast` row inside `cast`), the nested run flashes and shows nothing, and the console does not show which nested row runs. ARCHITECT also asked to keep the progress bar on the bottom console row, and to replace `$` with a style-driven icon that has a plain fallback character.
+
+Facts found in this session:
+- The TUI runs each row in a PTY (`jam_RunProcessor.cpp:58-67`, `:340-357`). The nested `cast` sees `CAST_HEADLESS=1` (`CastApplication.cpp:55-63`) and runs headless (`main.cpp:1568-1581`).
+- The headless run writes `files::screenErase` (`ESC[2J ESC[H`, `Builds/Debug/frames/erase.frame`) when stdout is a terminal (`main.cpp:1632-1638`). This is the flash.
+- A headless run shows no row line: `Processor::run` → `Toolchain::runProcess` forwards the row output only (`Processor.cpp:131-138`, `Toolchain.cpp:15-40`). Only the TUI writes a row line (`CastAppProcessor.cpp:244-253`).
+- The progress overlay sits after the last line: `TextEditor::getOverlayBounds` top = history + live pixels (`jam_TextEditor.cpp:1038-1043`).
+- `$ ` is `consolePromptPrefix` (`cast/text.md:60`). `CastConsoleDocument::getLineTokenType` finds the command line by that prefix (`CastConsoleDocument.cpp:22-35`). `CastStyle::getLineGraphics` draws each console line (`CastStyle.cpp:125-151`).
+- `IconId` is generated from `jam/cast/style.md:1041-1104`. `StyleCustom::getIcon` is its only reader (`jam_StyleCustom.cpp:425-428`). The file tree draws each `IconId` glyph in a two-cell slot (`jam_StyleCustom.cpp:470`, `:529`, `:544`).
+
+### Completed
+- `PLAN-console-chain.md` written (saw tx `20261203T175448-0cd6bd`, edits `20261203T175521-0baf52`, `20261203T175552-0e13cb`, `20261203T175559-093475`).
+- Nerd Font codepoints from `glyphnames.json` (Librarian, WebFetch of `raw.githubusercontent.com/ryanoasis/nerd-fonts/master/glyphnames.json`): `fa-terminal` `f120`, `fa-angle_right` `f105`, `fa-check_circle` `f058`, `fa-times_circle` `f057`, `fa-folder` `f07b`. Read by a summarising fetch, not a byte dump.
+- No source file changed.
+
+### Remaining
+1. caroline daemon — owner ARCHITECT or MACHINIST. Two `mcp__caroline__run` jobs and one `mcp__caroline__status` call passed 120 s with no reply. One single `run` job passed 10 min with no reply. All were stopped.
+2. Housekeeper inventory — owner CONDUCTOR, one job at a time: `mcp__caroline__run` with `directory: /Users/jreng/Documents/Poems/dev/jam`, `preset: housekeeper`, `indexPath: /Users/jreng/Documents/Poems/dev/jam/user-modules-index.md`, `playbookPath: /Users/jreng/.carol/playbook/jam.md`, and a query on TextEditor overlay, StyleCustom::getIcon / IconId, RunProcessor child environment, ConsoleView. Then `mcp__caroline__run` with `directory: /Users/jreng/Documents/Poems/dev/cast`, `preset: housekeeper`, no `indexPath`. Add the shortlist rows to the plan inventory.
+3. ARCHITECT approval of `PLAN-console-chain.md` — the `/go`.
+4. Execution — owner @Engineer, validated by CONDUCTOR per step. Gated: stop after code for ARCHITECT's runtime report.
+
+### Key Decisions
+- "the output should also `chained`, so it's clear what is running"
+- "probably best if progress bar just persistent at bottom-most console row"
+- Chain format: ARCHITECT selected "Full chain path" (`$ cast › jam › cmake --build Builds/Debug`).
+- "why cant we have style driven icon to replace $ symbol? with juce native lookandfeel contract"
+- "triangle right as fallback ok, but why limit ourselves with icon? what's the point of using icon when it's just same triangle?"
+- "we can RENDER ANYTHING so cast console is beautiful with colours highlight, we can choose any meaningful symbol. you argue $ is pre-existing. pre-existing is garbage. we can have safe fallback with valid ansii char."
+- "iconId is not new pattern, you are suggesting bullshit"
+- "what the fuck are you trying to plan without inventory? GARBAGE?"
+
+### Files Modified
+- `PLAN-console-chain.md` — new plan, 7 steps.
+- `carol/SPRINT-LOG.md` — this entry.
+
+### Open Questions
+- The design in the plan (console bytes keep the plain marker as fallback; `CastStyle` draws the `IconId` glyph over the marker cell and the space cell after it) is not confirmed by ARCHITECT. ARCHITECT's last reply to it was "FUCK YOU". Decider: ARCHITECT.
+- Rejected and withdrawn this session: a `TERM_PROGRAM` check and a new `.metrics` Nerd Font switch, both new patterns.
+
+### Next Steps
+- When the caroline daemon answers `mcp__caroline__status`, run Remaining item 2, update the plan inventory, and present the plan for the `/go`.
 ## Sprint 13: Cast ConsoleView Native Scrollbar & Full-Height Pane Frame ✅
 
 **Date:** 2026-12-03

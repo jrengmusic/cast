@@ -33,7 +33,7 @@ static void printBanner()
  */
 static void printError (const juce::String& message)
 {
-    fprintf (stderr, "%s\n", (ProjectInfo::projectName + Id::diagnosticSeparator + message).toRawUTF8());
+    fprintf (stderr, "%s%s\n", Toolchain::getTreeGuide (Toolchain::getDepth()).c_str(), (ProjectInfo::projectName + Id::diagnosticSeparator + message).toRawUTF8());
 }
 
 static constexpr int flagArgIndex { 1 };///< argv's own index for a flag authored as the first argument.
@@ -513,7 +513,7 @@ static void printDone()
     if (isTerminalOutput())
     {
         const auto doneLine { ProjectInfo::projectName + Id::diagnosticSeparator + text::Diagnostics::done };
-        printf ("%s\n", doneLine.toRawUTF8());
+        printf ("%s%s\n", Toolchain::getTreeGuide (Toolchain::getDepth()).c_str(), doneLine.toRawUTF8());
     }
 }
 
@@ -1627,15 +1627,6 @@ int main (int argc, char* argv[])
 #endif
 
     const auto lineWrap { getFlagValue (argc, argv, getLineWrapFlag(), absentFlagValue) };
-    const auto isConsoleRun { shouldRunConsole (argc, argv) };
-
-    if (isTerminalOutput() and not isConsoleRun and not isFormatOnly (argc, argv) and not isPackFlag (argc, argv) and not isTablesFlag (argc, argv))
-    {
-        const auto [data, size] { BinaryData::fetcher (files::screenErase.toRawUTF8()) };
-        assert (data != nullptr);
-        fwrite (data, sizeof (char), static_cast<size_t> (size), stdout);
-        fflush (stdout);
-    }
 
     if (isPackFlag (argc, argv))
         return runPackArguments (argc, argv);

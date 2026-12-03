@@ -34,10 +34,38 @@ struct Toolchain
      * @param workingDirectory The folder the child process runs in.
      * @param diagnosticLine   The command line named in a failure, when the
      *                         process exits non-zero.
+     * @param depth            Nesting depth used to prefix output lines with tree guides.
      * @returns juce::Result::ok() when the process exits zero, or a
      *          failure naming @p diagnosticLine.
      */
-    static juce::Result runProcess (const juce::StringArray& arguments, const juce::File& workingDirectory, const juce::String& diagnosticLine);
+    static juce::Result runProcess (const juce::StringArray& arguments, const juce::File& workingDirectory, const juce::String& diagnosticLine, int depth = 0);
+
+    /**
+     * @brief Returns the current toolchain nesting depth from the `CAST_DEPTH` environment variable.
+     * @returns Non-negative nesting depth (`0` when unset or invalid).
+     */
+    static int getDepth() noexcept;
+
+    /**
+     * @brief Stores @p depth (clamped to zero or greater) in the `CAST_DEPTH` environment variable.
+     * @param depth  Nesting depth to publish to child processes.
+     */
+    static void setDepth (int depth);
+
+    /**
+     * @brief Builds the box-drawing tree guide prefix for @p depth nesting levels.
+     * @param depth  Number of nesting levels.
+     * @returns UTF-8 prefix string of repeated vertical guide units.
+     */
+    static std::string getTreeGuide (int depth);
+
+    /**
+     * @brief Formats an echoed command line prefixed with the tree guide for @p depth and prompt marker.
+     * @param depth        Number of nesting levels.
+     * @param commandLine  Command string to echo.
+     * @returns Formatted UTF-8 echo line.
+     */
+    static std::string getEchoLine (int depth, const juce::String& commandLine);
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Toolchain)
 };

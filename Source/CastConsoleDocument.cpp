@@ -21,8 +21,7 @@ const jam::Bimap<int>& CastConsoleDocument::getKeywords() const
 
 std::optional<int> CastConsoleDocument::getLineTokenType (std::string_view source)
 {
-    static constexpr std::array<std::pair<std::string_view, int>, 3> linePrefixes { {
-        { text::Diagnostics::consolePromptPrefix, command },
+    static constexpr std::array<std::pair<std::string_view, int>, 2> linePrefixes { {
         { text::Diagnostics::consoleSuccessPrefix, finishSuccess },
         { text::Diagnostics::consoleFailurePrefix, finishFailure },
     } };
@@ -93,9 +92,6 @@ jam::Union<int32_t, int32_t> CastConsoleDocument::getDiagnosticCounts (std::stri
 
     for (const auto& token : parsedTokens)
     {
-        if (token.type == command)
-            return jam::Union<int32_t, int32_t>::pack (0, 0);
-
         if (token.type == finishFailure)
         {
             ++errors;

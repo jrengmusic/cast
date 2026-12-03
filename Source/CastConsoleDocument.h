@@ -17,8 +17,7 @@ struct CastConsoleDocument : jam::CodeDocument
     /** @brief Custom token types extending `map::SyntaxTokenType::base`. */
     enum TokenType
     {
-        command = map::SyntaxTokenType::base + 1,
-        finishSuccess,
+        finishSuccess = map::SyntaxTokenType::base + 1,
         finishFailure,
         progress
     };

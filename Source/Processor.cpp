@@ -130,11 +130,18 @@ std::pair<juce::Result, juce::String> Processor::getText (const JsonWriter& tabl
 
 juce::Result Processor::run (const juce::String& toolchainArgument)
 {
-    return applyToolchainRows (toolchainArgument, [] (const juce::String& command, const juce::String& flag, const juce::File& workingDirectory)
+    const auto depth { Toolchain::getDepth() };
+    Toolchain::setDepth (depth + 1);
+
+    return applyToolchainRows (toolchainArgument, [depth] (const juce::String& command, const juce::String& flag, const juce::File& workingDirectory)
     {
         const auto arguments { Toolchain::getToolchainArguments (command, flag) };
         const auto diagnosticLine { flag.isNotEmpty() ? command + Chars::space + flag : command };
-        return Toolchain::runProcess (arguments, workingDirectory, diagnosticLine);
+        const auto echoLine { Toolchain::getEchoLine (depth, diagnosticLine) + static_cast<char> (Chars::newline) };
+
+        fwrite (echoLine.data(), sizeof (char), echoLine.size(), stdout);
+        fflush (stdout);
+        return Toolchain::runProcess (arguments, workingDirectory, diagnosticLine, depth);
     });
 }
 
