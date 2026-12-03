@@ -1,6 +1,6 @@
 /**
  * @file CastView.h
- * @brief Root `jam::TerminalView` hosting CAST's header/footer panel and `jam::ConsoleView`.
+ * @brief Root `jam::TerminalView` hosting CAST's full-height `jam::PaneComponent` and `jam::ConsoleView`.
  */
 
 #pragma once
@@ -11,8 +11,8 @@
 
 /**
  * @class CastView
- * @brief Stateless root terminal view composing the `PanelLayout.html` header/footer chrome,
- *        `jam::PaneComponent`, and `jam::ConsoleView` with an inlined `CastStyle::drawProgressBar()` overlay.
+ * @brief Stateless root terminal view composing a full-height `jam::PaneComponent` with native border edge labels
+ *        and `jam::ConsoleView` with an inlined `CastStyle::drawProgressBar()` overlay.
  */
 class CastView
     : public jam::TerminalView
@@ -31,7 +31,7 @@ public:
     /** @brief Paints the terminal background and minimum-size fallback notice. */
     void paint (juce::Graphics& g) override;
 
-    /** @brief Lays out the header/footer `ViewPanel`, `consolePane`, and `consoleView`. */
+    /** @brief Lays out `consolePane` at full bounds and `consoleView` within its content bounds. */
     void resized() override;
 
     /** @brief Re-runs layout when the LookAndFeel or theme metrics change. */
@@ -64,10 +64,11 @@ public:
 
 private:
     bool isSpaceAvailable() const;
+    void registerEvents();
     void valueTreePropertyChanged (juce::ValueTree& tree, const juce::Identifier& property) override;
 
     jam::SharedInstance<map::CommandId> commandIds { std::in_place };
-    std::unique_ptr<jam::ViewPanel> panel;
+    jam::Function::Map<juce::Identifier, jam::Function::pointerCapacity, void ()> events;
     jam::PaneComponent consolePane;
     jam::ConsoleView consoleView;
 

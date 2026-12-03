@@ -103,7 +103,6 @@ namespace Id
     const juce::Identifier errorCount       { juce::String::fromUTF8 ("errorCount") };
     const juce::Identifier exitCode         { juce::String::fromUTF8 ("exitCode") };
     const juce::Identifier footer           { juce::String::fromUTF8 ("footer") };
-    const juce::Identifier header           { juce::String::fromUTF8 ("header") };
     const juce::Identifier isRunning        { juce::String::fromUTF8 ("isRunning") };
     const juce::Identifier minColumns       { juce::String::fromUTF8 ("minColumns") };
     const juce::Identifier minRows          { juce::String::fromUTF8 ("minRows") };
@@ -130,7 +129,6 @@ const juce::String castHelp            { juce::String::fromUTF8 ("HELP.frame") }
 const juce::String castOutput          { juce::String::fromUTF8 ("cast-output.md") };
 const juce::String screenErase         { juce::String::fromUTF8 ("erase.frame") };
 const juce::String standardInput       { juce::String::fromUTF8 ("<stdin>") };
-const juce::String panelLayout         { juce::String::fromUTF8 ("PanelLayout.html") };
 const juce::String parameters          { juce::String::fromUTF8 ("parameters.md") };
 const juce::String settings            { juce::String::fromUTF8 ("settings.md") };
 const juce::String userModulesInfo     { juce::String::fromUTF8 ("user-modules-info.md") };

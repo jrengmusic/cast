@@ -49,7 +49,7 @@ const juce::String CastApplication::getApplicationVersion()
 
 bool CastApplication::shouldRunWindow (const juce::StringArray&) const
 {
-    return true;
+    return isTerminalInput() and isTerminalOutput();
 }
 
 void CastApplication::prepareEnvironment()

@@ -111,6 +111,42 @@
 
 ## SPRINT HISTORY
 
+## Sprint 13: Cast ConsoleView Native Scrollbar & Full-Height Pane Frame ✅
+
+**Date:** 2026-12-03
+**Duration:** 01:05
+
+### Agents Participated
+- CONDUCTOR: Architecture, planning, implementation, audit, DRY refactor, Doxygen pass, and build verification.
+
+### Files Modified (17 total)
+- `jam/jam_gui/layout/jam_PaneComponent.{h,cpp}` — Added `setTopLabel()` and `setBottomLabel()` backed by existing `Id::top` and `Id::bottom`.
+- `jam/jam_style/jam_StyleCustom.{h,cpp}` — Extended `drawPaneCellEdgeLabels()` and `drawPaneVectorEdgeLabels()` for centred `top`/`bottom` chips; added virtual `getPaneEdgeLabelWidth()` (using `jam::AttributedChar::getWidth()`) and `drawPaneEdgeLabelText()`.
+- `jam/jam_terminal/style/jam_StyleTerminal.{h,cpp}` — Overrode `getPaneEdgeLabelWidth()` and `drawPaneEdgeLabelText()` to paint bottom-edge `│`-separated shortcut hints as `└┘`-joined border chips; extracted shared `drawShortcutSegments()`.
+- `cast/Source/CastStyle.{h,cpp}` — Removed `drawScrollbar()`, `getMinimumScrollbarThumbSize()`, `drawLabel()`, `getStatusColourId()`, and `state` so `CastStyle` inherits `jam::StyleTerminal` scrollbars natively.
+- `cast/Source/CastView.{h,cpp}` — Removed `ViewPanel` / `PanelLayout.html`, sized `consolePane` to `getLocalBounds()`, and dispatched `Id::projectName`, `Id::status`, `Id::footer`, and `Id::progress` via `jam::Function::Map`.
+- `cast/Source/layout/PanelLayout.html` (deleted), `cast/project-info.md`, `cast/cast/files.md`, `cast/cast/identifiers.md`, `cast/Source/generated/*`, `cast/CMakeLists.txt` — Removed dead `panelLayout` binary resource and `Id::header`.
+
+### Alignment Check
+- [x] BLESSED principles followed
+- [x] NAMES.md adhered
+- [x] MANIFESTO.md principles applied
+
+### Problems Solved
+- Removed track-filling scrollbar override in `CastStyle` and rebuilt against `jam::StyleTerminal` arrow scrollbars for parity with `tit`.
+- Reclaimed top and bottom terminal rows by moving header/footer chrome into `jam::PaneComponent` border edge labels.
+- Fixed wide-emoji truncation (`📁 cast`) by measuring cell width via `jam::AttributedChar::getWidth()`.
+- Restored shortcut footer styling on the bottom border as `└┘`-joined border chips with zero stray horizontal rules.
+
+### State for Continuation
+- `cast` Debug build verified (`Builds/Debug/cast_artefacts/Debug/cast`, 2026-12-03 09:37:30); `jam` working tree has unrelated changes from another sprint and remains uncommitted.
+
+### Debts Paid
+- None
+
+### Debts Deferred
+- None
+
 ## Sprint: console-tui — Interactive ConsoleView TUI, Shared jam::RunProcessor/ConsoleView, EVE Overlay Progress Bar ✅
 
 **Date:** 2026-12-02

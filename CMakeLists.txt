@@ -477,7 +477,6 @@ Source/style.css
 Source/settings.md
 Source/theme.md
 Source/parameters.md
-Source/layout/PanelLayout.html
 )
 
 juce_add_binary_data(${PROJECT_NAME}_BinaryData

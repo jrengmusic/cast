@@ -107,7 +107,6 @@ extern const juce::Identifier console;         ///< TUI console subtree key.
 extern const juce::Identifier errorCount;      ///< TUI error counter key.
 extern const juce::Identifier exitCode;        ///< TUI toolchain exit code key.
 extern const juce::Identifier footer;          ///< TUI footer text key.
-extern const juce::Identifier header;          ///< TUI header container key.
 extern const juce::Identifier isRunning;       ///< TUI active toolchain flag key.
 extern const juce::Identifier minColumns;      ///< TUI minimum terminal columns metric key.
 extern const juce::Identifier minRows;         ///< TUI minimum terminal rows metric key.

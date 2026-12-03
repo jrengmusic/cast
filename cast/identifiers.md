@@ -94,7 +94,6 @@ transform operations a format cell may declare (§8).
 | @id     | errorCount       | `errorCount`         | TUI error counter key.                                      |
 | @id     | exitCode         | `exitCode`           | TUI toolchain exit code key.                                |
 | @id     | footer           | `footer`             | TUI footer text key.                                        |
-| @id     | header           | `header`             | TUI header container key.                                   |
 | @id     | isRunning        | `isRunning`          | TUI active toolchain flag key.                              |
 | @id     | minColumns       | `minColumns`         | TUI minimum terminal columns metric key.                    |
 | @id     | minRows          | `minRows`            | TUI minimum terminal rows metric key.                       |
