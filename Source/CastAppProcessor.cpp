@@ -49,7 +49,7 @@ void CastAppProcessor::prepare()
     model->flush();
     console.onOutput = [this] (std::string_view lineText)
     {
-        if (const auto progress { CastConsoleDocument::getProgress (lineText) }; progress.has_value())
+        if (const auto progress { jam::ConsoleDocument::getProgress (lineText) }; progress.has_value())
         {
             model->storeValue (castTag, Id::progress, *progress);
             triggerAsyncUpdate();
@@ -147,7 +147,7 @@ void CastAppProcessor::startRun()
     isPrepared.store (false, std::memory_order_release);
 
     console.clearHistory();
-    activeCommandLine = jam::TextEditor::noCommandLine;
+    activeCommandLine = jam::ConsoleView::noCommandLine;
     pendingPrograms.clear();
     pendingFlags.clear();
     pendingDirectories.clear();
@@ -251,7 +251,7 @@ void CastAppProcessor::runNextRow()
         model->storeValue (castTag, Id::progress, noProgress);
         model->flush();
         activeCommandLine = console.addOutput (echoLine);
-        console.setCommandStatus (activeCommandLine, static_cast<int> (jam::TextEditor::CommandStatus::running));
+        console.setCommandStatus (activeCommandLine, static_cast<int> (jam::ConsoleView::CommandStatus::running));
         console.run (program, flag, workingDirectory);
     }
 }
@@ -265,9 +265,9 @@ void CastAppProcessor::advanceToolchain()
 
         if (activeCommandLine >= 0)
         {
-            console.setCommandStatus (activeCommandLine, static_cast<int> (exitCode == 0 ? jam::TextEditor::CommandStatus::succeeded
-                                                                                         : jam::TextEditor::CommandStatus::failed));
-            activeCommandLine = jam::TextEditor::noCommandLine;
+            console.setCommandStatus (activeCommandLine, static_cast<int> (exitCode == 0 ? jam::ConsoleView::CommandStatus::succeeded
+                                                                                         : jam::ConsoleView::CommandStatus::failed));
+            activeCommandLine = jam::ConsoleView::noCommandLine;
         }
 
         if (exitCode != 0)
@@ -288,7 +288,7 @@ void CastAppProcessor::finishRun()
 
     console.applyLines (runStartLine, [&totalWarnings, &totalErrors] (std::string_view lineText)
     {
-        const auto [warnings, errors] { CastConsoleDocument::getDiagnosticCounts (lineText) };
+        const auto [warnings, errors] { jam::ConsoleDocument::getDiagnosticCounts (lineText) };
         totalWarnings += warnings;
         totalErrors += errors;
     });
@@ -305,8 +305,9 @@ void CastAppProcessor::finishRun()
 void CastAppProcessor::presentFinishResult (int exitCode, int32_t totalWarnings, int32_t totalErrors)
 {
     static constexpr const char* formatPlaceholder { "%s" };
+    const auto shouldClose { model->getParameter<jam::Parameter<int>> (castTag, Id::closeWhenFinished)->getValue() != 0 };
 
-    if (exitCode == 0 and totalWarnings == 0 and totalErrors == 0)
+    if (shouldClose and exitCode == 0 and totalWarnings == 0 and totalErrors == 0)
     {
         if (auto* app { juce::JUCEApplicationBase::getInstance() }; app != nullptr)
             app->setApplicationReturnValue (0);
@@ -338,8 +339,8 @@ void CastAppProcessor::cancelRun()
 
     if (activeCommandLine >= 0)
     {
-        console.setCommandStatus (activeCommandLine, static_cast<int> (jam::TextEditor::CommandStatus::failed));
-        activeCommandLine = jam::TextEditor::noCommandLine;
+        console.setCommandStatus (activeCommandLine, static_cast<int> (jam::ConsoleView::CommandStatus::failed));
+        activeCommandLine = jam::ConsoleView::noCommandLine;
     }
 
     const std::string abortLine { std::string { consoleLineBreak } + std::string { text::Diagnostics::consoleAborted } + std::string { consoleLineBreak } };

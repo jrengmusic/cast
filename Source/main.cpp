@@ -33,7 +33,7 @@ static void printBanner()
  */
 static void printError (const juce::String& message)
 {
-    fprintf (stderr, "%s%s\n", Toolchain::getTreeGuide (Toolchain::getDepth()).c_str(), (ProjectInfo::projectName + Id::diagnosticSeparator + message).toRawUTF8());
+    fprintf (stderr, "%s%s\n", Toolchain::getTreeGuide (Toolchain::getDepth() > 0 ? 1 : 0).c_str(), (ProjectInfo::projectName + Id::diagnosticSeparator + message).toRawUTF8());
 }
 
 static constexpr int flagArgIndex { 1 };///< argv's own index for a flag authored as the first argument.
@@ -513,7 +513,7 @@ static void printDone()
     if (isTerminalOutput())
     {
         const auto doneLine { ProjectInfo::projectName + Id::diagnosticSeparator + text::Diagnostics::done };
-        printf ("%s%s\n", Toolchain::getTreeGuide (Toolchain::getDepth()).c_str(), doneLine.toRawUTF8());
+        printf ("%s%s\n", Toolchain::getTreeGuide (Toolchain::getDepth() > 0 ? 1 : 0).c_str(), doneLine.toRawUTF8());
     }
 }
 

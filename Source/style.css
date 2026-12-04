@@ -52,9 +52,9 @@
     --PopupMenu--shortcutTextColourId: var(--poseidonJr);
     --PaneComponent--backgroundColourId: var(--blank);
     --PaneComponent--focusedBackgroundColourId: var(--blank);
-    --PaneComponent--outlineColourId: var(--mediterranea);
-    --PaneComponent--focusedOutlineColourId: var(--mediterranea);
-    --ProgressBar--backgroundColourId: var(--mediterranea);
+    --PaneComponent--outlineColourId: var(--paradiso);
+    --PaneComponent--focusedOutlineColourId: var(--paradiso);
+    --ProgressBar--backgroundColourId: var(--corbeau);
     --ProgressBar--foregroundColourId: var(--frostbite);
     --Ansi--colour1ColourId: var(--preciousPersimmon);
     --Ansi--colour2ColourId: var(--sage);

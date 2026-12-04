@@ -128,18 +128,6 @@
 |                                               |                           | > > > - [list]: @code:identifier-entry           |                  |
 |                                               |                           | > > - [list]: @code:enum-entry                   |                  |
 +-----------------------------------------------+---------------------------+--------------------------------------------------+------------------+
-| > > > - [list]: @identifiers:ConsoleKeyword   | - [list]: @code:linebreak | @code:namespace                                  | @Identifiers     |
-|                                               |                           | - name: map                                      |                  |
-| > > - [list]: @identifiers:ConsoleKeyword     |                           |                                                  |                  |
-|                                               |                           | @code:bimap                                      |                  |
-|                                               |                           | - name: ConsoleKeyword                           |                  |
-|                                               |                           | - [description]: Build console keywords.         |                  |
-|                                               |                           | - base: @bimap                                   |                  |
-|                                               |                           | - keyType: int                                   |                  |
-|                                               |                           | - valueType: juce::String                        |                  |
-|                                               |                           | > > > - [list]: @code:bimap-entry                |                  |
-|                                               |                           | > > - [list]: @code:enum-entry                   |                  |
-+-----------------------------------------------+---------------------------+--------------------------------------------------+------------------+
 | > - [list]: @identifiers:identifiers          |                           | @source:source                                   | @GeneratedSource |
 |                                               |                           | - file: Generated.h                              |                  |
 |                                               |                           |                                                  |                  |

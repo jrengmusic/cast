@@ -7,7 +7,6 @@
 #include <JuceHeader.h>
 #include "generated/Generated.h"
 #include "CastModel.h"
-#include "CastConsoleDocument.h"
 #include "Processor.h"
 
 /**
@@ -111,7 +110,7 @@ private:
     juce::StringArray pendingFlags;
     juce::StringArray pendingDirectories;
     int64_t runStartLine { 0 };
-    int activeCommandLine { jam::TextEditor::noCommandLine };
+    int activeCommandLine { jam::ConsoleView::noCommandLine };
     std::atomic<bool> isPrepared { false };
     std::atomic<bool> isCancelled { false };
     bool hasStarted { false };

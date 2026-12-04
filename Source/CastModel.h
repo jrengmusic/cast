@@ -37,7 +37,7 @@ public:
 
 private:
     static juce::ValueTree getConfigTable (const jam::ConfigDocument& document, const juce::Identifier& tableId);
-    static juce::ValueTree getKeysTree (const jam::ConfigDocument& document);
+    static juce::ValueTree getUserTree (const jam::ConfigDocument& document);
     static juce::ValueTree getDefaultStyleTree();
     static juce::ValueTree getStyleTree (const jam::ConfigDocument& document);
     static const juce::String& getOrCreateDefaultThemeText();

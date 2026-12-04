@@ -52,6 +52,9 @@ struct Toolchain
      */
     static void setDepth (int depth);
 
+    /** @brief Sets the CAST_HEADLESS environment variable to enable headless mode. */
+    static void setHeadless();
+
     /**
      * @brief Builds the box-drawing tree guide prefix for @p depth nesting levels.
      * @param depth  Number of nesting levels.

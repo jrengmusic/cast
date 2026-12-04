@@ -131,18 +131,24 @@ std::pair<juce::Result, juce::String> Processor::getText (const JsonWriter& tabl
 juce::Result Processor::run (const juce::String& toolchainArgument)
 {
     const auto depth { Toolchain::getDepth() };
-    Toolchain::setDepth (depth + 1);
+    const auto guideDepth { depth > 0 ? 1 : 0 };
 
-    return applyToolchainRows (toolchainArgument, [depth] (const juce::String& command, const juce::String& flag, const juce::File& workingDirectory)
+    Toolchain::setDepth (1);
+    Toolchain::setHeadless();
+
+    const auto result { applyToolchainRows (toolchainArgument, [guideDepth] (const juce::String& command, const juce::String& flag, const juce::File& workingDirectory)
     {
         const auto arguments { Toolchain::getToolchainArguments (command, flag) };
         const auto diagnosticLine { flag.isNotEmpty() ? command + Chars::space + flag : command };
-        const auto echoLine { Toolchain::getEchoLine (depth, diagnosticLine) + static_cast<char> (Chars::newline) };
+        const auto echoLine { Toolchain::getEchoLine (guideDepth, diagnosticLine) + static_cast<char> (Chars::newline) };
 
         fwrite (echoLine.data(), sizeof (char), echoLine.size(), stdout);
         fflush (stdout);
-        return Toolchain::runProcess (arguments, workingDirectory, diagnosticLine, depth);
-    });
+        return Toolchain::runProcess (arguments, workingDirectory, diagnosticLine, guideDepth);
+    }) };
+
+    Toolchain::setDepth (depth);
+    return result;
 }
 
 jam::Strings Processor::getOrigins() const

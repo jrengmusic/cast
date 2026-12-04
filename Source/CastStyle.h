@@ -6,7 +6,6 @@
 #pragma once
 #include <JuceHeader.h>
 #include "generated/Generated.h"
-#include "CastConsoleDocument.h"
 
 /**
  * @class CastStyle
@@ -22,9 +21,6 @@ public:
     /** @brief Default destructor. */
     ~CastStyle() override = default;
 
-    /** @brief Materialises token-tinted glyph runs for one console output line via `CastConsoleDocument`. */
-    std::optional<jam::AttributedGraphics> getLineGraphics (const jam::Document::Element& line, float left, float width, float scale) const override;
-
     /**
      * @brief Renderer-agnostic static painter for a 0–100% build progress bar with right-side percentage text.
      * @param g         Target JUCE graphics context.
@@ -36,8 +32,5 @@ public:
     static void drawProgressBar (juce::Graphics& g, juce::Rectangle<int> area, float progress, const juce::LookAndFeel& laf);
 
 private:
-    static int getKeywordColourId (int key);
-    static int getTokenColourId (const jam::Document::Token& token);
-
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (CastStyle)
 };

@@ -111,6 +111,59 @@
 
 ## SPRINT HISTORY
 
+## Sprint 15: ConsoleDocument SSOT, Unified PTY Runner, Encapsulation Cleanup, and Audit Tooling Fixes ✅
+
+**Date:** 2026-12-04
+**Duration:** 05:45
+
+### Agents Participated
+- Primary: CONDUCTOR — designed and locked `PLAN-console-ssot-runner.md`, validated every implementation step against CONTRACT, fixed misaligned `parameters.md` grid table, ran `/audit` and resolved all 13 findings, ran Housekeeper doxygen pass and verified diffs, fixed `doxygen.md` / `presets.md` / `agy-gate.mjs` / `instrumentalist/SKILL.md`, synced `cast/SPEC.md` and `tit/ARCHITECTURE.md`, and logged sprint.
+- Specialist: `@Engineer` — implemented all 7 plan steps plus mid-sprint additions (`jam::ConsoleDocument` SSOT, `ConsoleView` scroll/focus fixes, `Toolchain::setHeadless()`, programmatic tree-guide depth/width, `close when finished` preference, palette updates) and resolved all 10 confirmed `@Auditor` code findings across `jam`, `cast`, and `tit`.
+- Specialist: `@Auditor` — audited the full sprint scope across `jam`, `cast`, and `tit`, reporting 1 critical `SharedInstance` bug, 10 code findings, and 2 doc sync items.
+- Specialist: Instrumentalist / Housekeeper (`caroline --mcp`) — gathered `git status` evidence and executed the post-audit Doxygen pass on `Toolchain.h`, `jam_ConsoleDocument.h`, and `jam_ConsoleView.h`.
+
+### Files Modified (42 total)
+- `../jam/jam_terminal/document/jam_TerminalSwap.{h,cpp}` — added unconditional `TerminalSwap::clear (const Events&)` and delegated `setCapacity` to it.
+- `../jam/jam_tui/processor/jam_RunProcessor.{h,cpp}` — promoted `RunProcessor::createTTY()` to public; cleared `terminalBuffer`, `swap`, `liveLine`, and live slots in `resetBuffer`; migrated `clearHistory` to `ConsoleView::noCommandLine` / `noCommandStatus`.
+- `../jam/jam_gui/widgets/jam_TextEditor.{h,cpp}` — removed console-specific `CommandStatus`, `commandMarks`, `spinnerFrame`, and `paintCommandMarks`; added `setPaintContent`, `setDocumentAttributes`, `getFirstResidentLine`, `repaintContent`, and public `getNumLines`; bound `terminal` to `terminalModel->state` in `bindToProcessor` and enabled reader tail-following.
+- `../jam/jam_tui/view/jam_ConsoleView.{h,cpp}` — owns `CommandStatus`, `noCommandLine`, `noCommandStatus`, `commandMarks` (keyed by absolute `juce::int64` swap line), and `runningCommands`; paints only the 2-cell `iconSlot` after `ConsoleDocument::getTreeGuideEnd` with zero text slicing; wires `ConsoleDocument::setDocumentAttributes`; moved `setCommandMark` / `clearCommandMarks` to `private:`.
+- `../jam/jam_terminal/document/jam_ConsoleDocument.{h,cpp}`, `../jam/jam_terminal/jam_terminal.{h,cpp}`, `../jam/cast/terminal.md`, `../jam/cast/spell.md`, `../jam/generated/jam_Terminal.h` — unified `cast` and `tit` console documents into SSOT `jam::ConsoleDocument` with `promptPrefix`, `setDocumentAttributes` (`atom.bold = 1` + `Id::colour` tokens), programmatic `getTreeGuideEnd`, `getProgress`, `getDiagnosticCounts`, and `SharedInstance` holders for `map::ConsoleLinePrefix` and `map::ConsoleStatusCode`.
+- `../jam/jam_terminal/style/jam_StyleTerminal.{h,cpp}` — deleted `getConsoleLineGraphics` and 8 console helpers; removed unused `shouldBold` and `right` parameters from `addPlainSpanRuns`; skipped tinting when `token.type == colourIdNone`.
+- `Source/CastAppProcessor.{h,cpp}` — migrated to `jam::ConsoleView::CommandStatus` and `jam::ConsoleDocument`; gated clean auto-close on `Id::closeWhenFinished`.
+- `Source/CastModel.{h,cpp}`, `Source/parameters.md`, `Source/settings.md`, `cast/identifiers.md`, `cast/spell.md`, `Source/generated/{Identifiers.h,Generated.cpp}` — added `close when finished` preference (default `false`), aligned `parameters.md` grid table, replaced hand-rolled `setStyleTree` with `jam::Model::setValuesFrom` + `addChildrenFrom`, and consolidated `files::settings` parsing into one `getUserTree` pass.
+- `Source/CastStyle.{h,cpp}` — deleted `getLineGraphics`, `getKeywordColourId`, and `getTokenColourId`; kept `drawProgressBar`.
+- `Source/CastView.cpp` — forwarded keyboard focus to `consoleView` in `resized()`.
+- `Source/Toolchain.{h,cpp}`, `Source/Processor.cpp`, `Source/main.cpp` — unified child runner on `jam::RunProcessor::createTTY()` PTY with `writeChunk` returning `bool`, added `Toolchain::setHeadless()` (`CAST_HEADLESS=1`), fixed single-level tree-guide depth/width using `jam::ConsoleDocument::promptPrefix`, and documented `setHeadless()`.
+- `Source/style.css`, `../tit/Source/style.css` — set `--PaneComponent--outlineColourId` to `var(--paradiso)` and `--ProgressBar--backgroundColourId` to `var(--corbeau)`.
+- `Source/CastConsoleDocument.{h,cpp}`, `../tit/Source/ConsoleDocument.{h,cpp}` — deleted duplicate console documents.
+- `../tit/Source/TITStyle.{h,cpp}`, `../tit/Source/TITGitProcessor.{h,cpp}`, `../tit/cast/{identifiers.md,spell.md}`, `../tit/Source/generated/Identifiers.h` — migrated `tit` to `jam::ConsoleView::CommandStatus` and `jam::ConsoleDocument::promptPrefix`, removed `TITStyle::getLineGraphics`, and named literal constants in `TITGitProcessor::getFileEntries`.
+- `SPEC.md`, `../tit/ARCHITECTURE.md` — synced console TUI, `close when finished`, `jam::TerminalTTY`, single-level tree-guide width, and `jam::ConsoleDocument` documentation; deleted completed `PLAN-console-ssot-runner.md`.
+- `../caroline/Source/templates/doxygen.md`, `../caroline/Source/presets.md`, `~/.config/caroline/templates/doxygen.md`, `~/.config/caroline/presets.md`, `~/.carol/agy/hooks/agy-gate.mjs`, `~/.gemini/config/plugins/carol/skills/instrumentalist/SKILL.md` — fixed `doxygen.md` template schema (`singleLine`..`closeLine`, `from`, section headings), bumped `presets.md` context length to `16384`, moved `AUDIT_EVENT` / `BUILD_EVENT` recording in `agy-gate.mjs` to `handlePostToolUse`, and set `instrumentalist/SKILL.md` default build to `cast/spell.md`.
+
+### Alignment Check
+- [x] BLESSED principles followed
+- [x] NAMES.md adhered
+- [x] MANIFESTO.md principles applied
+
+### Problems Solved
+- Rerun in `ConsoleView` left stale live lines and history; fixed via `TerminalSwap::clear` and full `RunProcessor::resetBuffer`.
+- Child runner output truncated (`inja:`) and ran line-by-line without progress bar; fixed by moving command marks to `ConsoleView` (icon-only overlay keyed by absolute `juce::int64` line) and unifying child execution on `jam::TerminalTTY`.
+- `ConsoleView` could not scroll; fixed by binding `TextEditor::terminal` to `terminalModel->state` in `bindToProcessor` and forwarding focus in `CastView::resized()`.
+- Misaligned grid table row in `Source/parameters.md` excluded `Id::closeWhenFinished` from `CastModel` and aborted on finish before TUI teardown; fixed table alignment.
+- Missing `SharedInstance` holders for `map::ConsoleLinePrefix` and `map::ConsoleStatusCode` in `ConsoleDocument::getLineType` caught by `@Auditor` and fixed.
+- Broken `caroline` `doxygen.md` template schema, 8192 context ceiling in `presets.md`, and `pre-tool` slot consumption on timeouts in `agy-gate.mjs` fixed.
+
+### State for Continuation
+- Restart the running `caroline` daemon so `presets.md` (`context length: 16384`) takes effect in memory.
+- Rebuild `cast` and `tit` via `cast` to verify the final post-audit changes (post-audit `caroline` `--debug` call hit the 3m synchronous MCP deadline).
+- Remaining follow-up if desired: add async `wait(jobId, waitMs)` to `caroline --mcp` for long builds.
+
+### Debts Paid
+- None
+
+### Debts Deferred
+- None
+
 ## Sprint 14: ConsoleView Spinner Status, Tree-Guide Nesting, and Pinned Progress Bar ✅
 
 **Date:** 2026-12-04

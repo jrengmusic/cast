@@ -116,13 +116,16 @@ cast --help
 - **Interactive terminal console**: when a manifest run starts with both stdin and stdout attached to
   an interactive TTY and `CAST_HEADLESS` is unset, `cast` renders toolchain execution inside its
   `jam::ConsoleView` TUI (setting `CAST_HEADLESS=1` and `CAST_DEPTH=1` in child processes so nested
-  `cast` invocations remain headless and indent both echoed commands and stdout with a `│ ` tree guide
-  per depth level). Each root command row reserves a 3-cell prefix (2-cell status icon + 1-cell gap)
-  that animates a Braille spinner (`jam::StyleCustom::drawSpinner`) while running and switches to
-  `map::IconId::checkCircle` or `map::IconId::crossCircle` on completion, with the command rendered
-  bold. On clean completion (`exitCode == 0` with zero warnings and zero errors) the TUI exits `0`
-  automatically; on any warning or error it stays open until explicit quit (`q` / `Ctrl+C`). When
-  piped, redirected, or launched with `CAST_HEADLESS` set, the run stays headless CLI.
+  `cast` invocations remain headless, run commands through `jam::TerminalTTY`, and indent echoed
+  commands and stdout by one tree-guide unit whose width matches `jam::ConsoleDocument::promptPrefix`).
+  Each root command row reserves a 3-cell prefix (`jam::ConsoleDocument::promptPrefix`: 2-cell status
+  icon + 1-cell gap) that animates a Braille spinner (`jam::StyleCustom::drawSpinner`) while running
+  and switches to `map::IconId::checkCircle` or `map::IconId::crossCircle` on completion, with the
+  command rendered bold. On clean completion (`exitCode == 0` with zero warnings and zero errors) the
+  TUI exits `0` automatically only when `close when finished` is `true` in `settings.md` (default
+  `false`); otherwise it stays open until explicit quit (`q` / `Ctrl+C`). When piped, redirected, or
+  launched with `CAST_HEADLESS` set, the run stays headless CLI and sets `CAST_HEADLESS=1` for child
+  invocations.
 - `--sync`: no manifest. Synchronises two framework roots (§6.13); a `--sync` line
   without exactly two roots is fatal (§10.1).
 - `--pack`: no manifest. The run packs one archive (§6.12) and follows §6.12 alone. The build system

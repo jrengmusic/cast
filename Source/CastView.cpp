@@ -47,6 +47,9 @@ void CastView::resized()
     consolePane.setVisible (visible);
     consolePane.setBounds (getLocalBounds());
     consoleView.setBounds (consolePane.getContentBounds());
+
+    if (visible and hasKeyboardFocus (false))
+        consoleView.grabKeyboardFocus();
     repaint();
 }
 

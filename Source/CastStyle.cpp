@@ -1,44 +1,5 @@
 #include "CastStyle.h"
 
-int CastStyle::getKeywordColourId (int key)
-{
-    static const jam::HashMap<int, int> keywordColours {
-        { map::ConsoleKeyword::tokenError,       map::ColourId::consoleErrorColourId   },
-        { map::ConsoleKeyword::tokenFatal,       map::ColourId::consoleErrorColourId   },
-        { map::ConsoleKeyword::tokenFailed,      map::ColourId::consoleErrorColourId   },
-        { map::ConsoleKeyword::tokenWarning,     map::ColourId::consoleWarningColourId },
-        { map::ConsoleKeyword::tokenWarn,        map::ColourId::consoleWarningColourId },
-        { map::ConsoleKeyword::tokenNote,        map::ColourId::consoleHintColourId    },
-        { map::ConsoleKeyword::tokenBuilding,    map::ColourId::consoleRemoteColourId  },
-        { map::ConsoleKeyword::tokenLinking,     map::ColourId::consoleSuccessColourId },
-        { map::ConsoleKeyword::tokenGenerating,  map::ColourId::consoleRemoteColourId  },
-        { map::ConsoleKeyword::tokenConfiguring, map::ColourId::consoleRemoteColourId  },
-    };
-
-    return keywordColours.contains (key) ? keywordColours.at (key) : jam::AttributedChar::colourIdNone;
-}
-
-int CastStyle::getTokenColourId (const jam::Document::Token& token)
-{
-    static const jam::HashMap<int, int> tokenColours {
-        { CastConsoleDocument::finishSuccess, map::ColourId::consoleSuccessColourId },
-        { CastConsoleDocument::finishFailure, map::ColourId::consoleErrorColourId   },
-        { CastConsoleDocument::progress,      map::ColourId::consoleHashColourId    },
-        { map::SyntaxTokenType::number,       map::ColourId::consoleNumberColourId  },
-        { map::SyntaxTokenType::string,       map::ColourId::consoleStringColourId  },
-    };
-
-    if (token.type == map::SyntaxTokenType::keyword and token.contains (Id::key))
-        return getKeywordColourId (*token.get<int> (Id::key));
-
-    return tokenColours.contains (token.type) ? tokenColours.at (token.type) : jam::AttributedChar::colourIdNone;
-}
-
-std::optional<jam::AttributedGraphics> CastStyle::getLineGraphics (const jam::Document::Element& line, float, float width, float) const
-{
-    return getConsoleLineGraphics (line, width, &CastConsoleDocument::parse, &CastStyle::getTokenColourId);
-}
-
 void CastStyle::drawProgressBar (juce::Graphics& g, juce::Rectangle<int> area, float progress, const juce::LookAndFeel& laf)
 {
     static constexpr int percentScale { 100 };
