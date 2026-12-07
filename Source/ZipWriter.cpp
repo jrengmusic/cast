@@ -16,7 +16,7 @@ juce::Result ZipWriter::toFile (const juce::File& archive, const juce::Array<juc
 
     return isWritten
                ? juce::Result::ok()
-               : juce::Result::fail (archive.getFullPathName() + Id::diagnosticSeparator + text::Diagnostics::failOutputWrite);
+               : juce::Result::fail (archive.getFullPathName() + Id::diagnosticSeparator.toString().toJuceString() + text::Diagnostics::failOutputWrite);
 }
 
 juce::uint32 ZipWriter::getChecksum (const juce::MemoryBlock& content)

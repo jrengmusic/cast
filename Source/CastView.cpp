@@ -1,9 +1,11 @@
 #include "CastView.h"
 
+static constexpr int progressBarRows { 1 };
+
 CastView::CastView (CastAppProcessor& processorToUse)
     : jam::TerminalView (processorToUse, std::make_unique<CastStyle>())
-    , consolePane (processorToUse.getModel(), state.getChildWithName (jam::Format::toType (Id::console)))
-    , consoleView (state.getChildWithName (jam::Format::toType (Id::console)),
+    , consolePane (processorToUse.getModel(), state.getChildWithName (jam::Identifier::toType (Id::console).toJuceIdentifier()))
+    , consoleView (state.getChildWithName (jam::Identifier::toType (Id::console).toJuceIdentifier()),
                    processorToUse.getConsoleGetters(),
                    processorToUse.getConsoleEvents())
 {
@@ -13,18 +15,9 @@ CastView::CastView (CastAppProcessor& processorToUse)
     watchDirectory (CastModel::getConfigFile ({}));
 
     consoleView.setMode (map::EditorMode::reader);
-    consoleView.setPaintOverlay ([this] (juce::Graphics& g, const jam::TextEditor& editor)
-    {
-        if (const auto progress { static_cast<float> (state.getProperty (Id::progress)) }; progress >= 0.0f)
-        {
-            if (const auto bounds { editor.getOverlayBounds() }; not bounds.isEmpty())
-                CastStyle::drawProgressBar (g, bounds, progress, editor.getLookAndFeel());
-        }
-    });
-
-    consolePane.setTopLeftLabel (state.getProperty (Id::projectName).toString());
-    consolePane.setTopRightLabel (state.getProperty (Id::status).toString());
-    consolePane.setBottomLabel (state.getProperty (Id::footer).toString());
+    consolePane.setTopLeftLabel (jam::Strings::getView (state.getProperty (Id::projectName.toJuceIdentifier()).toString()));
+    consolePane.setTopRightLabel (jam::Strings::getView (state.getProperty (Id::status.toJuceIdentifier()).toString()));
+    consolePane.setBottomLabel (jam::Strings::getView (state.getProperty (Id::footer.toJuceIdentifier()).toString()));
     consolePane.addAndMakeVisible (consoleView);
     addAndMakeVisible (consolePane);
 }
@@ -36,16 +29,24 @@ void CastView::paint (juce::Graphics& g)
     if (not isSpaceAvailable())
     {
         g.setColour (findColour (map::ColourId::headerViewTextColourId));
-        g.drawText (juce::String::fromUTF8 (text::Diagnostics::consoleTooSmall), getLocalBounds(), juce::Justification::centred);
+        g.drawText (jam::String { text::Diagnostics::consoleTooSmall }.toJuceString(), getLocalBounds(), juce::Justification::centred);
+    }
+    else if (const auto progress { static_cast<float> (state.getProperty (Id::progress.toJuceIdentifier())) }; progress >= 0.0f)
+    {
+        CastStyle::drawProgressBar (g, getLocalBounds().removeFromBottom (progressBarRows), progress, *lookAndFeel);
     }
 }
 
 void CastView::resized()
 {
     const auto visible { isSpaceAvailable() };
+    auto bounds { getLocalBounds() };
+
+    if (static_cast<float> (state.getProperty (Id::progress.toJuceIdentifier())) >= 0.0f)
+        bounds.removeFromBottom (progressBarRows);
 
     consolePane.setVisible (visible);
-    consolePane.setBounds (getLocalBounds());
+    consolePane.setBounds (bounds);
     consoleView.setBounds (consolePane.getContentBounds());
 
     if (visible and hasKeyboardFocus (false))
@@ -55,18 +56,19 @@ void CastView::resized()
 
 void CastView::registerEvents()
 {
-    events.add (Id::projectName, [this] (const juce::Identifier&) { consolePane.setTopLeftLabel (state.getProperty (Id::projectName).toString()); });
-    events.add (Id::status, [this] (const juce::Identifier&) { consolePane.setTopRightLabel (state.getProperty (Id::status).toString()); });
-    events.add (Id::footer, [this] (const juce::Identifier&) { consolePane.setBottomLabel (state.getProperty (Id::footer).toString()); });
-    events.add (Id::progress, [this] (const juce::Identifier&) { consoleView.setOverlayRows (static_cast<float> (state.getProperty (Id::progress)) >= 0.0f ? 1 : 0); });
+    events.add (Id::projectName, [this] (const jam::Identifier&) { consolePane.setTopLeftLabel (jam::Strings::getView (state.getProperty (Id::projectName.toJuceIdentifier()).toString())); });
+    events.add (Id::status, [this] (const jam::Identifier&) { consolePane.setTopRightLabel (jam::Strings::getView (state.getProperty (Id::status.toJuceIdentifier()).toString())); });
+    events.add (Id::footer, [this] (const jam::Identifier&) { consolePane.setBottomLabel (jam::Strings::getView (state.getProperty (Id::footer.toJuceIdentifier()).toString())); });
+    events.add (Id::progress, [this] (const jam::Identifier&) { resized(); });
 }
 
 void CastView::valueTreePropertyChanged (juce::ValueTree& tree, const juce::Identifier& property)
 {
     jam::TerminalView::valueTreePropertyChanged (tree, property);
+    const jam::Identifier changedProperty { property };
 
-    if (tree == state and events.contains (property))
-        events.get (property);
+    if (tree == state and events.contains (changedProperty))
+        events.get (changedProperty);
 }
 
 void CastView::lookAndFeelChanged()
@@ -91,8 +93,8 @@ void CastView::fileChanged (const juce::File& file, jam::File::Watcher::Event ev
 
 bool CastView::isSpaceAvailable() const
 {
-    return getWidth() >= lookAndFeel->getMetric (Id::minColumns)
-           and getHeight() >= lookAndFeel->getMetric (Id::minRows);
+    return getWidth() >= lookAndFeel->getMetric<int> (Id::minColumns)
+           and getHeight() >= lookAndFeel->getMetric<int> (Id::minRows);
 }
 
 juce::ApplicationCommandTarget* CastView::getNextCommandTarget()
@@ -108,7 +110,7 @@ void CastView::getAllCommands (juce::Array<juce::CommandID>& commands)
 void CastView::getCommandInfo (juce::CommandID commandID, juce::ApplicationCommandInfo& result)
 {
     auto& castProcessor { static_cast<CastAppProcessor&> (processor) };
-    jam::CommandManager::setInfo (result, commandIds->get (commandID).toString());
+    jam::CommandManager::setInfo (result, jam::Strings::getView (commandIds->get (commandID)));
     result.setActive (castProcessor.isCommandActive (commandID));
 }
 

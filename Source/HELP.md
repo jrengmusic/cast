@@ -278,7 +278,7 @@ Any file can declare `## index`. It is file-local — a `@` cell resolves agains
 +---------+------------------+
 | alias   | symbol           |
 +=========+==================+
-| @id     | juce::Identifier |
+| @id     | jam::Identifier  |
 | @string | juce::String     |
 +---------+------------------+
 ```
@@ -719,25 +719,25 @@ The comment family exists for the banner that CAST stamps and for the `:::[descr
 ```markdown
 ## identifiers
 
-+------+--------------------+-----------------------+-----------+
-| type | name               | value                 | format    |
-+======+====================+=======================+===========+
-| @id  | circleCross        | circleCross           | toLiteral |
-| @id  | applicationSupport | `Application Support` |           |
-| @id  | cdataOpen          | `<![CDATA[`           |           |
-+------+--------------------+-----------------------+-----------+
++--------------------+-----------------------+-----------+
+| name               | value                 | format    |
++====================+=======================+===========+
+| circleCross        | circleCross           | toLiteral |
+| applicationSupport | `Application Support` |           |
+| cdataOpen          | `<![CDATA[`           |           |
++--------------------+-----------------------+-----------+
 ```
 
 ````markdown
 ```identifier
-inline const :::type::: :::name::: { juce::String::fromUTF8 (:::value:::) };
+inline const jam::Identifier :::name::: { :::value::: };
 ```
 ````
 
 ```cpp
-inline const juce::Identifier circleCross { juce::String::fromUTF8 ("circleCross") };
-inline const juce::Identifier applicationSupport { juce::String::fromUTF8 ("Application Support") };
-inline const juce::Identifier cdataOpen { juce::String::fromUTF8 ("<![CDATA[") };
+inline const jam::Identifier circleCross { "circleCross" };
+inline const jam::Identifier applicationSupport { "Application Support" };
+inline const jam::Identifier cdataOpen { "<![CDATA[" };
 ```
 
 Row one's `value` is authored plain text, quoted by its `toLiteral` format. Rows two and three are backticked, which already means `toLiteral` — thus their `format` cell stays empty. A blank `value` cell would render an empty string, not `circleCross` — every value that a row needs is authored on that row.

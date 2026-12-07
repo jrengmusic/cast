@@ -1,21 +1,21 @@
 #include "Transforms.h"
 
-juce::String Transforms::toComment (const juce::String& input, const juce::String& extension)
+jam::String Transforms::toComment (const jam::String& input, const jam::String& extension)
 {
     static const jam::SharedInstance<map::CommentSyntax> commentSyntax { std::in_place };
 
-    const auto& syntax { commentSyntax->at (extension) };
+    const auto& syntax { *commentSyntax->at (extension) };
     const auto comment { syntax.get (Id::comment) };
-    const auto joined { input.replaceCharacter (Chars::newline, Chars::space) };
+    const auto joined { input.replace (static_cast<char> (Chars::newline), static_cast<char> (Chars::space)) };
 
     if (comment.isEmpty())
         return toCommentBlock (joined, extension);
 
-    return (comment + Chars::space + joined).trim();
+    return (comment + static_cast<char> (Chars::space) + joined).trim();
 }
 
 std::pair<int, int> Transforms::getDelimiterLines (
-    const jam::Strings& lines, const juce::String& beginValue, const juce::String& endValue)
+    const jam::Strings& lines, const jam::String& beginValue, const jam::String& endValue)
 {
     static constexpr int noLine { -1 };
 
@@ -52,9 +52,9 @@ jam::Strings Transforms::getSplicedLines (const jam::Strings& lines, int beginLi
     return spliced;
 }
 
-juce::String Transforms::getJoinedText (const jam::Strings& lines, const juce::String& original)
+jam::String Transforms::getJoinedText (const jam::Strings& lines, const jam::String& original)
 {
-    static const auto newlineText { juce::String::charToString (Chars::newline) };
+    static const auto newlineText { jam::String::charToString (Chars::newline) };
 
     auto joined { lines.joinIntoString (newlineText, 0, -1) };
 
@@ -64,35 +64,35 @@ juce::String Transforms::getJoinedText (const jam::Strings& lines, const juce::S
     return joined;
 }
 
-juce::String Transforms::getTransformedPath (
-    const juce::String& relativePath, const juce::String& sourceFilePrefix, const juce::String& targetFilePrefix)
+jam::String Transforms::getTransformedPath (
+    const jam::String& relativePath, const jam::String& sourceFilePrefix, const jam::String& targetFilePrefix)
 {
     return relativePath.replace (sourceFilePrefix, targetFilePrefix);
 }
 
-juce::String
-Transforms::toCommentBlock (const juce::String& input, const juce::String& extension)
+jam::String
+Transforms::toCommentBlock (const jam::String& input, const jam::String& extension)
 {
-    static const auto spaceText { juce::String::charToString (Chars::space) };
-    static const auto newlineText { juce::String::charToString (Chars::newline) };
+    static const auto spaceText { jam::String::charToString (Chars::space) };
+    static const auto newlineText { jam::String::charToString (Chars::newline) };
 
     static const jam::SharedInstance<map::CommentSyntax> commentSyntax { std::in_place };
 
-    const auto& syntax { commentSyntax->at (extension) };
+    const auto& syntax { *commentSyntax->at (extension) };
     const auto blockOpen { syntax.get (Id::blockOpen) };
     jam::Strings blockLines;
 
     if (blockOpen.isNotEmpty())
     {
-        if (not input.containsChar (Chars::newline))
-            return (blockOpen + Chars::space + input
-                   + Chars::space + syntax.get (Id::blockClose))
+        if (input.indexOf (static_cast<char> (Chars::newline)) < 0)
+            return (blockOpen + static_cast<char> (Chars::space) + input
+                   + static_cast<char> (Chars::space) + syntax.get (Id::blockClose))
                 .trim();
 
         const auto blockLine { syntax.get (Id::blockLine) };
         const auto prefix { blockLine.isNotEmpty()
-                                ? blockLine + Chars::space
-                                : juce::String{} };
+                                ? blockLine + static_cast<char> (Chars::space)
+                                : jam::String {} };
 
         blockLines.add (blockOpen);
 
@@ -105,7 +105,7 @@ Transforms::toCommentBlock (const juce::String& input, const juce::String& exten
     }
     else
     {
-        const auto prefix { syntax.get (Id::comment) + Chars::space };
+        const auto prefix { syntax.get (Id::comment) + static_cast<char> (Chars::space) };
 
         for (const auto& proseLine : jam::Strings::fromLines (input))
             blockLines.add (prefix + proseLine);
@@ -114,30 +114,31 @@ Transforms::toCommentBlock (const juce::String& input, const juce::String& exten
     return blockLines.joinIntoString (newlineText, 0, -1);
 }
 
-juce::String Transforms::toBrief (const juce::String& input, const juce::String& extension)
+jam::String Transforms::toBrief (const jam::String& input, const jam::String& extension)
 {
     static const jam::SharedInstance<map::CommentSyntax> commentSyntax { std::in_place };
 
-    const auto& syntax { commentSyntax->at (extension) };
+    const auto& syntax { *commentSyntax->at (extension) };
     const auto blockOpen { syntax.get (Id::blockOpen) };
 
     if (blockOpen.isEmpty())
         return toComment (input, extension);
 
-    return (blockOpen + Chars::space
-           + syntax.get (Id::brief) + Chars::space + input.replaceCharacter (Chars::newline, Chars::space)
-           + Chars::space + syntax.get (Id::blockClose))
+    return (blockOpen + static_cast<char> (Chars::space)
+           + syntax.get (Id::brief) + static_cast<char> (Chars::space)
+           + input.replace (static_cast<char> (Chars::newline), static_cast<char> (Chars::space))
+           + static_cast<char> (Chars::space) + syntax.get (Id::blockClose))
         .trim();
 }
 
-juce::String Transforms::getCommentSyntaxKey (const juce::String& file)
+jam::String Transforms::getCommentSyntaxKey (const jam::String& file)
 {
-    static const auto dotText { juce::String::charToString (Chars::dot) };
+    static const auto dotText { jam::String::charToString (Chars::dot) };
     static const jam::SharedInstance<map::CommentSyntax> commentSyntax { std::in_place };
 
-    const auto outputFile { juce::File::createFileWithoutCheckingPath (file) };
+    const auto outputFile { juce::File::createFileWithoutCheckingPath (file.toJuceString()) };
 
-    if (auto syntaxEntry { map::manifestSyntax.find (outputFile.getFileName()) };
+    if (auto syntaxEntry { map::manifestSyntax.find (jam::String { outputFile.getFileName() }) };
         syntaxEntry != map::manifestSyntax.end())
     {
         const auto& [syntaxKey, extension] { *syntaxEntry };
@@ -145,7 +146,7 @@ juce::String Transforms::getCommentSyntaxKey (const juce::String& file)
         return extension;
     }
 
-    const auto extension { outputFile.getFileExtension() };
+    const jam::String extension { outputFile.getFileExtension() };
 
     if (commentSyntax->contains (extension))
         return extension;
@@ -153,27 +154,27 @@ juce::String Transforms::getCommentSyntaxKey (const juce::String& file)
     return dotText + Extensions::h;
 }
 
-juce::String Transforms::getFencePrefix (const juce::String& fenceName)
+jam::String Transforms::getFencePrefix (const jam::String& fenceName)
 {
     static const auto closeBracket { Chars::enclosure.get (Chars::openBracket) };
-    static const auto closeBracketText { juce::String::charToString (closeBracket) };
+    static const auto closeBracketText { jam::String::charToString (closeBracket) };
 
-    if (fenceName.startsWithChar (Chars::openBracket)
-        and fenceName.containsChar (closeBracket))
-        return jam::Format::withoutEnclosure (
-            jam::Format::upTo (fenceName, closeBracketText, true), Chars::openBracket);
+    if (fenceName.startsWith (static_cast<char> (Chars::openBracket))
+        and fenceName.indexOf (static_cast<char> (closeBracket)) >= 0)
+        return jam::String::withoutEnclosure (
+            jam::String::upTo (fenceName, closeBracketText, true), Chars::openBracket);
 
     return {};
 }
 
-bool Transforms::contains (const juce::String& name) noexcept
+bool Transforms::contains (const jam::String& name) noexcept
 {
     return getTransforms().contains (name);
 }
 
-juce::String Transforms::getTransformed (const juce::String& name,
-                                    const juce::String& input,
-                                    const juce::String& extension)
+jam::String Transforms::getTransformed (const jam::String& name,
+                                    const jam::String& input,
+                                    const jam::String& extension)
 {
     jassert (contains (name));
 
@@ -186,13 +187,13 @@ bool Transforms::isWordBoundaryChar (juce::juce_wchar character) noexcept
            or not (juce::CharacterFunctions::isLetterOrDigit (character) or character == Chars::underscore);
 }
 
-int Transforms::getNextWholeWordMatch (const juce::String& text, const juce::String& word, int cursor)
+int Transforms::getNextWholeWordMatch (const jam::String& text, const jam::String& word, int cursor)
 {
-    for (auto position { text.indexOf (cursor, word) }; position >= 0; position = text.indexOf (cursor, word))
+    for (auto position { text.indexOf (word, cursor) }; position >= 0; position = text.indexOf (word, cursor))
     {
-        const auto beforeChar { position > 0 ? text[position - 1] : Chars::nullCharacter };
-        const auto matchEnd { position + word.length() };
-        const auto afterChar { matchEnd < text.length() ? text[matchEnd] : Chars::nullCharacter };
+        const auto beforeChar { position > 0 ? static_cast<juce::juce_wchar> (static_cast<unsigned char> (text.at (static_cast<size_t> (position - 1)))) : Chars::nullCharacter };
+        const auto matchEnd { position + static_cast<int> (word.size()) };
+        const auto afterChar { matchEnd < static_cast<int> (text.size()) ? static_cast<juce::juce_wchar> (static_cast<unsigned char> (text.at (static_cast<size_t> (matchEnd)))) : Chars::nullCharacter };
 
         if (isWordBoundaryChar (beforeChar) and isWordBoundaryChar (afterChar))
             return position;
@@ -203,162 +204,158 @@ int Transforms::getNextWholeWordMatch (const juce::String& text, const juce::Str
     return -1;
 }
 
-juce::String
-Transforms::getWordBoundaryReplaced (const juce::String& text, const juce::String& source, const juce::String& target)
+jam::String
+Transforms::getWordBoundaryReplaced (const jam::String& text, const jam::String& source, const jam::String& target)
 {
-    juce::String result;
+    jam::String result;
     int cursor { 0 };
 
     for (auto position { getNextWholeWordMatch (text, source, cursor) }; position >= 0;
          position = getNextWholeWordMatch (text, source, cursor))
     {
-        result += text.substring (cursor, position) + target;
-        cursor = position + source.length();
+        result += text.substring (static_cast<size_t> (cursor), static_cast<size_t> (position)) + target;
+        cursor = position + static_cast<int> (source.size());
     }
 
-    result += text.substring (cursor);
+    result += text.substring (static_cast<size_t> (cursor));
     return result;
 }
 
-bool Transforms::containsWholeWord (const juce::String& text, const juce::String& word)
+bool Transforms::containsWholeWord (const jam::String& text, const jam::String& word)
 {
     return getNextWholeWordMatch (text, word, 0) >= 0;
 }
 
-void Transforms::addCaseTransforms (jam::Function::Map<juce::String, jam::Function::pointerCapacity, juce::String (const juce::String&, const juce::String&)>& map)
+void Transforms::addCaseTransforms (jam::Function::Map<jam::String, jam::Function::pointerCapacity, jam::String (const jam::String&, const jam::String&)>& map)
 {
     map.add (
-        jam::Format::toCamelCase (Id::toUpper),
-        [] (const juce::String&, const juce::String& input, const juce::String&)
+        jam::String::toCamelCase (jam::Strings::getView (Id::toUpper)),
+        [] (const jam::String&, const jam::String& input, const jam::String&)
         {
             return input.toUpperCase();
         });
     map.add (
-        jam::Format::toCamelCase (Id::toTitle),
-        [] (const juce::String&, const juce::String& input, const juce::String&)
+        jam::String::toCamelCase (jam::Strings::getView (Id::toTitle)),
+        [] (const jam::String&, const jam::String& input, const jam::String&)
         {
-            return jam::Format::toTitleCase (input);
+            return jam::String::toTitleCase (input);
         });
     map.add (
-        jam::Format::toCamelCase (Id::toKebab),
-        [] (const juce::String&, const juce::String& input, const juce::String&)
+        jam::String::toCamelCase (jam::Strings::getView (Id::toKebab)),
+        [] (const jam::String&, const jam::String& input, const jam::String&)
         {
-            return jam::Format::toKebabCase (input);
+            return jam::String::toKebabCase (input);
         });
     map.add (
-        jam::Format::toCamelCase (Id::toPascal),
-        [] (const juce::String&, const juce::String& input, const juce::String&)
+        jam::String::toCamelCase (jam::Strings::getView (Id::toPascal)),
+        [] (const jam::String&, const jam::String& input, const jam::String&)
         {
-            return jam::Format::toPascalCase (input);
+            return jam::String::toPascalCase (input);
         });
     map.add (
-        jam::Format::toCamelCase (Id::toCamel),
-        [] (const juce::String&, const juce::String& input, const juce::String&)
+        jam::String::toCamelCase (jam::Strings::getView (Id::toCamel)),
+        [] (const jam::String&, const jam::String& input, const jam::String&)
         {
-            return jam::Format::toCamelCase (input);
+            return jam::String::toCamelCase (input);
         });
     map.add (
-        jam::Format::toCamelCase (Id::toSnake),
-        [] (const juce::String&, const juce::String& input, const juce::String&)
+        jam::String::toCamelCase (jam::Strings::getView (Id::toSnake)),
+        [] (const jam::String&, const jam::String& input, const jam::String&)
         {
-            return jam::Format::toSnakeCase (input);
+            return jam::String::toSnakeCase (input);
         });
     map.add (
-        jam::Format::toCamelCase (Id::toScreamingSnake),
-        [] (const juce::String&, const juce::String& input, const juce::String&)
+        jam::String::toCamelCase (jam::Strings::getView (Id::toScreamingSnake)),
+        [] (const jam::String&, const jam::String& input, const jam::String&)
         {
-            return jam::Format::toScreamingSnakeCase (input);
-        });
-}
-
-void Transforms::addEncodingTransforms (jam::Function::Map<juce::String, jam::Function::pointerCapacity, juce::String (const juce::String&, const juce::String&)>& map)
-{
-    map.add (
-        jam::Format::toCamelCase (Id::toUTF8),
-        [] (const juce::String&, const juce::String& input, const juce::String&)
-        {
-            return jam::Format::toUTF8 (input);
-        });
-    map.add (
-        jam::Format::toCamelCase (Id::fromUTF8),
-        [] (const juce::String&, const juce::String& input, const juce::String&)
-        {
-            const std::string_view text { input.getCharPointer().getAddress() };
-            const auto result { jam::Format::fromUTF8 (text) };
-
-            return jam::Strings::fromView (result);
-        });
-    map.add (
-        jam::Format::toCamelCase (Id::toLiteral),
-        [] (const juce::String&, const juce::String& input, const juce::String&)
-        {
-            return jam::Format::toLiteral (input);
-        });
-    map.add (
-        jam::Format::toCamelCase (Id::toHex),
-        [] (const juce::String&, const juce::String& input, const juce::String&)
-        {
-            return jam::Format::toHex (input);
-        });
-    map.add (
-        jam::Format::toCamelCase (Id::toCodepoint),
-        [] (const juce::String&, const juce::String& input, const juce::String&)
-        {
-            return jam::Format::toCodepoint (input);
-        });
-    map.add (
-        jam::Format::toCamelCase (Id::fromCodepoint),
-        [] (const juce::String&, const juce::String& input, const juce::String&)
-        {
-            return jam::Format::fromCodepoint (input);
+            return jam::String::toScreamingSnakeCase (input);
         });
 }
 
-void Transforms::addTextTransforms (jam::Function::Map<juce::String, jam::Function::pointerCapacity, juce::String (const juce::String&, const juce::String&)>& map)
+void Transforms::addEncodingTransforms (jam::Function::Map<jam::String, jam::Function::pointerCapacity, jam::String (const jam::String&, const jam::String&)>& map)
 {
     map.add (
-        jam::Format::toCamelCase (Id::join),
-        [] (const juce::String&, const juce::String& input, const juce::String&)
+        jam::String::toCamelCase (jam::Strings::getView (Id::toUTF8)),
+        [] (const jam::String&, const jam::String& input, const jam::String&)
         {
-            return jam::Format::join (input);
+            return jam::Codec::Unicode::getEscapedUtf8 (input);
         });
     map.add (
-        jam::Format::toCamelCase (Id::toFileName),
-        [] (const juce::String&, const juce::String& input, const juce::String&)
+        jam::String::toCamelCase (jam::Strings::getView (Id::fromUTF8)),
+        [] (const jam::String&, const jam::String& input, const jam::String&)
         {
-            return static_cast<juce::String (*) (const juce::String&)> (
-                &jam::Format::toFileName) (input);
+            return jam::Codec::Unicode::getDecoded (input);
+        });
+    map.add (
+        jam::String::toCamelCase (jam::Strings::getView (Id::toLiteral)),
+        [] (const jam::String&, const jam::String& input, const jam::String&)
+        {
+            return jam::String::toLiteral (input);
+        });
+    map.add (
+        jam::String::toCamelCase (jam::Strings::getView (Id::toHex)),
+        [] (const jam::String&, const jam::String& input, const jam::String&)
+        {
+            return jam::Codec::Hex::getPrefixed (input);
+        });
+    map.add (
+        jam::String::toCamelCase (jam::Strings::getView (Id::toCodepoint)),
+        [] (const jam::String&, const jam::String& input, const jam::String&)
+        {
+            return jam::Codec::Unicode::getEncoded (input);
+        });
+    map.add (
+        jam::String::toCamelCase (jam::Strings::getView (Id::fromCodepoint)),
+        [] (const jam::String&, const jam::String& input, const jam::String&)
+        {
+            return jam::Codec::Unicode::getStringLiteral (input);
         });
 }
 
-void Transforms::addCommentTransforms (jam::Function::Map<juce::String, jam::Function::pointerCapacity, juce::String (const juce::String&, const juce::String&)>& map)
+void Transforms::addTextTransforms (jam::Function::Map<jam::String, jam::Function::pointerCapacity, jam::String (const jam::String&, const jam::String&)>& map)
 {
     map.add (
-        jam::Format::toCamelCase (Id::toComment),
-        [] (const juce::String&, const juce::String& input, const juce::String& extension)
+        jam::String::toCamelCase (jam::Strings::getView (Id::join)),
+        [] (const jam::String&, const jam::String& input, const jam::String&)
+        {
+            return jam::String::join (input);
+        });
+    map.add (
+        jam::String::toCamelCase (jam::Strings::getView (Id::toFileName)),
+        [] (const jam::String&, const jam::String& input, const jam::String&)
+        {
+            return jam::String::toFileName (input);
+        });
+}
+
+void Transforms::addCommentTransforms (jam::Function::Map<jam::String, jam::Function::pointerCapacity, jam::String (const jam::String&, const jam::String&)>& map)
+{
+    map.add (
+        jam::String::toCamelCase (jam::Strings::getView (Id::toComment)),
+        [] (const jam::String&, const jam::String& input, const jam::String& extension)
         {
             return toComment (input, extension);
         });
     map.add (
-        jam::Format::toCamelCase (Id::toCommentBlock),
-        [] (const juce::String&, const juce::String& input, const juce::String& extension)
+        jam::String::toCamelCase (jam::Strings::getView (Id::toCommentBlock)),
+        [] (const jam::String&, const jam::String& input, const jam::String& extension)
         {
             return toCommentBlock (input, extension);
         });
     map.add (
-        jam::Format::toCamelCase (Id::brief),
-        [] (const juce::String&, const juce::String& input, const juce::String& extension)
+        jam::String::toCamelCase (jam::Strings::getView (Id::brief)),
+        [] (const jam::String&, const jam::String& input, const jam::String& extension)
         {
             return toBrief (input, extension);
         });
 }
 
-const jam::Function::Map<juce::String, jam::Function::pointerCapacity, juce::String (const juce::String&, const juce::String&)>& Transforms::getTransforms() noexcept
+const jam::Function::Map<jam::String, jam::Function::pointerCapacity, jam::String (const jam::String&, const jam::String&)>& Transforms::getTransforms() noexcept
 {
-    static const jam::Function::Map<juce::String, jam::Function::pointerCapacity, juce::String (const juce::String&, const juce::String&)> transforms {
+    static const jam::Function::Map<jam::String, jam::Function::pointerCapacity, jam::String (const jam::String&, const jam::String&)> transforms {
         []()
         {
-            jam::Function::Map<juce::String, jam::Function::pointerCapacity, juce::String (const juce::String&, const juce::String&)> map;
+            jam::Function::Map<jam::String, jam::Function::pointerCapacity, jam::String (const jam::String&, const jam::String&)> map;
 
             addCaseTransforms (map);
             addEncodingTransforms (map);

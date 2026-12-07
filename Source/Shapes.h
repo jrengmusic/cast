@@ -70,8 +70,8 @@ struct Shapes
      *                         @c Id::begin or @c Id::end.
      * @returns The resolved delimiter text.
      */
-    static juce::String getRegionValue (const Model& model, const TemplateDocument& templateDocument,
-        const Element& row, const juce::Identifier& word);
+    static jam::String getRegionValue (const Model& model, const TemplateDocument& templateDocument,
+        const Element& row, const jam::Identifier& word);
 
     /**
      * @brief Resolves @p line's own first list source addressing a table,
@@ -166,10 +166,10 @@ struct Shapes
      *          shape whose own paired list source elides for
      *          under-supply, addressing no row.
      */
-    static juce::String getTokenValue (const Model& model, const TemplateDocument& templateDocument,
+    static jam::String getTokenValue (const Model& model, const TemplateDocument& templateDocument,
         const jam::Array<const Element*>& tables, const Element& row, const Element& line, const Element* descriptionTable,
-        const juce::Identifier& name, const juce::String& joinText, int parentIndent,
-        bool isAtColumnZero, const juce::String& extension);
+        const jam::Identifier& name, const jam::String& joinText, int parentIndent,
+        bool isAtColumnZero, const jam::String& extension);
 
     /**
      * @brief Resolves @p name's own marker value -- getFill()'s own filled
@@ -206,11 +206,11 @@ struct Shapes
      *                         in @p templateLine.
      * @returns @p name's resolved, commented value.
      */
-    static juce::String getMarkerValue (const Model& model, const TemplateDocument& templateDocument,
+    static jam::String getMarkerValue (const Model& model, const TemplateDocument& templateDocument,
         const jam::Array<const Element*>& tables, const jam::Array<const Element*>& rows,
-        const jam::Array<const Element*>& lines, const Element* descriptionTable, const juce::Identifier& name,
-        int tokenOccurrence, const juce::String& joinText, int parentIndent, bool isAtColumnZero,
-        const juce::String& extension, const juce::String& templateLine, const juce::String& marker);
+        const jam::Array<const Element*>& lines, const Element* descriptionTable, const jam::Identifier& name,
+        int tokenOccurrence, const jam::String& joinText, int parentIndent, bool isAtColumnZero,
+        const jam::String& extension, const jam::String& templateLine, const jam::String& marker);
 
     /**
      * @brief Substitutes each of @p tokens' first remaining marker in
@@ -243,12 +243,12 @@ struct Shapes
      *                         commented for.
      * @returns The substituted line text.
      */
-    static juce::String getSubstitutedLine (const Model& model,
+    static jam::String getSubstitutedLine (const Model& model,
         const TemplateDocument& templateDocument, const jam::Array<const Element*>& tables,
         const jam::Array<const Element*>& rows, const jam::Array<const Element*>& lines,
-        const jam::Document::Identifiers& tokens, jam::HashMap<juce::Identifier, int>& occurrence,
-        const juce::String& templateLine, const juce::String& joinText, int parentIndent,
-        const juce::String& extension);
+        const jam::Document::Identifiers& tokens, jam::HashMap<jam::Identifier, int>& occurrence,
+        const jam::String& templateLine, const jam::String& joinText, int parentIndent,
+        const jam::String& extension);
 
     /**
      * @brief Renders @p line's own shape, line by line, through
@@ -277,11 +277,11 @@ struct Shapes
      *                         is commented for.
      * @returns @p line's own shape's rendered text, joined by newline.
      */
-    static juce::String getLines (const Model& model, const TemplateDocument& templateDocument,
+    static jam::String getLines (const Model& model, const TemplateDocument& templateDocument,
         const jam::Array<const Element*>& tables, const jam::Array<const Element*>& rows,
         const jam::Array<const Element*>& lines, const Element& line,
-        const jam::Document::Identifiers& tokens, const juce::String& joinText, int parentIndent,
-        const juce::String& extension);
+        const jam::Document::Identifiers& tokens, const jam::String& joinText, int parentIndent,
+        const jam::String& extension);
 
     /**
      * @brief Prefixes every non-empty line of @p text with the spaces
@@ -299,7 +299,7 @@ struct Shapes
      * @returns @p text, indented when @p isAtColumnZero and the computed
      *          indent is non-zero, or @p text itself otherwise.
      */
-    static juce::String getIndentedText (const juce::String& text, int level, int parentIndent,
+    static jam::String getIndentedText (const jam::String& text, int level, int parentIndent,
         bool isAtColumnZero);
 
     /**
@@ -322,9 +322,9 @@ struct Shapes
      *                         commented for.
      * @returns The rendered, indented shape text.
      */
-    static juce::String getShapeText (const Model& model, const TemplateDocument& templateDocument,
-        const jam::Array<const Element*>& tables, const Element& row, const Element& line, const juce::String& joinText,
-        int parentIndent, bool isAtColumnZero, const juce::String& extension);
+    static jam::String getShapeText (const Model& model, const TemplateDocument& templateDocument,
+        const jam::Array<const Element*>& tables, const Element& row, const Element& line, const jam::String& joinText,
+        int parentIndent, bool isAtColumnZero, const jam::String& extension);
 
     /**
      * @brief Renders @p sourceLines' shared shape group through
@@ -350,10 +350,10 @@ struct Shapes
      *                         commented for.
      * @returns The rendered, indented shape group text.
      */
-    static juce::String getShapeText (const Model& model, const TemplateDocument& templateDocument,
+    static jam::String getShapeText (const Model& model, const TemplateDocument& templateDocument,
         const jam::Array<const Element*>& tables, const jam::Array<const Element*>& rows,
-        const jam::Array<const Element*>& sourceLines, const juce::String& joinText, int parentIndent,
-        bool isAtColumnZero, const juce::String& extension);
+        const jam::Array<const Element*>& sourceLines, const jam::String& joinText, int parentIndent,
+        bool isAtColumnZero, const jam::String& extension);
 
     /**
      * @brief Answers whether @p sourceLine's own shape's @c list marker is
@@ -398,10 +398,10 @@ struct Shapes
      *                         commented for.
      * @returns The rendered, indented item-group text.
      */
-    static juce::String getItemText (const Model& model, const TemplateDocument& templateDocument,
+    static jam::String getItemText (const Model& model, const TemplateDocument& templateDocument,
         const jam::Array<const Element*>& tables, const jam::Array<const Element*>& rows,
         const jam::Array<const Element*>& sourceLines, const jam::Array<const Element*>& shapeLines,
-        const juce::String& joinText, int parentIndent, bool isAtColumnZero, const juce::String& extension);
+        const jam::String& joinText, int parentIndent, bool isAtColumnZero, const jam::String& extension);
 
     /**
      * @brief Counts how many of @p structureLine's own arity of source
@@ -450,10 +450,10 @@ struct Shapes
      * @returns The rendered text for @p occurrence, paragraph sources
      *          followed by item sources, joined by @p joinText.
      */
-    static juce::String getFill (const Model& model, const TemplateDocument& templateDocument,
+    static jam::String getFill (const Model& model, const TemplateDocument& templateDocument,
         const jam::Array<const Element*>& tables, const jam::Array<const Element*>& rows,
-        const jam::Array<const Element*>& lines, int occurrence, const juce::String& joinText,
-        int parentIndent, bool isAtColumnZero, const juce::String& extension);
+        const jam::Array<const Element*>& lines, int occurrence, const jam::String& joinText,
+        int parentIndent, bool isAtColumnZero, const jam::String& extension);
 
     /**
      * @brief Returns @p line's own grouping key -- its template path, info,
@@ -479,9 +479,9 @@ struct Shapes
      *                         is commented for.
      * @returns @p line's own grouping key.
      */
-    static juce::String getGroupKey (const Model& model, const TemplateDocument& templateDocument,
-        const jam::Array<const Element*>& tables, const Element& row, const Element& line, const juce::String& joinText,
-        int parentIndent, const juce::String& extension);
+    static jam::String getGroupKey (const Model& model, const TemplateDocument& templateDocument,
+        const jam::Array<const Element*>& tables, const Element& row, const Element& line, const jam::String& joinText,
+        int parentIndent, const jam::String& extension);
 
     /**
      * @brief Renders one grouping key's own rows and lines, selected by
@@ -506,10 +506,10 @@ struct Shapes
      *                         is commented for.
      * @returns The group's own rendered text.
      */
-    static juce::String getGroupText (const Model& model, const TemplateDocument& templateDocument,
+    static jam::String getGroupText (const Model& model, const TemplateDocument& templateDocument,
         const jam::Array<const Element*>& tables, const jam::Array<const Element*>& rows,
-        const jam::Array<const Element*>& lines, const jam::Array<int>& indices, const juce::String& joinText,
-        int parentIndent, const juce::String& extension);
+        const jam::Array<const Element*>& lines, const jam::Array<int>& indices, const jam::String& joinText,
+        int parentIndent, const jam::String& extension);
 
     /**
      * @brief Groups @p rows' own lines by their shared template path,
@@ -535,8 +535,8 @@ struct Shapes
      * @returns Every group's own rendered text, in first-occurrence
      *          order, joined by @p joinText.
      */
-    static juce::String getShape (const Model& model, const TemplateDocument& templateDocument,
+    static jam::String getShape (const Model& model, const TemplateDocument& templateDocument,
         const jam::Array<const Element*>& tables, const jam::Array<const Element*>& rows,
-        const jam::Array<const Element*>& lines, const juce::String& joinText, int parentIndent,
-        const juce::String& extension);
+        const jam::Array<const Element*>& lines, const jam::String& joinText, int parentIndent,
+        const jam::String& extension);
 };

@@ -22,7 +22,7 @@
 static void printBanner()
 {
     for (const auto& [name, text] : map::banner)
-        printf ("%s\n", text.toRawUTF8());
+        printf ("%s\n", text.c_str());
 }
 
 /**
@@ -31,9 +31,9 @@ static void printBanner()
  *
  * @param message The diagnostic text to print.
  */
-static void printError (const juce::String& message)
+static void printError (const jam::String& message)
 {
-    fprintf (stderr, "%s%s\n", Toolchain::getTreeGuide (Toolchain::getDepth() > 0 ? 1 : 0).c_str(), (ProjectInfo::projectName + Id::diagnosticSeparator + message).toRawUTF8());
+    fprintf (stderr, "%s%s\n", Toolchain::getTreeGuide (Toolchain::getDepth() > 0 ? 1 : 0).c_str(), (jam::String { ProjectInfo::projectName } + Id::diagnosticSeparator + message).c_str());
 }
 
 static constexpr int flagArgIndex { 1 };///< argv's own index for a flag authored as the first argument.
@@ -47,9 +47,9 @@ static constexpr int absentFlagValue { 0 };///< The value getFlagValue() returns
  * @brief The `--format` flag word.
  * @returns The `--format` flag text.
  */
-static const juce::String& getFormatFlag()
+static const jam::String& getFormatFlag()
 {
-    static const juce::String formatFlag { Id::doubleDash + Id::format.toString() };
+    static const jam::String formatFlag { jam::String { Id::doubleDash.toStringView() } + Id::format.toStringView() };
     return formatFlag;
 }
 
@@ -57,9 +57,9 @@ static const juce::String& getFormatFlag()
  * @brief The `--tables` flag word.
  * @returns The `--tables` flag text.
  */
-static const juce::String& getTablesFlag()
+static const jam::String& getTablesFlag()
 {
-    static const juce::String tablesFlag { Id::doubleDash + Id::tables.toString() };
+    static const jam::String tablesFlag { jam::String { Id::doubleDash.toStringView() } + Id::tables.toStringView() };
     return tablesFlag;
 }
 
@@ -67,9 +67,9 @@ static const juce::String& getTablesFlag()
  * @brief The `--no-format` flag word.
  * @returns The `--no-format` flag text.
  */
-static const juce::String& getNoFormatFlag()
+static const jam::String& getNoFormatFlag()
 {
-    static const juce::String noFormatFlag { Id::doubleDash + Id::noFormat.toString() };
+    static const jam::String noFormatFlag { jam::String { Id::doubleDash.toStringView() } + Id::noFormat.toStringView() };
     return noFormatFlag;
 }
 
@@ -77,9 +77,9 @@ static const juce::String& getNoFormatFlag()
  * @brief The `--version` flag word.
  * @returns The `--version` flag text.
  */
-static const juce::String& getVersionFlag()
+static const jam::String& getVersionFlag()
 {
-    static const juce::String versionFlag { Id::doubleDash + Id::version.toString() };
+    static const jam::String versionFlag { jam::String { Id::doubleDash.toStringView() } + Id::version.toStringView() };
     return versionFlag;
 }
 
@@ -87,9 +87,9 @@ static const juce::String& getVersionFlag()
  * @brief The `--help` flag word.
  * @returns The `--help` flag text.
  */
-static const juce::String& getHelpFlag()
+static const jam::String& getHelpFlag()
 {
-    static const juce::String helpFlag { Id::doubleDash + Id::help.toString() };
+    static const jam::String helpFlag { jam::String { Id::doubleDash.toStringView() } + Id::help.toStringView() };
     return helpFlag;
 }
 
@@ -97,9 +97,9 @@ static const juce::String& getHelpFlag()
  * @brief The `--sync` flag word.
  * @returns The `--sync` flag text.
  */
-static const juce::String& getSyncFlag()
+static const jam::String& getSyncFlag()
 {
-    static const juce::String syncFlag { Id::doubleDash + Id::sync.toString() };
+    static const jam::String syncFlag { jam::String { Id::doubleDash.toStringView() } + Id::sync.toStringView() };
     return syncFlag;
 }
 
@@ -107,9 +107,9 @@ static const juce::String& getSyncFlag()
  * @brief The `--pack` flag word.
  * @returns The `--pack` flag text.
  */
-static const juce::String& getPackFlag()
+static const jam::String& getPackFlag()
 {
-    static const juce::String packFlag { Id::doubleDash + Id::pack.toString() };
+    static const jam::String packFlag { jam::String { Id::doubleDash.toStringView() } + Id::pack.toStringView() };
     return packFlag;
 }
 
@@ -117,9 +117,9 @@ static const juce::String& getPackFlag()
  * @brief The `--link` flag word, without its `=\<name\>=\<target\>` value.
  * @returns The `--link` flag text.
  */
-static const juce::String& getLinkFlag()
+static const jam::String& getLinkFlag()
 {
-    static const juce::String linkFlag { Id::doubleDash + Id::link.toString() };
+    static const jam::String linkFlag { jam::String { Id::doubleDash.toStringView() } + Id::link.toStringView() };
     return linkFlag;
 }
 
@@ -127,9 +127,9 @@ static const juce::String& getLinkFlag()
  * @brief The `--line-wrap` flag word.
  * @returns The `--line-wrap` flag text.
  */
-static const juce::String& getLineWrapFlag()
+static const jam::String& getLineWrapFlag()
 {
-    static const juce::String lineWrapFlag { Id::doubleDash + Id::lineWrap.toString() };
+    static const jam::String lineWrapFlag { jam::String { Id::doubleDash.toStringView() } + Id::lineWrap.toStringView() };
     return lineWrapFlag;
 }
 
@@ -137,9 +137,9 @@ static const juce::String& getLineWrapFlag()
  * @brief The `-i` flag word.
  * @returns The `-i` flag text.
  */
-static const juce::String& getInPlaceFlag()
+static const jam::String& getInPlaceFlag()
 {
-    static const juce::String inPlaceFlag { juce::String::charToString (Chars::dash) + Id::inPlace.toString() };
+    static const jam::String inPlaceFlag { jam::String::charToString (Chars::dash) + Id::inPlace.toStringView() };
     return inPlaceFlag;
 }
 
@@ -147,9 +147,9 @@ static const juce::String& getInPlaceFlag()
  * @brief The `--style` flag word, without its `=file[:\<path\>]` value.
  * @returns The `--style` flag text.
  */
-static const juce::String& getStyleFlag()
+static const jam::String& getStyleFlag()
 {
-    static const juce::String styleFlag { Id::doubleDash + Id::style.toString() };
+    static const jam::String styleFlag { jam::String { Id::doubleDash.toStringView() } + Id::style.toStringView() };
     return styleFlag;
 }
 
@@ -158,9 +158,9 @@ static const juce::String& getStyleFlag()
  *        its path.
  * @returns The `file:` prefix text.
  */
-static const juce::String& getStyleFilePrefix()
+static const jam::String& getStyleFilePrefix()
 {
-    static const juce::String styleFilePrefix { Id::file.toString() + juce::String::charToString (Chars::colon) };
+    static const jam::String styleFilePrefix { jam::String { Id::file.toStringView() } + static_cast<char> (Chars::colon) };
     return styleFilePrefix;
 }
 
@@ -168,9 +168,9 @@ static const juce::String& getStyleFilePrefix()
  * @brief The `--assume-filename` flag word.
  * @returns The `--assume-filename` flag text.
  */
-static const juce::String& getAssumeFilenameFlag()
+static const jam::String& getAssumeFilenameFlag()
 {
-    static const juce::String assumeFilenameFlag { Id::doubleDash + Id::assumeFilename.toString() };
+    static const jam::String assumeFilenameFlag { jam::String { Id::doubleDash.toStringView() } + Id::assumeFilename.toStringView() };
     return assumeFilenameFlag;
 }
 
@@ -180,9 +180,9 @@ static const juce::String& getAssumeFilenameFlag()
  *        unknown flag.
  * @returns The stdin argument text.
  */
-static const juce::String& getStandardInputArgument()
+static const jam::String& getStandardInputArgument()
 {
-    static const juce::String standardInputArgument { juce::String::charToString (Chars::dash) };
+    static const jam::String standardInputArgument { jam::String::charToString (Chars::dash) };
     return standardInputArgument;
 }
 
@@ -197,17 +197,16 @@ static const juce::String& getStandardInputArgument()
  *          absent, or invalidFlagValue when the following text does not
  *          round-trip as a positive integer.
  */
-static int getFlagValue (int argc, char* argv[], const juce::String& flag, int fallbackValue)
+static int getFlagValue (int argc, char* argv[], const jam::String& flag, int fallbackValue)
 {
     for (int index { 0 }; index < argc - 1; ++index)
-        if (juce::String::fromUTF8 (argv[index]).compare (flag) == 0)
+        if (jam::String { argv[index] }.compare (flag) == 0)
         {
-            const auto text { juce::String::fromUTF8 (argv[index + 1]) };
+            const jam::String text { argv[index + 1] };
             const auto value { text.getIntValue() };
 
-            return juce::String (value).compare (text) == 0 and value > 0 ? value : invalidFlagValue;
+            return jam::String { value }.compare (text) == 0 and value > 0 ? value : invalidFlagValue;
         }
-
     return fallbackValue;
 }
 
@@ -229,7 +228,7 @@ static int getArgumentIndex (int argc, char* argv[], int position)
 
     while (index < argc)
     {
-        const auto isLineWrapPair { juce::String::fromUTF8 (argv[index]).compare (getLineWrapFlag()) == 0
+        const auto isLineWrapPair { jam::String { argv[index] }.compare (getLineWrapFlag()) == 0
                                     and index + 1 < argc };
 
         if (isLineWrapPair)
@@ -257,10 +256,10 @@ static int getArgumentIndex (int argc, char* argv[], int position)
  * @returns @p argv's own flag-position argument, or an empty string when
  *          @p argc declares none.
  */
-static juce::String getFlagArgument (int argc, char* argv[])
+static jam::String getFlagArgument (int argc, char* argv[])
 {
     const auto index { getArgumentIndex (argc, argv, flagArgIndex) };
-    return index < argc ? juce::String::fromUTF8 (argv[index]) : juce::String {};
+    return index < argc ? jam::String { argv[index] } : jam::String {};
 }
 
 /**
@@ -272,10 +271,10 @@ static juce::String getFlagArgument (int argc, char* argv[])
  * @returns @p argv's own post-flag-position argument, or an empty string
  *          when @p argc declares none.
  */
-static juce::String getPostFlagArgument (int argc, char* argv[])
+static jam::String getPostFlagArgument (int argc, char* argv[])
 {
     const auto index { getArgumentIndex (argc, argv, postFlagArgIndex) };
-    return index < argc ? juce::String::fromUTF8 (argv[index]) : juce::String {};
+    return index < argc ? jam::String { argv[index] } : jam::String {};
 }
 
 /**
@@ -288,7 +287,7 @@ static juce::String getPostFlagArgument (int argc, char* argv[])
  */
 static bool isFormatOnly (int argc, char* argv[])
 {
-    return juce::ArgumentList { argc, argv }.containsOption (getFormatFlag());
+    return juce::ArgumentList { argc, argv }.containsOption (getFormatFlag().toJuceString());
 }
 
 /**
@@ -301,7 +300,7 @@ static bool isFormatOnly (int argc, char* argv[])
  */
 static bool isTablesFlag (int argc, char* argv[])
 {
-    return juce::ArgumentList { argc, argv }.containsOption (getTablesFlag());
+    return juce::ArgumentList { argc, argv }.containsOption (getTablesFlag().toJuceString());
 }
 
 /**
@@ -347,14 +346,14 @@ static int getManifestIndex (int argc, char* argv[])
  * @returns @p argv's own manifest-slot argument, or an empty string when
  *          @p argv declares none.
  */
-static juce::String getManifestArgument (int argc, char* argv[])
+static jam::String getManifestArgument (int argc, char* argv[])
 {
     const auto isExactManifestSlot { getArgumentIndex (argc, argv, postFlagArgIndex) < argc
                                      and getArgumentIndex (argc, argv, postFlagArgumentCount) == argc
                                      and getManifestIndex (argc, argv) == flagArgIndex
                                      and not isSkipFormat (argc, argv) };
 
-    return isExactManifestSlot ? getPostFlagArgument (argc, argv) : juce::String {};
+    return isExactManifestSlot ? getPostFlagArgument (argc, argv) : jam::String {};
 }
 
 /**
@@ -364,11 +363,11 @@ static juce::String getManifestArgument (int argc, char* argv[])
  * @param manifestArgument The manifest-slot argument to test.
  * @returns @c true when @p manifestArgument is a toolchain selector.
  */
-static bool isToolchainArgument (const juce::String& manifestArgument)
+static bool isToolchainArgument (const jam::String& manifestArgument)
 {
     static const jam::Strings reservedFlags { getFormatFlag(), getNoFormatFlag(), getVersionFlag(), getHelpFlag(), getSyncFlag(), getPackFlag() };
 
-    return manifestArgument.startsWith (Id::doubleDash.toString())
+    return manifestArgument.startsWith (Id::doubleDash.toStringView())
            and not reservedFlags.contains (manifestArgument, false);
 }
 
@@ -382,13 +381,13 @@ static bool isToolchainArgument (const juce::String& manifestArgument)
  * @returns @p argv's own toolchain argument, or an empty string when its
  *          manifest-slot argument is not a toolchain selector.
  */
-static juce::String getToolchainArgument (int argc, char* argv[])
+static jam::String getToolchainArgument (int argc, char* argv[])
 {
     const auto manifestArgument { getManifestArgument (argc, argv) };
 
     return isToolchainArgument (manifestArgument)
-               ? manifestArgument.substring (Id::doubleDash.toString().length())
-               : juce::String {};
+               ? manifestArgument.substring (std::string_view { Id::doubleDash.toStringView() }.size())
+               : jam::String {};
 }
 
 /**
@@ -401,11 +400,11 @@ static juce::String getToolchainArgument (int argc, char* argv[])
  * @returns @p argv's own output directory argument, or an empty string
  *          when its manifest-slot argument is a toolchain selector.
  */
-static juce::String getOutputDirectory (int argc, char* argv[])
+static jam::String getOutputDirectory (int argc, char* argv[])
 {
     const auto manifestArgument { getManifestArgument (argc, argv) };
 
-    return isToolchainArgument (manifestArgument) ? juce::String {} : manifestArgument;
+    return isToolchainArgument (manifestArgument) ? jam::String {} : manifestArgument;
 }
 
 /**
@@ -483,13 +482,13 @@ static bool isHelp (int argc, char* argv[])
  */
 static void writeVersion()
 {
-    const auto versionLine { ProjectInfo::projectName
-                             + juce::String::charToString (Chars::space)
+    const auto versionLine { jam::String { ProjectInfo::projectName }
+                             + static_cast<char> (Chars::space)
                              + ProjectInfo::versionString
-                             + Chars::space
-                             + Chars::openParen + CAST_COMMIT
-                             + Chars::closeParen };
-    printf ("%s\n", versionLine.toRawUTF8());
+                             + static_cast<char> (Chars::space)
+                             + static_cast<char> (Chars::openParen) + CAST_COMMIT
+                             + static_cast<char> (Chars::closeParen) };
+    printf ("%s\n", versionLine.c_str());
 }
 
 /**
@@ -512,8 +511,8 @@ static void printDone()
 {
     if (isTerminalOutput())
     {
-        const auto doneLine { ProjectInfo::projectName + Id::diagnosticSeparator + text::Diagnostics::done };
-        printf ("%s%s\n", Toolchain::getTreeGuide (Toolchain::getDepth() > 0 ? 1 : 0).c_str(), doneLine.toRawUTF8());
+        const auto doneLine { jam::String { ProjectInfo::projectName } + Id::diagnosticSeparator + text::Diagnostics::done };
+        printf ("%s%s\n", Toolchain::getTreeGuide (Toolchain::getDepth() > 0 ? 1 : 0).c_str(), doneLine.c_str());
     }
 }
 
@@ -530,7 +529,7 @@ static juce::File getStyleFile (const juce::File& directory)
     static const jam::Strings styleNames { files::castFormat, files::castFormatAlternate };
 
     for (const auto& name : styleNames)
-        if (const auto file { directory.getChildFile (name) }; file.existsAsFile())
+        if (const auto file { directory.getChildFile (name.toJuceString()) }; file.existsAsFile())
             return file;
 
     return juce::File {};
@@ -569,9 +568,9 @@ static juce::File getNearestStyleFile (const juce::File& directory)
  * @returns @p stylePath's own file when @p stylePath is not empty,
  *          @p searchedStyleFile otherwise.
  */
-static juce::File getStyleFile (const juce::String& stylePath, const juce::File& searchedStyleFile)
+static juce::File getStyleFile (const jam::String& stylePath, const juce::File& searchedStyleFile)
 {
-    return stylePath.isNotEmpty() ? juce::File::getCurrentWorkingDirectory().getChildFile (stylePath) : searchedStyleFile;
+    return stylePath.isNotEmpty() ? juce::File::getCurrentWorkingDirectory().getChildFile (stylePath.toJuceString()) : searchedStyleFile;
 }
 
 /**
@@ -582,9 +581,9 @@ static juce::File getStyleFile (const juce::String& stylePath, const juce::File&
  *          value, or an empty string for @c --style=file or an absent
  *          flag.
  */
-static juce::String getStylePath (const juce::ArgumentList& arguments)
+static jam::String getStylePath (const juce::ArgumentList& arguments)
 {
-    return arguments.getValueForOption (getStyleFlag()).fromFirstOccurrenceOf (getStyleFilePrefix(), false, false);
+    return jam::String { arguments.getValueForOption (getStyleFlag().toJuceString()) }.from (getStyleFilePrefix(), false);
 }
 
 /**
@@ -594,9 +593,9 @@ static juce::String getStylePath (const juce::ArgumentList& arguments)
  * @returns The @c --assume-filename value, or an empty string when
  *          @p arguments declares none.
  */
-static juce::String getAssumeFilename (const juce::ArgumentList& arguments)
+static jam::String getAssumeFilename (const juce::ArgumentList& arguments)
 {
-    return arguments.getValueForOption (getAssumeFilenameFlag());
+    return jam::String { arguments.getValueForOption (getAssumeFilenameFlag().toJuceString()) };
 }
 
 /**
@@ -607,7 +606,7 @@ static juce::String getAssumeFilename (const juce::ArgumentList& arguments)
  */
 static bool isInPlace (const juce::ArgumentList& arguments)
 {
-    return arguments.containsOption (getInPlaceFlag());
+    return arguments.containsOption (getInPlaceFlag().toJuceString());
 }
 
 /**
@@ -622,19 +621,20 @@ static bool isInPlace (const juce::ArgumentList& arguments)
  * @returns The first unknown option's own text, or an empty string when
  *          every option is accepted.
  */
-static juce::String getUnknownFlag (const juce::ArgumentList& arguments, const jam::Strings& flags)
+static jam::String getUnknownFlag (const juce::ArgumentList& arguments, const jam::Strings& flags)
 {
-    static const juce::String styleFileFlag { getStyleFlag() + juce::String::charToString (Chars::equals) + Id::file.toString() };
+    static const jam::String styleFileFlag { getStyleFlag() + static_cast<char> (Chars::equals) + Id::file.toStringView() };
 
     for (const auto& argument : arguments.arguments)
     {
-        const auto isStyleArgument { argument.text.startsWith (styleFileFlag)
-                                     and (argument.text.compare (styleFileFlag) == 0
-                                          or argument.text.startsWith (styleFileFlag + juce::String::charToString (Chars::colon))) };
+        const jam::String argumentText { argument.text };
+        const auto isStyleArgument { argumentText.startsWith (styleFileFlag)
+                                     and (argumentText.compare (styleFileFlag) == 0
+                                          or argumentText.startsWith (styleFileFlag + static_cast<char> (Chars::colon))) };
 
-        if (argument.isOption() and not flags.contains (argument.text, false) and not isStyleArgument
-            and not argument.text.startsWith (getAssumeFilenameFlag() + juce::String::charToString (Chars::equals)))
-            return argument.text;
+        if (argument.isOption() and not flags.contains (argumentText, false) and not isStyleArgument
+            and not argumentText.startsWith (getAssumeFilenameFlag() + static_cast<char> (Chars::equals)))
+            return argumentText;
     }
 
     return {};
@@ -646,7 +646,7 @@ static juce::String getUnknownFlag (const juce::ArgumentList& arguments, const j
  * @param input One @c --format or @c --tables input argument.
  * @returns @c true when @p input is the stdin argument.
  */
-static bool isStandardInput (const juce::String& input)
+static bool isStandardInput (const jam::String& input)
 {
     return input.compare (getStandardInputArgument()) == 0;
 }
@@ -668,7 +668,7 @@ static jam::Strings getInputFiles (const juce::ArgumentList& arguments)
     auto lineWrapIndex { invalidFlagValue };
 
     for (int index { 0 }; index < arguments.size(); ++index)
-        if (arguments[index].text.compare (getLineWrapFlag()) == 0)
+        if (jam::String { arguments[index].text }.compare (getLineWrapFlag()) == 0)
             lineWrapIndex = index;
 
     for (int index { 0 }; index < arguments.size(); ++index)
@@ -680,7 +680,7 @@ static jam::Strings getInputFiles (const juce::ArgumentList& arguments)
             const auto argument { arguments[index] };
 
             if (not argument.isOption())
-                files.add (argument.text);
+                files.add (jam::String { argument.text });
         }
     }
 
@@ -696,7 +696,7 @@ static jam::Strings getInputFiles (const juce::ArgumentList& arguments)
  * @returns juce::Result::ok() paired with stdin's own decoded text, or a
  *          failure naming the read error paired with an empty string.
  */
-static std::pair<juce::Result, juce::String> getStandardInputText()
+static std::pair<juce::Result, jam::String> getStandardInputText()
 {
 #ifdef _WIN32
     _setmode (_fileno (stdin), _O_BINARY);
@@ -715,7 +715,10 @@ static std::pair<juce::Result, juce::String> getStandardInputText()
     if (ferror (stdin) != 0)
         return { juce::Result::fail (text::Diagnostics::failStandardInput), {} };
 
-    return { juce::Result::ok(), output.toString() };
+    return { juce::Result::ok(),
+        output.getDataSize() > 0
+            ? jam::String { static_cast<const char*> (output.getData()), output.getDataSize() }
+            : jam::String {} };
 }
 
 /**
@@ -730,13 +733,13 @@ static std::pair<juce::Result, juce::String> getStandardInputText()
  *          juce::Result::ok() paired with the text that
  *          juce::File::loadFileAsString() returns for the file.
  */
-static std::pair<juce::Result, juce::String> getInputText (const juce::String& input, const std::pair<juce::Result, juce::String>& standardInputText)
+static std::pair<juce::Result, jam::String> getInputText (const jam::String& input, const std::pair<juce::Result, jam::String>& standardInputText)
 {
     if (isStandardInput (input))
         return standardInputText;
 
-    const juce::File inputFile { juce::File::getCurrentWorkingDirectory().getChildFile (input) };
-    return { juce::Result::ok(), inputFile.loadFileAsString() };
+    const juce::File inputFile { juce::File::getCurrentWorkingDirectory().getChildFile (input.toJuceString()) };
+    return { juce::Result::ok(), jam::String { inputFile.loadFileAsString() } };
 }
 
 /**
@@ -748,12 +751,12 @@ static std::pair<juce::Result, juce::String> getInputText (const juce::String& i
  * @returns juce::Result::ok() when @p name qualifies, or a failure naming
  *          @p name.
  */
-static juce::Result isFound (const juce::String& name)
+static juce::Result isFound (const jam::String& name)
 {
     const auto found { name.isEmpty() or isStandardInput (name)
-                       or juce::File::getCurrentWorkingDirectory().getChildFile (name).existsAsFile() };
+                       or juce::File::getCurrentWorkingDirectory().getChildFile (name.toJuceString()).existsAsFile() };
 
-    return found ? juce::Result::ok() : juce::Result::fail (text::Diagnostics::failNotFound + Id::diagnosticSeparator + name);
+    return found ? juce::Result::ok() : juce::Result::fail ((jam::String { text::Diagnostics::failNotFound } + Id::diagnosticSeparator + name).toJuceString());
 }
 
 /**
@@ -814,10 +817,9 @@ static juce::Result runStyled (int lineWrap, const juce::File& styleFile, Functi
 
     if (result.wasOk())
     {
-        const auto reflowWidths { style->getReflowWidths() };
-        const jam::MarkdownWriter formatter { getLineWrap (lineWrap, *style), reflowWidths };
+        const jam::MarkdownWriter formatter { getLineWrap (lineWrap, *style), style->getReflowWidths() };
 
-        return function (formatter, reflowWidths);
+        return function (formatter, style->getReflowWidths());
     }
 
     return result;
@@ -831,11 +833,11 @@ static juce::Result runStyled (int lineWrap, const juce::File& styleFile, Functi
  */
 static void printBannerAndHelp()
 {
-    static const auto newlineText { juce::String::charToString (Chars::newline) };
+    static const auto newlineText { jam::String::charToString (Chars::newline) };
 
     printBanner();
-    printf ("%s", newlineText.toRawUTF8());
-    const auto [data, size] { BinaryData::fetcher (files::castHelp.toRawUTF8()) };
+    printf ("%s", newlineText.c_str());
+    const auto [data, size] { BinaryData::fetcher (files::castHelp.toString().c_str()) };
     assert (data != nullptr);
     fwrite (data, sizeof (char), static_cast<size_t> (size), stdout);
 }
@@ -856,15 +858,15 @@ static void printBannerAndHelp()
  *          first failure's error message.
  */
 static int runDocument (int lineWrap, const juce::File& documentFile, bool skipFormat,
-    const juce::String& outputDirectory, const juce::String& toolchainArgument)
+    const jam::String& outputDirectory, const jam::String& toolchainArgument)
 {
     juce::ScopedJuceInitialiser_GUI libraryInitialiser;
 
     const auto result { runStyled (lineWrap, getNearestStyleFile (documentFile.getParentDirectory()),
         [&documentFile, skipFormat, &outputDirectory, &toolchainArgument]
-        (const jam::MarkdownWriter& formatter, const jam::HashMap<juce::Identifier, int>& reflowWidths)
+        (const jam::MarkdownWriter& formatter, jam::HashMap<jam::Identifier, int> reflowWidths)
         {
-            Processor processor { documentFile.loadFileAsString(), documentFile, reflowWidths };
+            Processor processor { jam::String { documentFile.loadFileAsString() }, documentFile, std::move (reflowWidths) };
 
             if (skipFormat)
                 return processor.generate (outputDirectory, toolchainArgument);
@@ -880,7 +882,7 @@ static int runDocument (int lineWrap, const juce::File& documentFile, bool skipF
         return 0;
     }
 
-    printError (result.getErrorMessage());
+    printError (jam::String { result.getErrorMessage() });
     return 1;
 }
 
@@ -894,7 +896,7 @@ static int runDocument (int lineWrap, const juce::File& documentFile, bool skipF
 static int runDocumentNotFound (const juce::File& documentFile)
 {
     printBannerAndHelp();
-    printError (text::Diagnostics::failNotFound + Id::diagnosticSeparator + documentFile.getFileName());
+    printError (jam::String { text::Diagnostics::failNotFound } + Id::diagnosticSeparator + jam::String { documentFile.getFileName() });
     return 1;
 }
 
@@ -939,26 +941,26 @@ static bool isPackFlag (int argc, char* argv[])
  * @returns @c 0 when every file validates successfully, or @c 1 after
  *          printing the first failure's error message.
  */
-static int runFormatValidation (int lineWrap, const jam::Strings& files, const juce::String& stylePath)
+static int runFormatValidation (int lineWrap, const jam::Strings& files, const jam::String& stylePath)
 {
     const auto workingDirectory { juce::File::getCurrentWorkingDirectory() };
 
     for (const auto& name : files)
     {
-        const auto file { workingDirectory.getChildFile (name).getLinkedTarget() };
+        const auto file { workingDirectory.getChildFile (name.toJuceString()).getLinkedTarget() };
         const auto directory { file.getParentDirectory() };
         const auto styleFile { getStyleFile (stylePath, getNearestStyleFile (directory)) };
 
         const auto formatResult { runStyled (lineWrap, styleFile,
-            [&file] (const jam::MarkdownWriter& formatter, const jam::HashMap<juce::Identifier, int>& reflowWidths)
+            [&file] (const jam::MarkdownWriter& formatter, jam::HashMap<jam::Identifier, int> reflowWidths)
             {
-                Processor processor { file.loadFileAsString(), file, reflowWidths };
+                Processor processor { jam::String { file.loadFileAsString() }, file, std::move (reflowWidths) };
                 return processor.getText (formatter).first;
             }) };
 
         if (not formatResult.wasOk())
         {
-            printError (formatResult.getErrorMessage());
+            printError (jam::String { formatResult.getErrorMessage() });
             return 1;
         }
     }
@@ -981,20 +983,20 @@ static int runFormatValidation (int lineWrap, const jam::Strings& files, const j
  * @returns juce::Result::ok() when every file reformats successfully, or
  *          the first failure.
  */
-static juce::Result runFormatWrite (int lineWrap, const juce::String& stylePath, const jam::Strings& files)
+static juce::Result runFormatWrite (int lineWrap, const jam::String& stylePath, const jam::Strings& files)
 {
     const auto workingDirectory { juce::File::getCurrentWorkingDirectory() };
 
     for (const auto& name : files)
     {
-        const auto file { workingDirectory.getChildFile (name).getLinkedTarget() };
+        const auto file { workingDirectory.getChildFile (name.toJuceString()).getLinkedTarget() };
         const auto directory { file.getParentDirectory() };
         const auto styleFile { getStyleFile (stylePath, getNearestStyleFile (directory)) };
 
         const auto formatResult { runStyled (lineWrap, styleFile,
-            [&file] (const jam::MarkdownWriter& formatter, const jam::HashMap<juce::Identifier, int>& reflowWidths)
+            [&file] (const jam::MarkdownWriter& formatter, jam::HashMap<jam::Identifier, int> reflowWidths)
             {
-                Processor processor { file.loadFileAsString(), file, reflowWidths };
+                Processor processor { jam::String { file.loadFileAsString() }, file, std::move (reflowWidths) };
                 return processor.format (formatter);
             }) };
 
@@ -1031,14 +1033,14 @@ static int runFormatInPlace (int lineWrap, const juce::ArgumentList& arguments, 
 
         if (const auto writeResult { runFormatWrite (lineWrap, stylePath, files) }; not writeResult.wasOk())
         {
-            printError (writeResult.getErrorMessage());
+            printError (jam::String { writeResult.getErrorMessage() });
             return 1;
         }
 
         return 0;
     }
 
-    printError (filesFound.wasOk() ? styleFound.getErrorMessage() : filesFound.getErrorMessage());
+    printError (jam::String { filesFound.wasOk() ? styleFound.getErrorMessage() : filesFound.getErrorMessage() });
     return 1;
 }
 
@@ -1075,24 +1077,24 @@ static int runFormatInPlace (int lineWrap, const juce::ArgumentList& arguments, 
  *          style or the input read fails.
  */
 template <typename Function>
-static std::pair<juce::Result, juce::String> getProcessedText (int lineWrap, const juce::String& stylePath,
-    const juce::String& assumeFilename, const juce::String& input, const std::pair<juce::Result, juce::String>& standardInputText, Function&& getText)
+static std::pair<juce::Result, jam::String> getProcessedText (int lineWrap, const jam::String& stylePath,
+    const jam::String& assumeFilename, const jam::String& input, const std::pair<juce::Result, jam::String>& standardInputText, Function&& getText)
 {
     const auto workingDirectory { juce::File::getCurrentWorkingDirectory() };
-    const auto assumedFile { workingDirectory.getChildFile (assumeFilename) };
-    const auto inputFile { workingDirectory.getChildFile (input).getLinkedTarget() };
-    const auto documentFile { isStandardInput (input) ? (assumeFilename.isNotEmpty() ? assumedFile : workingDirectory.getChildFile (files::standardInput)) : inputFile };
-    juce::String outputText;
+    const auto assumedFile { workingDirectory.getChildFile (assumeFilename.toJuceString()) };
+    const auto inputFile { workingDirectory.getChildFile (input.toJuceString()).getLinkedTarget() };
+    const auto documentFile { isStandardInput (input) ? (assumeFilename.isNotEmpty() ? assumedFile : workingDirectory.getChildFile (files::standardInput.toString().toJuceString())) : inputFile };
+    jam::String outputText;
 
     const auto result { runStyled (lineWrap, getStyleFile (stylePath, getNearestStyleFile (documentFile.getParentDirectory())),
-        [&input, &standardInputText, &documentFile, &outputText, &getText] (const jam::MarkdownWriter& formatter, const jam::HashMap<juce::Identifier, int>& reflowWidths)
+        [&input, &standardInputText, &documentFile, &outputText, &getText] (const jam::MarkdownWriter& formatter, jam::HashMap<jam::Identifier, int> reflowWidths)
         {
             const auto [textResult, text] { getInputText (input, standardInputText) };
 
             if (textResult.wasOk())
             {
-                Processor processor { text, documentFile, reflowWidths };
-                const auto [processResult, processedText] { getText (processor, formatter, isStandardInput (input) ? documentFile.getFileName() : input) };
+                Processor processor { text, documentFile, std::move (reflowWidths) };
+                const auto [processResult, processedText] { getText (processor, formatter, isStandardInput (input) ? jam::String { documentFile.getFileName() } : input) };
                 outputText = processedText;
                 return processResult;
             }
@@ -1111,7 +1113,7 @@ static std::pair<juce::Result, juce::String> getProcessedText (int lineWrap, con
  * @param separator The bytes written between two consecutive texts. An empty
  *                  separator writes the texts back to back.
  */
-static void writeTexts (const jam::Array<std::string, juce::CriticalSection>& texts, const std::string& separator)
+static void writeTexts (const jam::Array<jam::String, jam::CriticalSection>& texts, std::string_view separator)
 {
 #ifdef _WIN32
     _setmode (_fileno (stdout), _O_BINARY);
@@ -1148,7 +1150,7 @@ static void writeTexts (const jam::Array<std::string, juce::CriticalSection>& te
  *          the first failure paired with an empty list.
  */
 template <typename Function>
-static std::pair<juce::Result, jam::Array<std::string, juce::CriticalSection>> getProcessedTexts (int lineWrap, const juce::ArgumentList& arguments,
+static std::pair<juce::Result, jam::Array<jam::String, jam::CriticalSection>> getProcessedTexts (int lineWrap, const juce::ArgumentList& arguments,
     const jam::Strings& files, Function&& getText)
 {
     juce::ScopedJuceInitialiser_GUI libraryInitialiser;
@@ -1157,12 +1159,12 @@ static std::pair<juce::Result, jam::Array<std::string, juce::CriticalSection>> g
     const auto assumeFilename { getAssumeFilename (arguments) };
     const auto filesFound { isFound (files) };
     const auto styleFound { isFound (stylePath) };
-    jam::Array<std::string, juce::CriticalSection> processedTexts;
+    jam::Array<jam::String, jam::CriticalSection> processedTexts;
 
     if (filesFound.wasOk() and styleFound.wasOk())
     {
-        const auto standardInputText { files.contains (getStandardInputArgument(), false) ? getStandardInputText() : std::pair { juce::Result::ok(), juce::String() } };
-        jam::Array<std::string, juce::CriticalSection> processFailures;
+        const auto standardInputText { files.contains (getStandardInputArgument(), false) ? getStandardInputText() : std::pair { juce::Result::ok(), jam::String {} } };
+        jam::Array<jam::String, jam::CriticalSection> processFailures;
         processedTexts.resize (files.size());
         processFailures.resize (files.size());
 
@@ -1170,13 +1172,13 @@ static std::pair<juce::Result, jam::Array<std::string, juce::CriticalSection>> g
             [&files, &stylePath, &assumeFilename, &standardInputText, &processedTexts, &processFailures, &getText, lineWrap] (int index)
             {
                 const auto [processResult, text] { getProcessedText (lineWrap, stylePath, assumeFilename, files.at (index), standardInputText, getText) };
-                processedTexts.at (index) = text.toStdString();
-                processFailures.at (index) = processResult.getErrorMessage().toStdString();
+                processedTexts.at (index) = text;
+                processFailures.at (index) = jam::String { processResult.getErrorMessage() };
             });
 
         for (const auto& error : processFailures)
-            if (not error.empty())
-                return { juce::Result::fail (juce::String (error)), decltype (processedTexts) {} };
+            if (error.isNotEmpty())
+                return { juce::Result::fail (error.toJuceString()), decltype (processedTexts) {} };
 
         return { juce::Result::ok(), std::move (processedTexts) };
     }
@@ -1202,7 +1204,7 @@ static std::pair<juce::Result, jam::Array<std::string, juce::CriticalSection>> g
 static int runFormatOutput (int lineWrap, const juce::ArgumentList& arguments, const jam::Strings& files)
 {
     const auto [formatResult, texts] { getProcessedTexts (lineWrap, arguments, files,
-        [] (const Processor& processor, const jam::MarkdownWriter& formatter, const juce::String&)
+        [] (const Processor& processor, const jam::MarkdownWriter& formatter, const jam::String&)
         { return processor.getText (formatter); }) };
 
     if (formatResult.wasOk())
@@ -1211,7 +1213,7 @@ static int runFormatOutput (int lineWrap, const juce::ArgumentList& arguments, c
         return 0;
     }
 
-    printError (formatResult.getErrorMessage());
+    printError (jam::String { formatResult.getErrorMessage() });
     return 1;
 }
 
@@ -1268,19 +1270,19 @@ static int runFormat (int argc, char* argv[], int lineWrap)
 static int runTablesOutput (const juce::ArgumentList& arguments, const jam::Strings& files)
 {
     const auto [tablesResult, texts] { getProcessedTexts (absentFlagValue, arguments, files,
-        [] (const Processor& processor, const jam::MarkdownWriter&, const juce::String& file)
+        [] (const Processor& processor, const jam::MarkdownWriter&, const jam::String& file)
         { return processor.getText (JsonWriter {}, file); }) };
 
     if (tablesResult.wasOk())
     {
         fputc (static_cast<int> (Chars::openBracket), stdout);
-        writeTexts (texts, std::string (1, static_cast<char> (Chars::comma)));
+        writeTexts (texts, jam::String::charToString (Chars::comma));
         fputc (static_cast<int> (Chars::closeBracket), stdout);
         fputc (static_cast<int> (Chars::newline), stdout);
         return 0;
     }
 
-    printError (tablesResult.getErrorMessage());
+    printError (jam::String { tablesResult.getErrorMessage() });
     return 1;
 }
 
@@ -1322,17 +1324,17 @@ static int runTables (int argc, char* argv[])
  * @returns @c 0 when the sync run succeeds, or @c 1 after printing the
  *          failure's error message.
  */
-static int runSync (int lineWrap, const juce::File& sourceRoot, const juce::File& targetRoot, const juce::String& stylePath)
+static int runSync (int lineWrap, const juce::File& sourceRoot, const juce::File& targetRoot, const jam::String& stylePath)
 {
     juce::ScopedJuceInitialiser_GUI libraryInitialiser;
 
-    const auto styleFile { getStyleFile (stylePath, getStyleFile (targetRoot.getChildFile (files::castDirectory))) };
+    const auto styleFile { getStyleFile (stylePath, getStyleFile (targetRoot.getChildFile (files::castDirectory.toString().toJuceString()))) };
     const auto found { isFound (stylePath) };
 
     if (found.wasOk())
     {
         const auto result { runStyled (lineWrap, styleFile,
-            [&sourceRoot, &targetRoot] (const jam::MarkdownWriter& formatter, const jam::HashMap<juce::Identifier, int>&)
+            [&sourceRoot, &targetRoot] (const jam::MarkdownWriter& formatter, const jam::HashMap<jam::Identifier, int>&)
             { return Sync::run (sourceRoot, targetRoot, formatter); }) };
 
         if (result.wasOk())
@@ -1341,11 +1343,11 @@ static int runSync (int lineWrap, const juce::File& sourceRoot, const juce::File
             return 0;
         }
 
-        printError (result.getErrorMessage());
+        printError (jam::String { result.getErrorMessage() });
         return 1;
     }
 
-    printError (found.getErrorMessage());
+    printError (jam::String { found.getErrorMessage() });
     return 1;
 }
 
@@ -1364,13 +1366,13 @@ static int runSync (int lineWrap, const juce::File& sourceRoot, const juce::File
 static int runSyncArguments (int argc, char* argv[], int lineWrap)
 {
     juce::ArgumentList arguments { argc, argv };
-    const auto styleValue { arguments.getValueForOption (getStyleFlag()) };
+    const jam::String styleValue { arguments.getValueForOption (getStyleFlag().toJuceString()) };
     const auto stylePath { getStylePath (arguments) };
-    const auto isStyleValid { not arguments.containsOption (getStyleFlag())
+    const auto isStyleValid { not arguments.containsOption (getStyleFlag().toJuceString())
                               or (styleValue.startsWith (getStyleFilePrefix()) and stylePath.isNotEmpty()) };
 
-    arguments.removeOptionIfFound (getSyncFlag());
-    arguments.removeValueForOption (getStyleFlag());
+    arguments.removeOptionIfFound (getSyncFlag().toJuceString());
+    arguments.removeValueForOption (getStyleFlag().toJuceString());
 
     if (isStyleValid and arguments.size() == syncRootCount and not arguments[0].isOption() and not arguments[1].isOption())
         return runSync (lineWrap, arguments[0].resolveAsFile(), arguments[1].resolveAsFile(), stylePath);
@@ -1390,13 +1392,13 @@ static constexpr int packArchiveCount { 1 };///< The number of leading positiona
  * @param arguments The parsed command-line arguments.
  * @returns The arguments without a leading dash, program name excluded.
  */
-static juce::StringArray getPackPaths (const juce::ArgumentList& arguments)
+static jam::Strings getPackPaths (const juce::ArgumentList& arguments)
 {
-    juce::StringArray paths;
+    jam::Strings paths;
 
     for (const auto& argument : arguments.arguments)
         if (not argument.isOption())
-            paths.add (argument.text);
+            paths.add (jam::String { argument.text });
 
     return paths;
 }
@@ -1413,7 +1415,7 @@ static juce::StringArray getPackPaths (const juce::ArgumentList& arguments)
  */
 static bool isLinkValid (const juce::ArgumentList& arguments)
 {
-    const auto linkSeparator { juce::String::charToString (Chars::equals) };
+    const auto linkSeparator { jam::String::charToString (Chars::equals) };
     int pathCount { 0 };
     bool isRowLinked { false };
 
@@ -1424,13 +1426,13 @@ static bool isLinkValid (const juce::ArgumentList& arguments)
             ++pathCount;
             isRowLinked = false;
         }
-        else if (argument.isLongOption (getLinkFlag()))
+        else if (argument.isLongOption (getLinkFlag().toJuceString()))
         {
-            const auto value { argument.getLongOptionValue() };
+            const jam::String value { argument.getLongOptionValue() };
 
             if (pathCount <= packArchiveCount or isRowLinked
-                or value.upToFirstOccurrenceOf (linkSeparator, false, false).isEmpty()
-                or value.fromFirstOccurrenceOf (linkSeparator, false, false).isEmpty()) return false;
+                or value.upTo (linkSeparator, false).isEmpty()
+                or value.from (linkSeparator, false).isEmpty()) return false;
 
             isRowLinked = true;
         }
@@ -1450,12 +1452,12 @@ static bool isLinkValid (const juce::ArgumentList& arguments)
  *                  well formed.
  * @returns The rows, flat.
  */
-static juce::StringArray getPackRows (const juce::ArgumentList& arguments)
+static jam::Strings getPackRows (const juce::ArgumentList& arguments)
 {
     jassert (isLinkValid (arguments));
 
-    const auto linkSeparator { juce::String::charToString (Chars::equals) };
-    juce::StringArray rows;
+    const auto linkSeparator { jam::String::charToString (Chars::equals) };
+    jam::Strings rows;
     int pathCount { 0 };
 
     for (const auto& argument : arguments.arguments)
@@ -1466,18 +1468,18 @@ static juce::StringArray getPackRows (const juce::ArgumentList& arguments)
 
             if (pathCount > packArchiveCount)
             {
-                rows.add (argument.text);
-                rows.add (juce::String());
-                rows.add (juce::String());
+                rows.add (jam::String { argument.text });
+                rows.add ({});
+                rows.add ({});
             }
         }
-        else if (argument.isLongOption (getLinkFlag()))
+        else if (argument.isLongOption (getLinkFlag().toJuceString()))
         {
-            const auto value { argument.getLongOptionValue() };
+            const jam::String value { argument.getLongOptionValue() };
             const auto rowStart { (rows.size() / Pack::tripleSize - 1) * Pack::tripleSize };
 
-            rows.set (rowStart + Pack::linkNameOffset, value.upToFirstOccurrenceOf (linkSeparator, false, false));
-            rows.set (rowStart + Pack::linkTargetOffset, value.fromFirstOccurrenceOf (linkSeparator, false, false));
+            rows.set (rowStart + Pack::linkNameOffset, value.upTo (linkSeparator, false));
+            rows.set (rowStart + Pack::linkTargetOffset, value.from (linkSeparator, false));
         }
     }
 
@@ -1496,7 +1498,7 @@ static juce::StringArray getPackRows (const juce::ArgumentList& arguments)
  * @returns @c 0 when the pack succeeds, or @c 1 after printing the
  *          failure's error message.
  */
-static int runPack (const juce::ArgumentList& arguments, const juce::File& archive, const juce::StringArray& triples)
+static int runPack (const juce::ArgumentList& arguments, const juce::File& archive, const jam::Strings& triples)
 {
     juce::ScopedJuceInitialiser_GUI libraryInitialiser;
 
@@ -1508,7 +1510,7 @@ static int runPack (const juce::ArgumentList& arguments, const juce::File& archi
         return 0;
     }
 
-    printError (result.getErrorMessage());
+    printError (jam::String { result.getErrorMessage() });
     return 1;
 }
 
@@ -1537,7 +1539,7 @@ static int runPackArguments (int argc, char* argv[])
     {
         if (BinaryWriter::isLayoutValid (arguments))
         {
-            const auto archive { juce::File::getCurrentWorkingDirectory().getChildFile (paths[0]) };
+            const auto archive { juce::File::getCurrentWorkingDirectory().getChildFile (paths.at (0).toJuceString()) };
 
             return runPack (arguments, archive, getPackRows (arguments));
         }

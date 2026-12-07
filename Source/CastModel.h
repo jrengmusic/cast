@@ -30,20 +30,20 @@ public:
      * @param fileName  Relative filename under `~/.config/cast/`, or empty for the directory.
      * @return Resolved `juce::File`.
      */
-    static juce::File getConfigFile (const juce::String& fileName);
+    static juce::File getConfigFile (const jam::String& fileName);
 
     /** @brief Loads and validates `~/.config/cast/settings.md` and `theme.md`, overlaying them onto defaults. */
     void loadFromPath();
 
 private:
-    static juce::ValueTree getConfigTable (const jam::ConfigDocument& document, const juce::Identifier& tableId);
+    static juce::ValueTree getConfigTable (const jam::ConfigDocument& document, const jam::Identifier& tableId);
     static juce::ValueTree getUserTree (const jam::ConfigDocument& document);
     static juce::ValueTree getDefaultStyleTree();
     static juce::ValueTree getStyleTree (const jam::ConfigDocument& document);
-    static const juce::String& getOrCreateDefaultThemeText();
+    static const jam::String& getOrCreateDefaultThemeText();
     static juce::ValueTree getOrCreateConfigTree (const juce::File& file,
                                                   const jam::ConfigDocument& defaultDocument,
-                                                  const std::function<juce::String()>& getDefaultText,
+                                                  const std::function<jam::String()>& getDefaultText,
                                                   const std::function<juce::ValueTree (const jam::ConfigDocument&)>& getTree,
                                                   juce::ValueTree defaultTree);
     void setChild (juce::ValueTree child);

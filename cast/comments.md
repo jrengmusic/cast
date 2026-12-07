@@ -221,40 +221,40 @@ extension keys one of the `ClangComment`, `CmakeComment`, `CssComment`,
 An extension absent from this table falls back to `ClangComment`.
 ```
 
-+------------+-------------------+
-| key        | value             |
-+============+===================+
-| `.h`       | ClangComment {}   |
-| `.cpp`     | ClangComment {}   |
-| `.c`       | ClangComment {}   |
-| `.js`      | ClangComment {}   |
-| `.ts`      | ClangComment {}   |
-| `.jsx`     | ClangComment {}   |
-| `.tsx`     | ClangComment {}   |
-| `.java`    | ClangComment {}   |
-| `.go`      | ClangComment {}   |
-| `.rs`      | ClangComment {}   |
-| `.rust`    | ClangComment {}   |
-| `.cmake`   | CmakeComment {}   |
-| `.css`     | CssComment {}     |
-| `.mod`     | GomodComment {}   |
-| `.html`    | HtmlComment {}    |
-| `.xml`     | HtmlComment {}    |
-| `.lua`     | LuaComment {}     |
-| `.mmd`     | MermaidComment {} |
-| `.mermaid` | MermaidComment {} |
-| `.py`      | PythonComment {}  |
-| `.python`  | PythonComment {}  |
-| `.rb`      | RubyComment {}    |
-| `.ruby`    | RubyComment {}    |
-| `.sh`      | ShellComment {}   |
-| `.bash`    | ShellComment {}   |
-| `.shell`   | ShellComment {}   |
-| `.toml`    | ShellComment {}   |
-| `.sql`     | SqlComment {}     |
-| `.yaml`    | ShellComment {}   |
-| `.yml`     | ShellComment {}   |
-+------------+-------------------+
++------------+-------------------------------+
+| key        | value                         |
++============+===============================+
+| `.h`       | ClangComment::getInstance()   |
+| `.cpp`     | ClangComment::getInstance()   |
+| `.c`       | ClangComment::getInstance()   |
+| `.js`      | ClangComment::getInstance()   |
+| `.ts`      | ClangComment::getInstance()   |
+| `.jsx`     | ClangComment::getInstance()   |
+| `.tsx`     | ClangComment::getInstance()   |
+| `.java`    | ClangComment::getInstance()   |
+| `.go`      | ClangComment::getInstance()   |
+| `.rs`      | ClangComment::getInstance()   |
+| `.rust`    | ClangComment::getInstance()   |
+| `.cmake`   | CmakeComment::getInstance()   |
+| `.css`     | CssComment::getInstance()     |
+| `.mod`     | GomodComment::getInstance()   |
+| `.html`    | HtmlComment::getInstance()    |
+| `.xml`     | HtmlComment::getInstance()    |
+| `.lua`     | LuaComment::getInstance()     |
+| `.mmd`     | MermaidComment::getInstance() |
+| `.mermaid` | MermaidComment::getInstance() |
+| `.py`      | PythonComment::getInstance()  |
+| `.python`  | PythonComment::getInstance()  |
+| `.rb`      | RubyComment::getInstance()    |
+| `.ruby`    | RubyComment::getInstance()    |
+| `.sh`      | ShellComment::getInstance()   |
+| `.bash`    | ShellComment::getInstance()   |
+| `.shell`   | ShellComment::getInstance()   |
+| `.toml`    | ShellComment::getInstance()   |
+| `.sql`     | SqlComment::getInstance()     |
+| `.yaml`    | ShellComment::getInstance()   |
+| `.yml`     | ShellComment::getInstance()   |
++------------+-------------------------------+
 
 ## manifest syntax
 

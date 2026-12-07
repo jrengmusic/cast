@@ -3,7 +3,7 @@
 jam::Strings Items::getColumnSourceValues (const Model& model,
                                             const Element& row,
                                             const jam::Array<const Element*>& tables,
-                                            const juce::Identifier& source)
+                                            const jam::Identifier& source)
 {
     const auto currentFile { model.getFileName (model.getValue (row, Id::file)) };
     jam::Strings sourceValues;
@@ -14,8 +14,7 @@ jam::Strings Items::getColumnSourceValues (const Model& model,
                 if (auto* cell { model.getTableCell (*candidate, source) })
                 {
                     const auto value { model.getFileName (
-                        *cell->get<juce::String> (Id::value)) };
-
+                        *cell->get<jam::String> (Id::value)) };
                     if (value.isNotEmpty() and value.compare (currentFile) != 0
                         and not sourceValues.contains (value, false))
                         sourceValues.add (value);
@@ -27,12 +26,12 @@ jam::Strings Items::getColumnSourceValues (const Model& model,
 jam::Array<const Items::Element*> Items::getTableSourceRows (const Model& model,
                                                  const Element& row,
                                                  const Element& sourceTable,
-                                                 const juce::String& source)
+                                                 const jam::String& source)
 {
     const auto currentFile { model.getFileName (model.getValue (row, Id::file)) };
     const auto isFiltered { model.isFilteredAddress (row, source) };
-    const auto filterColumn { isFiltered ? model.getFilterColumn (row, source) : juce::Identifier{} };
-    const auto filterValue { isFiltered ? model.getFilterValue (row, source) : juce::String{} };
+    const auto filterColumn { isFiltered ? model.getFilterColumn (row, source) : jam::Identifier{} };
+    const auto filterValue { isFiltered ? model.getFilterValue (row, source) : jam::String {} };
     jam::Array<const Element*> sourceRows;
 
     for (auto* candidate : model.getTableRows (sourceTable))
@@ -40,10 +39,10 @@ jam::Array<const Items::Element*> Items::getTableSourceRows (const Model& model,
         auto* fileCell { model.getTableCell (*candidate, Id::file) };
         const auto candidateFile { fileCell != nullptr
                                        ? model.getFileName (
-                                             *fileCell->get<juce::String> (Id::value))
-                                       : juce::String{} };
+                                             *fileCell->get<jam::String> (Id::value))
+                                       : jam::String {} };
         const auto matchesFilter { not isFiltered
-            or model.getTableCell (*candidate, filterColumn)->get<juce::String> (Id::value)
+            or model.getTableCell (*candidate, filterColumn)->get<jam::String> (Id::value)
                    ->compare (filterValue) == 0 };
 
         if (candidateFile.compare (currentFile) != 0 and matchesFilter)
@@ -86,7 +85,7 @@ const Items::Element* Items::getNextShapeLine (const Model& model, const Templat
 
 jam::Array<const Items::Element*> Items::getBindingSourceRows (const Model& model,
                                                    const jam::Array<const Element*>& tables,
-                                                   const juce::Identifier& source)
+                                                   const jam::Identifier& source)
 {
     static const auto listMarker { Model::getReservedName (Id::list) };
 
@@ -117,13 +116,13 @@ jam::Array<const Items::Element*> Items::getBindingSourceRows (const Model& mode
     return sourceRows;
 }
 
-juce::String Items::getSourceValue (const Model& model,
-    const Element& row, const Element& shapeLine, const Element& sourceRow, const juce::Identifier& name)
+jam::String Items::getSourceValue (const Model& model,
+    const Element& row, const Element& shapeLine, const Element& sourceRow, const jam::Identifier& name)
 {
     static const auto listMarker { Model::getReservedName (Id::list) };
     static const auto descriptionMarker { Model::getReservedName (Id::description) };
 
-    juce::String deepestValue;
+    jam::String deepestValue;
 
     if (auto* scope { model.getTableCell (sourceRow, Id::structure) })
         scope->applyFunctionRecursively (
@@ -131,7 +130,7 @@ juce::String Items::getSourceValue (const Model& model,
             {
                 if (item.parent->isTag (Id::ul) and item.id == name and item.id != listMarker
                     and not item.contains (Id::chain))
-                    deepestValue = *item.get<juce::String> (Id::value);
+                    deepestValue = *item.get<jam::String> (Id::value);
 
                 return true;
             });
@@ -144,23 +143,23 @@ juce::String Items::getSourceValue (const Model& model,
 
     if (name != descriptionMarker)
         if (auto* cell { model.getMapCell (row, shapeLine, name) })
-            return *cell->get<juce::String> (Id::value);
+            return *cell->get<jam::String> (Id::value);
 
-    juce::String columnValue;
+    jam::String columnValue;
 
     if (auto* cell { model.getTableCell (sourceRow, name == descriptionMarker ? Id::description : name) })
-        columnValue = *cell->get<juce::String> (Id::value);
+        columnValue = *cell->get<jam::String> (Id::value);
 
     return name == Id::file ? model.getFileName (columnValue) : columnValue;
 }
 
-juce::String Items::getColumnValue (const Model& model,
+jam::String Items::getColumnValue (const Model& model,
                                     const Element& row,
                                     const Element& shapeLine,
                                     const Element* sourceRow,
-                                    const juce::String& sourceValue,
-                                    const juce::Identifier& sourceKey,
-                                    const juce::Identifier& name)
+                                    const jam::String& sourceValue,
+                                    const jam::Identifier& sourceKey,
+                                    const jam::Identifier& name)
 {
     if (sourceRow != nullptr)
         return getSourceValue (model, row, shapeLine, *sourceRow, name);
@@ -169,14 +168,14 @@ juce::String Items::getColumnValue (const Model& model,
         return sourceValue;
 
     if (auto* cell { model.getMapCell (row, shapeLine, name) })
-        return *cell->get<juce::String> (Id::value);
+        return *cell->get<jam::String> (Id::value);
 
     return {};
 }
 
-juce::String Items::getChildValue (const Model& model, const Element& row, int indent,
+jam::String Items::getChildValue (const Model& model, const Element& row, int indent,
                                    int sourceOrdinal, const Element* sourceRow,
-                                   const juce::String& childJoin, int arity, int occurrence)
+                                   const jam::String& childJoin, int arity, int occurrence)
 {
     jam::Strings childValues;
 
@@ -188,10 +187,10 @@ juce::String Items::getChildValue (const Model& model, const Element& row, int i
             if (childSourceLine == nullptr)
                 break;
 
-            const auto& value { *childSourceLine->get<juce::String> (Id::value) };
+            const auto& value { *childSourceLine->get<jam::String> (Id::value) };
 
             if (auto* cell { model.getTableCell (*sourceRow, model.getColumn (row, value)) })
-                childValues.add (*cell->get<juce::String> (Id::value));
+                childValues.add (*cell->get<jam::String> (Id::value));
         }
 
     if (arity < 2)
@@ -199,28 +198,28 @@ juce::String Items::getChildValue (const Model& model, const Element& row, int i
 
     return occurrence >= arity - childValues.size()
                ? childValues.at (occurrence - (arity - childValues.size()))
-               : juce::String{};
+               : jam::String {};
 }
 
-juce::String Items::getItem (const Model& model,
+jam::String Items::getItem (const Model& model,
                              const TemplateDocument& templateDocument,
                              const Element* sourceRow,
-                             const juce::String& sourceValue,
-                             const juce::Identifier& sourceKey,
+                             const jam::String& sourceValue,
+                             const jam::Identifier& sourceKey,
                              const Element& line,
                              const Element& row,
                              const Element& shapeLine,
                              int indent,
                              int sourceOrdinal,
-                             const juce::String& childJoin,
-                             const juce::String& extension)
+                             const jam::String& childJoin,
+                             const jam::String& extension)
 {
     static const auto listMarker { Model::getReservedName (Id::list) };
     static const auto descriptionMarker { Model::getReservedName (Id::description) };
 
     const auto& tokens { *templateDocument.getCodeBlock (line)
                                ->get<jam::Document::Identifiers> (Id::placeholder) };
-    auto itemText { *templateDocument.getCodeBlock (line)->get<juce::String> (Id::value) };
+    auto itemText { *templateDocument.getCodeBlock (line)->get<jam::String> (Id::value) };
     const auto arity { getArity (templateDocument, line) };
     int occurrence { 0 };
 
@@ -242,9 +241,9 @@ juce::String Items::getItem (const Model& model,
 
             if (name == listMarker)
             {
-                itemText = jam::Format::upTo (itemText, marker, false)
+                itemText = jam::String::upTo (itemText, marker, false)
                          + value
-                         + jam::Format::from (itemText, marker, false);
+                         + jam::String::from (itemText, marker, false);
                 ++occurrence;
             }
             else
@@ -257,19 +256,19 @@ juce::String Items::getItem (const Model& model,
     return itemText;
 }
 
-bool Items::isSingleLineShape (const juce::String& itemText) noexcept
+bool Items::isSingleLineShape (const jam::String& itemText) noexcept
 {
-    return not itemText.trimEnd().containsChar (Chars::newline);
+    return itemText.trimEnd().indexOf (static_cast<char> (Chars::newline)) < 0;
 }
 
-jam::HashMap<juce::Identifier, juce::String> Items::getItemReplacement (const Model& model,
+jam::HashMap<jam::Identifier, jam::String> Items::getItemReplacement (const Model& model,
     const Element& row, const Element& shapeLine,
-    const jam::Document::Identifiers& tokens, const Element* sourceRow, const juce::String& sourceValue, const juce::Identifier& sourceKey,
-    const juce::String& extension)
+    const jam::Document::Identifiers& tokens, const Element* sourceRow, const jam::String& sourceValue, const jam::Identifier& sourceKey,
+    const jam::String& extension)
 {
     static const auto descriptionMarker { Model::getReservedName (Id::description) };
 
-    jam::HashMap<juce::Identifier, juce::String> replacements;
+    jam::HashMap<jam::Identifier, jam::String> replacements;
 
     for (const auto& name : tokens)
     {
@@ -286,18 +285,18 @@ jam::HashMap<juce::Identifier, juce::String> Items::getItemReplacement (const Mo
     return replacements;
 }
 
-jam::Array<jam::HashMap<juce::Identifier, juce::String>> Items::getItemReplacements (
+jam::Array<jam::HashMap<jam::Identifier, jam::String>> Items::getItemReplacements (
     const Model& model,
     const TemplateDocument& templateDocument,
     const Element& row,
     const Element& shapeLine,
     const jam::Array<const Element*>& sourceRows,
     const jam::Strings& sourceValues,
-    const juce::Identifier& sourceKey,
+    const jam::Identifier& sourceKey,
     const Element& line,
-    const juce::String& extension)
+    const jam::String& extension)
 {
-    jam::Array<jam::HashMap<juce::Identifier, juce::String>> itemReplacements;
+    jam::Array<jam::HashMap<jam::Identifier, jam::String>> itemReplacements;
     const auto& tokens { *templateDocument.getCodeBlock (line)
                                ->get<jam::Document::Identifiers> (Id::placeholder) };
 
@@ -314,60 +313,58 @@ jam::Array<jam::HashMap<juce::Identifier, juce::String>> Items::getItemReplaceme
     return itemReplacements;
 }
 
-jam::Strings Items::getMarkers (const juce::String& text)
+jam::Strings Items::getMarkers (const jam::String& text)
 {
     return TemplateDocument::getMarkers (text);
 }
 
-juce::String Items::getMarker (const juce::String& text, const juce::Identifier& name)
+jam::String Items::getMarker (const jam::String& text, const jam::Identifier& name)
 {
     for (const auto& interior : getMarkers (text))
-        if (jam::Format::toValidID (interior).compare (name.toString()) == 0)
+        if (jam::String::toValidId (interior).compare (name.toStringView()) == 0)
             return Id::tripleColon + interior + Id::tripleColon;
 
     return {};
 }
 
-juce::String Items::getPaddedLiteral (const juce::String& literal, const juce::Identifier& previousName,
-    const juce::String& previousValue, const jam::HashMap<juce::Identifier, size_t>& columnWidths)
+jam::String Items::getPaddedLiteral (const jam::String& literal, const jam::Identifier& previousName,
+    const jam::String& previousValue, const jam::HashMap<jam::Identifier, size_t>& columnWidths)
 {
-    static const auto spaceText { juce::String::charToString (Chars::space) };
-
-    const auto literalStart { literal.getCharPointer() };
+    const juce::CharPointer_UTF8 literalStart { literal.c_str() };
     const auto whitespaceStart { juce::CharacterFunctions::trimBegin (literalStart,
         literalStart.findTerminatingNull(),
         [] (const auto& character)
         { return not juce::CharacterFunctions::isWhitespace (*character); }) };
     const auto whitespaceEnd { juce::CharacterFunctions::findEndOfWhitespace (whitespaceStart) };
-    const auto head { literal.substring (
-        0, static_cast<int> (literalStart.lengthUpTo (whitespaceEnd))) };
-    const auto tail { juce::String (whitespaceEnd) };
-    const auto fillWidth { columnWidths.at (previousName)
-        - static_cast<size_t> (previousValue.getNumBytesAsUTF8()) };
+    const auto headBytes { static_cast<size_t> (whitespaceEnd.getAddress() - literalStart.getAddress()) };
+    const auto fillWidth { columnWidths.at (previousName) - previousValue.size() };
+    jam::String padded { std::string_view { literal }.substr (0, headBytes) };
 
-    return head
-         + juce::String::repeatedString (spaceText, static_cast<int> (fillWidth))
-         + tail;
+    for (size_t count { 0 }; count < fillWidth; ++count)
+        padded += static_cast<char> (Chars::space);
+
+    padded += whitespaceEnd.getAddress();
+    return padded;
 }
 
-juce::String Items::getPaddedItem (const TemplateDocument& templateDocument,
+jam::String Items::getPaddedItem (const TemplateDocument& templateDocument,
                                    const Element& line,
-                                   const jam::HashMap<juce::Identifier, juce::String>& replacements,
-                                   const jam::HashMap<juce::Identifier, size_t>& columnWidths)
+                                   const jam::HashMap<jam::Identifier, jam::String>& replacements,
+                                   const jam::HashMap<jam::Identifier, size_t>& columnWidths)
 {
-    const auto& itemText { *templateDocument.getCodeBlock (line)->get<juce::String> (Id::value) };
-    juce::String paddedText;
-    juce::String remainingText { itemText };
+    const auto& itemText { *templateDocument.getCodeBlock (line)->get<jam::String> (Id::value) };
+    jam::String paddedText;
+    jam::String remainingText { itemText };
     auto isFirstToken { true };
-    juce::Identifier previousName;
-    juce::String previousValue;
+    jam::Identifier previousName;
+    jam::String previousValue;
 
     for (const auto& interior : getMarkers (itemText))
     {
         const auto marker { Id::tripleColon + interior + Id::tripleColon };
-        const auto name { juce::Identifier (jam::Format::toValidID (interior)) };
-        const auto literal { jam::Format::upTo (remainingText, marker, false) };
-        remainingText = jam::Format::from (remainingText, marker, false);
+        const auto name { jam::Identifier (jam::String::toValidId (interior).c_str()) };
+        const auto literal { jam::String::upTo (remainingText, marker, false) };
+        remainingText = jam::String::from (remainingText, marker, false);
         paddedText += isFirstToken
                           ? literal
                           : getPaddedLiteral (literal, previousName, previousValue, columnWidths);
@@ -398,21 +395,21 @@ jam::Strings Items::getPaddedItemTexts (const Model& model,
                                         const Element& shapeLine,
                                         const jam::Array<const Element*>& sourceRows,
                                         const jam::Strings& sourceValues,
-                                        const juce::Identifier& sourceKey,
+                                        const jam::Identifier& sourceKey,
                                         const Element& line,
-                                        const juce::String& extension)
+                                        const jam::String& extension)
 {
     jam::Strings texts;
 
     const auto itemReplacements { getItemReplacements (
         model, templateDocument, row, shapeLine, sourceRows, sourceValues, sourceKey, line,
         extension) };
-    jam::HashMap<juce::Identifier, size_t> columnWidths;
+    jam::HashMap<jam::Identifier, size_t> columnWidths;
 
     for (const auto& replacements : itemReplacements)
         for (const auto& [name, value] : replacements)
         {
-            const auto tokenWidth { static_cast<size_t> (value.getNumBytesAsUTF8()) };
+            const auto tokenWidth { value.size() };
             auto [widthEntry, inserted] { columnWidths.try_emplace (name, tokenWidth) };
             auto& [widthName, columnWidth] { *widthEntry };
 
@@ -436,20 +433,20 @@ jam::Strings Items::getPlainItemTexts (const Model& model,
                                        const TemplateDocument& templateDocument,
                                        const jam::Array<const Element*>& sourceRows,
                                        const jam::Strings& sourceValues,
-                                       const juce::Identifier& sourceKey,
+                                       const jam::Identifier& sourceKey,
                                        const Element& line,
                                        const Element& row,
                                        const Element& shapeLine,
                                        int indent,
                                        int sourceOrdinal,
-                                       const juce::String& childJoin,
-                                       const juce::String& extension)
+                                       const jam::String& childJoin,
+                                       const jam::String& extension)
 {
     jam::Strings texts;
 
     const auto renderItem = [&model, &templateDocument, &sourceKey, &line, &row, &shapeLine, indent,
                              sourceOrdinal, &childJoin, &extension, &texts] (
-        const Element* sourceRow, const juce::String& sourceValue)
+        const Element* sourceRow, const jam::String& sourceValue)
     {
         const auto itemText { getItem (model, templateDocument, sourceRow, sourceValue,
             sourceKey, line, row, shapeLine, indent, sourceOrdinal, childJoin, extension) };
@@ -471,18 +468,18 @@ jam::Strings Items::getItemTexts (const Model& model,
                                   const TemplateDocument& templateDocument,
                                   const jam::Array<const Element*>& sourceRows,
                                   const jam::Strings& sourceValues,
-                                  const juce::Identifier& sourceKey,
+                                  const jam::Identifier& sourceKey,
                                   const Element& line,
                                   const Element& shapeLine,
                                   const Element& row,
                                   int indent,
                                   int sourceOrdinal,
-                                  const juce::String& childJoin,
-                                  const juce::String& extension)
+                                  const jam::String& childJoin,
+                                  const jam::String& extension)
 {
     static const auto listMarker { Model::getReservedName (Id::list) };
 
-    const auto& shapeText { *templateDocument.getCodeBlock (line)->get<juce::String> (Id::value) };
+    const auto& shapeText { *templateDocument.getCodeBlock (line)->get<jam::String> (Id::value) };
     const auto usePadding { isSingleLineShape (shapeText)
                              and sourceRows.size() + sourceValues.size() > 1
                              and getMarker (shapeText, listMarker).isEmpty() };
@@ -496,7 +493,7 @@ jam::Strings Items::getItemTexts (const Model& model,
 }
 
 bool Items::isColumnSource (const Model& model, const jam::Array<const Element*>& tables,
-    const juce::Identifier& sourceName)
+    const jam::Identifier& sourceName)
 {
     return std::any_of (tables.begin(), tables.end(),
         [&model, &sourceName] (const Element* table)
@@ -512,25 +509,25 @@ jam::Strings Items::getItems (const Model& model,
                               const TemplateDocument& templateDocument,
                               const jam::Array<const Element*>& tables,
                               const Element& row,
-                              const juce::String& source,
+                              const jam::String& source,
                               const Element& line,
                               const Element& shapeLine,
                               int indent,
                               int sourceOrdinal,
-                              const juce::String& childJoin,
-                              const juce::String& extension)
+                              const jam::String& childJoin,
+                              const jam::String& extension)
 {
     static const auto listMarker { Model::getReservedName (Id::list) };
 
     jam::Array<const Element*> sourceRows;
     jam::Strings sourceValues;
-    juce::Identifier sourceKey { listMarker };
+    jam::Identifier sourceKey { listMarker };
 
     if (auto* sourceTable { model.getTable (row, source) }; sourceTable != nullptr)
         sourceRows = getTableSourceRows (model, row, *sourceTable, source);
     else
     {
-        const auto sourceName { juce::Identifier (source) };
+        const auto sourceName { jam::Identifier (source.c_str()) };
 
         if (isColumnSource (model, tables, sourceName))
         {
@@ -545,18 +542,18 @@ jam::Strings Items::getItems (const Model& model,
         shapeLine, row, indent, sourceOrdinal, childJoin, extension);
 }
 
-juce::String Items::getJoinedItems (const Model& model,
+jam::String Items::getJoinedItems (const Model& model,
                                     const TemplateDocument& templateDocument,
                                     const jam::Array<const Element*>& tables,
                                     const Element& row,
-                                    const juce::String& source,
+                                    const jam::String& source,
                                     const Element& line,
                                     const Element& shapeLine,
-                                    const juce::String& separator,
+                                    const jam::String& separator,
                                     int indent,
                                     int sourceOrdinal,
-                                    const juce::String& childJoin,
-                                    const juce::String& extension)
+                                    const jam::String& childJoin,
+                                    const jam::String& extension)
 {
     const auto texts { getItems (
         model, templateDocument, tables, row, source, line, shapeLine, indent, sourceOrdinal, childJoin,

@@ -6,14 +6,14 @@ Writer::Writer (const Model& newModel, const TemplateDocument& newTemplateDocume
 {
 }
 
-juce::String Writer::getText (const jam::Document& document) const
+jam::String Writer::getText (const jam::Document& document) const
 {
     return document.getRoot()->getAllSubText();
 }
 
 juce::Result Writer::toFile (const juce::File& outputPath) const
 {
-    static const auto newlineText { juce::String::charToString (Chars::newline) };
+    static const auto newlineText { jam::String::charToString (Chars::newline) };
 
     jam::Strings failures;
     const auto tables { model.getTables() };
@@ -23,8 +23,7 @@ juce::Result Writer::toFile (const juce::File& outputPath) const
             failures.addArray (toFile (*table, outputPath), 0, -1);
 
     if (failures.size() > 0)
-        return juce::Result::fail (failures.joinIntoString (newlineText, 0, -1));
-
+        return juce::Result::fail (failures.joinIntoString (newlineText, 0, -1).toJuceString());
     return juce::Result::ok();
 }
 
@@ -53,7 +52,7 @@ jam::Array<juce::File> Writer::getOutputFiles (const juce::File& outputPath,
         const auto& file { model.getValue (firstRow, Id::file) };
 
         if (model.isRegionRow (firstRow))
-            outputFiles.at (index) = outputPath.getChildFile (file);
+            outputFiles.at (index) = outputPath.getChildFile (file.toJuceString());
         else
         {
             outputFiles.at (index) = jam::File::getOrCreate (outputPath, file);
@@ -64,27 +63,27 @@ jam::Array<juce::File> Writer::getOutputFiles (const juce::File& outputPath,
     return outputFiles;
 }
 
-juce::String Writer::toFile (const jam::Array<const Model::Element*>& rows,
+jam::String Writer::toFile (const jam::Array<const Model::Element*>& rows,
     const jam::Array<const Model::Element*>& tables, const jam::Array<int>& groupStarts,
     const jam::Array<juce::File>& outputFiles, int index) const
 {
-    static const auto dotText { juce::String::charToString (Chars::dot) };
+    static const auto dotText { jam::String::charToString (Chars::dot) };
 
     const auto start { groupStarts.at (index) };
     const auto& outputFile { outputFiles.at (index) };
     const auto groupEnd { index + 1 < groupStarts.size() ? groupStarts.at (index + 1) : rows.size() };
 
     auto* firstLine { Shapes::getFirstLine (model, *rows.at (start)) };
-    const auto fencePrefix { Transforms::getFencePrefix (*firstLine->get<juce::String> (Id::info)) };
-    const auto noBanner { Id::noBanner.toString() };
+    const auto fencePrefix { Transforms::getFencePrefix (*firstLine->get<jam::String> (Id::info)) };
+    const jam::String noBanner { Id::noBanner.toStringView() };
     const auto extension { fencePrefix.isNotEmpty() and fencePrefix.compare (noBanner) != 0
                                 ? dotText + fencePrefix
-                                : Transforms::getCommentSyntaxKey (outputFile.getFileName()) };
+                                : Transforms::getCommentSyntaxKey (jam::String { outputFile.getFileName() }) };
 
     if (model.isRegionRow (*rows.at (start)))
         return toRegionFile (rows, tables, start, groupEnd, outputFile, extension);
 
-    auto description { getFileDescription (*rows.at (start), outputFile.getFileName()) };
+    auto description { getFileDescription (*rows.at (start), jam::String { outputFile.getFileName() }) };
 
     if (description.isNotEmpty())
         description = Transforms::toCommentBlock (description, extension);
@@ -98,33 +97,33 @@ juce::String Writer::toFile (const jam::Array<const Model::Element*>& rows,
                     [&noBannerLine, &noBanner] (const Model::Element& candidate) -> bool
                     {
                         if (noBannerLine == nullptr and candidate.contains (Id::templatePath)
-                            and Transforms::getFencePrefix (*candidate.get<juce::String> (Id::info))
+                            and Transforms::getFencePrefix (*candidate.get<jam::String> (Id::info))
                                     .compare (noBanner) == 0)
                             noBannerLine = &candidate;
 
                         return noBannerLine == nullptr;
                     });
 
-    const auto banner { noBannerLine != nullptr ? juce::String{} : getBanner (extension, description) };
+    const auto banner { noBannerLine != nullptr ? jam::String {} : getBanner (extension, description) };
 
     jam::MarkdownDocument rendered;
     apply (rendered, tables, rows, start, groupEnd, extension);
 
     jam::MarkdownDocument output;
     output.addChild (*output.getRoot(), Id::text)
-        ->add<juce::String> (Id::text, getBody (getText (rendered), banner));
+        ->add<jam::String> (Id::text, getBody (getText (rendered), banner));
 
-    const auto current { outputFile.loadFileAsString() };
+    const jam::String current { outputFile.loadFileAsString() };
     const auto canonical { getText (output) };
 
     return canonical.compare (current) != 0 and not toFile (output, outputFile)
-               ? outputFile.getFullPathName() + Id::diagnosticSeparator
+               ? jam::String { outputFile.getFullPathName() } + Id::diagnosticSeparator
                      + text::Diagnostics::failOutputWrite
-               : juce::String{};
+               : jam::String {};
 }
 
 int Writer::getRunEnd (const jam::Array<const Model::Element*>& rows, int runStart, int groupEnd,
-    const juce::String& beginValue, const juce::String& endValue) const
+    const jam::String& beginValue, const jam::String& endValue) const
 {
     auto runEnd { runStart + 1 };
 
@@ -139,8 +138,8 @@ int Writer::getRunEnd (const jam::Array<const Model::Element*>& rows, int runSta
 }
 
 jam::Strings Writer::getSplicedLines (const jam::Strings& lines, const jam::Array<const Model::Element*>& tables,
-    const jam::Array<const Model::Element*>& rows, int runStart, int runEnd, const juce::String& extension,
-    const juce::String& beginValue, const juce::String& endValue) const
+    const jam::Array<const Model::Element*>& rows, int runStart, int runEnd, const jam::String& extension,
+    const jam::String& beginValue, const jam::String& endValue) const
 {
     const auto [beginLine, endLine] { Transforms::getDelimiterLines (lines, beginValue, endValue) };
 
@@ -153,13 +152,13 @@ jam::Strings Writer::getSplicedLines (const jam::Strings& lines, const jam::Arra
     return Transforms::getSplicedLines (lines, beginLine, endLine, renderedLines, 0, renderedLines.size());
 }
 
-juce::String Writer::toRegionFile (const jam::Array<const Model::Element*>& rows,
+jam::String Writer::toRegionFile (const jam::Array<const Model::Element*>& rows,
     const jam::Array<const Model::Element*>& tables, int start, int groupEnd,
-    const juce::File& outputFile, const juce::String& extension) const
+    const juce::File& outputFile, const jam::String& extension) const
 {
-    static const auto newlineText { juce::String::charToString (Chars::newline) };
+    static const auto newlineText { jam::String::charToString (Chars::newline) };
 
-    const auto current { outputFile.loadFileAsString() };
+    const jam::String current { outputFile.loadFileAsString() };
     auto lines (jam::Strings::fromLines (current));
     auto runStart { start };
 
@@ -175,10 +174,10 @@ juce::String Writer::toRegionFile (const jam::Array<const Model::Element*>& rows
     const auto canonical { Transforms::getJoinedText (lines, current) };
 
     return canonical.compare (current) != 0
-               and not outputFile.replaceWithText (canonical, false, false, newlineText.toRawUTF8())
-               ? outputFile.getFullPathName() + Id::diagnosticSeparator
+               and not outputFile.replaceWithText (canonical.toJuceString(), false, false, newlineText.c_str())
+               ? jam::String { outputFile.getFullPathName() } + Id::diagnosticSeparator
                      + text::Diagnostics::failOutputWrite
-               : juce::String{};
+               : jam::String {};
 }
 
 jam::Strings Writer::toFile (const Model::Element& table, const juce::File& outputPath) const
@@ -189,7 +188,7 @@ jam::Strings Writer::toFile (const Model::Element& table, const juce::File& outp
     const auto groupStarts { getGroupStarts (rows) };
     const auto outputFiles { getOutputFiles (outputPath, rows, groupStarts) };
 
-    jam::Array<juce::String> tableFailures;
+    jam::Array<jam::String> tableFailures;
     tableFailures.resize (groupStarts.size());
 
     Jobs::run (groupStarts.size(),
@@ -203,18 +202,18 @@ jam::Strings Writer::toFile (const Model::Element& table, const juce::File& outp
     return failures;
 }
 
-juce::String Writer::getRowJoin (const Model::Element& firstRow) const
+jam::String Writer::getRowJoin (const Model::Element& firstRow) const
 {
     auto* rowJoinLine { model.getRowJoin (firstRow) };
 
     if (rowJoinLine != nullptr)
         return templateDocument.getValue (
-            model, firstRow, *rowJoinLine->get<juce::String> (Id::value));
+            model, firstRow, *rowJoinLine->get<jam::String> (Id::value));
 
     return {};
 }
 
-juce::String Writer::getFileDescription (const Model::Element& firstRow, const juce::String& file) const
+jam::String Writer::getFileDescription (const Model::Element& firstRow, const jam::String& file) const
 {
     auto* firstLine { Shapes::getFirstLine (model, firstRow) };
 
@@ -224,13 +223,13 @@ juce::String Writer::getFileDescription (const Model::Element& firstRow, const j
 
     if (descriptionBinding != nullptr)
     {
-        const auto& descriptionValue { *descriptionBinding->get<juce::String> (Id::value) };
+        const auto& descriptionValue { *descriptionBinding->get<jam::String> (Id::value) };
 
         if (Model::isAddress (descriptionValue))
         {
             auto* headerTable { model.getTable (firstRow, descriptionValue) };
 
-            const auto fileName { jam::Format::toFileName (file) };
+            const auto fileName { jam::String::toFileName (file) };
             const auto column { model.isColumnAddress (firstRow, descriptionValue)
                                      ? model.getColumn (firstRow, descriptionValue)
                                      : Id::description };
@@ -240,11 +239,11 @@ juce::String Writer::getFileDescription (const Model::Element& firstRow, const j
                 auto* fileCell { model.getTableCell (*headerRow, Id::file) };
 
                 if (fileCell != nullptr
-                    and model.getFileName (*fileCell->get<juce::String> (Id::value))
+                    and model.getFileName (*fileCell->get<jam::String> (Id::value))
                             .compare (fileName)
                         == 0)
                     if (auto* headerDescriptionCell { model.getTableCell (*headerRow, column) })
-                        return *headerDescriptionCell->get<juce::String> (Id::value);
+                        return *headerDescriptionCell->get<jam::String> (Id::value);
             }
         }
     }
@@ -254,17 +253,17 @@ juce::String Writer::getFileDescription (const Model::Element& firstRow, const j
 
 void Writer::apply (jam::MarkdownDocument& output, const jam::Array<const Model::Element*>& tables,
            const jam::Array<const Model::Element*>& rows, int index, int groupEnd,
-           const juce::String& extension) const
+           const jam::String& extension) const
 {
-    static const auto newlineText { juce::String::charToString (Chars::newline) };
+    static const auto newlineText { jam::String::charToString (Chars::newline) };
 
     auto* firstRow { rows.at (index) };
     const auto rowJoinValue { getRowJoin (*firstRow) };
     const auto joinText { rowJoinValue.isNotEmpty()
                               ? newlineText
-                                    + Chars::newline + rowJoinValue
-                                    + Chars::newline
-                                    + Chars::newline
+                                    + static_cast<char> (Chars::newline) + rowJoinValue
+                                    + static_cast<char> (Chars::newline)
+                                    + static_cast<char> (Chars::newline)
                               : newlineText };
 
     jam::Array<const Model::Element*> groupRows;
@@ -278,29 +277,29 @@ void Writer::apply (jam::MarkdownDocument& output, const jam::Array<const Model:
     }
 
     output.addChild (*output.getRoot(), Id::text)
-        ->add<juce::String> (Id::text,
+        ->add<jam::String> (Id::text,
             Shapes::getShape (model, templateDocument, tables, groupRows, groupLines, joinText,
                 0, extension));
 
     output.addChild (*output.getRoot(), Id::text)
-        ->add<juce::String> (Id::text, newlineText);
+        ->add<jam::String> (Id::text, newlineText);
 }
 
-juce::String Writer::getBody (const juce::String& shapeText, const juce::String& banner)
+jam::String Writer::getBody (const jam::String& shapeText, const jam::String& banner)
 {
-    static const auto newlineText { juce::String::charToString (Chars::newline) };
+    static const auto newlineText { jam::String::charToString (Chars::newline) };
     static const auto bannerMarker { Model::getReservedName (Id::banner) };
 
     const auto marker { Items::getMarker (shapeText, bannerMarker) };
 
     if (marker.isEmpty())
-        return banner.isNotEmpty() ? banner + Chars::newline
-                                         + Chars::newline
+        return banner.isNotEmpty() ? banner + static_cast<char> (Chars::newline)
+                                         + static_cast<char> (Chars::newline)
                                          + shapeText
                                    : shapeText;
 
-    const auto substituted { jam::Format::replaceholder (shapeText,
-        marker.substring (Id::tripleColon.length(), marker.length() - Id::tripleColon.length()),
+    const auto substituted { jam::String::replacePlaceholder (shapeText,
+        marker.substring (Id::tripleColon.toString().size(), marker.size() - Id::tripleColon.toString().size()),
         banner) };
 
     if (banner.isNotEmpty())
@@ -318,28 +317,28 @@ juce::String Writer::getBody (const juce::String& shapeText, const juce::String&
     return bodyLines.joinIntoString (newlineText, 0, -1);
 }
 
-juce::String Writer::getBanner (const juce::String& extension, const juce::String& description) const
+jam::String Writer::getBanner (const jam::String& extension, const jam::String& description) const
 {
     static const auto document { jam::MarkdownDocument::parse (
         BinaryData::getString (files::castOutput)) };
 
     static const jam::SharedInstance<map::CommentSyntax> commentSyntax { std::in_place };
 
-    const auto& syntax { commentSyntax->at (extension) };
-    juce::String banner;
+    const auto& syntax { *commentSyntax->at (extension) };
+    jam::String banner;
 
     if (auto* bannerBlock { document->getCodeBlock (Id::banner) })
     {
-        banner << (syntax.get (Id::bannerOpen).isNotEmpty()
+        banner += (syntax.get (Id::bannerOpen).isNotEmpty()
                        ? syntax.get (Id::bannerOpen)
-                             + Chars::newline
+                             + static_cast<char> (Chars::newline)
                              + bannerBlock->getAllSubText()
-                             + Chars::newline
+                             + static_cast<char> (Chars::newline)
                              + syntax.get (Id::bannerClose)
                        : Transforms::toCommentBlock (bannerBlock->getAllSubText(), extension));
 
         if (description.isNotEmpty())
-            banner << Chars::newline << Chars::newline << description;
+            banner += jam::String::charToString (Chars::newline) + jam::String::charToString (Chars::newline) + description;
     }
 
     return banner;

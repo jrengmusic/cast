@@ -36,7 +36,7 @@ struct Writer : jam::Document::Writer
      * @param document The document whose text is returned.
      * @returns @p document's root subtree text.
      */
-    juce::String getText (const jam::Document& document) const override;
+    jam::String getText (const jam::Document& document) const override;
 
     /**
      * @brief Writes every output table's rows to their declared files
@@ -115,7 +115,7 @@ private:
      *          needed rewriting and the write failed, or an empty string
      *          when its text was already canonical or wrote successfully.
      */
-    juce::String toFile (const jam::Array<const Model::Element*>& rows,
+    jam::String toFile (const jam::Array<const Model::Element*>& rows,
         const jam::Array<const Model::Element*>& tables, const jam::Array<int>& groupStarts,
         const jam::Array<juce::File>& outputFiles, int index) const;
 
@@ -133,7 +133,7 @@ private:
      * @returns The index one past the run's own last row.
      */
     int getRunEnd (const jam::Array<const Model::Element*>& rows, int runStart, int groupEnd,
-        const juce::String& beginValue, const juce::String& endValue) const;
+        const jam::String& beginValue, const jam::String& endValue) const;
 
     /**
      * @brief Splices the rendered shape of one run of region rows into
@@ -153,8 +153,8 @@ private:
      *          shape.
      */
     jam::Strings getSplicedLines (const jam::Strings& lines, const jam::Array<const Model::Element*>& tables,
-        const jam::Array<const Model::Element*>& rows, int runStart, int runEnd, const juce::String& extension,
-        const juce::String& beginValue, const juce::String& endValue) const;
+        const jam::Array<const Model::Element*>& rows, int runStart, int runEnd, const jam::String& extension,
+        const jam::String& beginValue, const jam::String& endValue) const;
 
     /**
      * @brief Splices @p rows' own rendered shapes into @p outputFile's own
@@ -183,9 +183,9 @@ private:
      *          the write failed, or an empty string when its text was
      *          already canonical or wrote successfully.
      */
-    juce::String toRegionFile (const jam::Array<const Model::Element*>& rows,
+    jam::String toRegionFile (const jam::Array<const Model::Element*>& rows,
         const jam::Array<const Model::Element*>& tables, int start, int groupEnd,
-        const juce::File& outputFile, const juce::String& extension) const;
+        const juce::File& outputFile, const jam::String& extension) const;
 
     /**
      * @brief Renders and writes @p table's rows to their declared files
@@ -208,7 +208,7 @@ private:
      * @returns The resolved row-join text, or an empty string when
      *          @p firstRow's separator column declares no row join.
      */
-    juce::String getRowJoin (const Model::Element& firstRow) const;
+    jam::String getRowJoin (const Model::Element& firstRow) const;
 
     /**
      * @brief Resolves @p firstRow's own file-header description -- @p firstRow's
@@ -231,7 +231,7 @@ private:
      *          @p firstRow declares no @-sigiled @c description binding, or the
      *          addressed table carries no row for @p file.
      */
-    juce::String getFileDescription (const Model::Element& firstRow, const juce::String& file) const;
+    jam::String getFileDescription (const Model::Element& firstRow, const jam::String& file) const;
 
     /**
      * @brief Renders @p rows' own [@p index, @p groupEnd) slice through
@@ -250,7 +250,7 @@ private:
      */
     void apply (jam::MarkdownDocument& output, const jam::Array<const Model::Element*>& tables,
                const jam::Array<const Model::Element*>& rows, int index, int groupEnd,
-               const juce::String& extension) const;
+               const jam::String& extension) const;
 
     /**
      * @brief Composes the output body from @p shapeText and @p banner --
@@ -264,7 +264,7 @@ private:
      *                  no banner renders.
      * @returns @p shapeText framed by @p banner.
      */
-    static juce::String getBody (const juce::String& shapeText, const juce::String& banner);
+    static jam::String getBody (const jam::String& shapeText, const jam::String& banner);
 
     /**
      * @brief Renders the cast-output banner for @p extension, framed by
@@ -283,7 +283,7 @@ private:
      * @returns The rendered banner, or an empty string when the parsed
      *          banner document declares no @c banner code block.
      */
-    juce::String getBanner (const juce::String& extension, const juce::String& description) const;
+    jam::String getBanner (const jam::String& extension, const jam::String& description) const;
 
     //==============================================================================
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Writer)

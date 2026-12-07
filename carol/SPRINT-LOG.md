@@ -111,6 +111,93 @@
 
 ## SPRINT HISTORY
 
+## Sprint 17: Console Hanging-Prefix Reflow, Command Mark Mapping, Scrollbar Flex, and Caroline Doxygen Hardening ✅
+
+**Date:** 2026-12-06
+**Duration:** 03:45
+
+### Agents Participated
+- Primary: CONDUCTOR — authored and executed the plan, validated all edits against CONTRACT, ran `/audit` and resolved both findings, repaired the `caroline` Doxygen lane, verified Release signed builds, and logged the sprint.
+- Specialist: `@Engineer` — implemented hanging-prefix reflow, swap-line command mark mapping, GUI-lane `StyleTerminal` scrollbar flex, audit fixes, and `caroline` Doxygen fixes.
+- Specialist: `@Auditor` — audited all 19 JAM and EVE sprint files and reported two low-severity findings.
+- Specialist: Housekeeper (`caroline --mcp`) — authored the Doxygen block for the 5-argument `ReflowDocument::setRows` overload.
+- Specialist: Instrumentalist (`caroline --mcp`) — executed `cast` and `caroline` Release signed builds.
+
+### Files Modified (27 total)
+- `../jam/cast/core.md:183`, `../jam/generated/jam_Core.h` — added `Id::prefix` and regenerated `jam_Core.h`.
+- `../jam/jam_document/document/jam_ReflowDocument.{h,cpp}` — added 5-argument `setRows` with `prefixEnd`, `getPayloadSegments`, `getPrefixedRows`, continuation-row `Id::left`, and Doxygen on `setRows`.
+- `../jam/jam_terminal/document/jam_ConsoleDocument.cpp:175-180` — stamped `Id::prefix` from `guideEnd` or root `promptPrefix`.
+- `../jam/jam_gui/widgets/jam_TextBlock.cpp:168-173, 298-300` — read `Id::prefix` and offset draw runs by `Id::left`.
+- `../jam/jam_terminal/style/jam_StyleTerminal.cpp:151-208, 331-386` — painted continuation-row `[0, Id::prefix)` prefixes, offset row spans by `indent + rowLeft`, and delegated scrollbar methods to `StyleCustom` when `hasFlex()` is true.
+- `../jam/jam_gui/widgets/jam_TextEditor.{h,cpp}` — applied `Id::left` in `getCellBounds` and `getCell`, added `isLiveWrapping()`, passed `shouldJoinWrapped` in `LiveJob`, removed `getFirstResidentLine()`, and added `getLineNumber (juce::int64)` with `findSwapLine` and `noLineIndex`.
+- `../jam/jam_terminal/buffers/jam_TerminalBuffer.{h,cpp}` — added `isWrapped (jam::Cell)` and `getNumHistoryRows()`, serialized wrapped flags and `numHistoryRows` in `writeToStream`, and accounted for `closedRowBytes` in `getNumBytes`.
+- `../jam/jam_terminal/document/jam_TerminalHistory.{h,cpp}` — added `shouldJoinWrapped` to `addLiveLines` and stamped `Id::lineIndex` on history and live rows.
+- `../jam/jam_terminal/document/jam_AnsiDocument.cpp:486, 529` — preserved `Id::lineIndex` across `addGrid` and `addWrappedLine`.
+- `../jam/jam_tui/view/jam_ConsoleView.cpp:96-107` — resolved command marks through `target.getLineNumber (absoluteLine)`.
+- `../jam/jam_tui/processor/jam_RunProcessor.cpp:348` — returned `terminalBuffer.getNumHistoryRows() + startRow` from `addOutput`.
+- `../jam/jam_style/jam_StyleCustom.{h,cpp}` — added `hasFlex() const noexcept`.
+- `../jam/jam_plugin_bootstrap/layout/jam_PluginEditorLayout.cpp:124-128` — created default `flex/scrollbar.svg` from `BinaryData` when absent on disk.
+- `../eve/Source/layout/scrollbar.svg` — added 3-segment flex scrollbar SVG matching END.
+- `../caroline/cast/template.md`, `../caroline/cast/outputs.md`, `../caroline/cast/identifiers.md` — removed `companion` full-`.cpp` dump and `companionFile`, and removed duplicate `Id::prefix`.
+- `../caroline/Source/layout/daemon.md:22` — raised `maxOutputBytes` default from `16384` to `32768`.
+- `../caroline/Source/Router.cpp:1929-1964` — added `hasPrecedingDoxygen` guard in `renderDoxygenPatches` to prevent stacked duplicate blocks.
+- `../caroline/Source/templates/doxygen.md:58-64`, `~/.config/caroline/templates/doxygen.md:58-64` — restricted Doxygen template to headers, skipped documented declarations, and covered adjacent overloads.
+
+### Alignment Check
+- [x] BLESSED principles followed
+- [x] NAMES.md adhered
+- [x] MANIFESTO.md principles applied
+
+### Problems Solved
+- Console wrapped continuation rows lost hanging-prefix indentation and selection coordinates; `ReflowDocument` now carries `Id::prefix` and continuation `Id::left`, while `TextBlock`, `StyleTerminal`, and `TextEditor` align painting and hit-testing to `Id::left`.
+- Console live output did not rejoin soft-wrapped rows in reader/read-only mode; `TerminalBuffer` now serializes per-row wrap state and `TerminalHistory::addLiveLines` joins wrapped rows when `isLiveWrapping()` is active.
+- Command marks drifted after line joining and history eviction; `TerminalHistory` and `AnsiDocument` now carry `Id::lineIndex`, and `ConsoleView` resolves marks via `TextEditor::getLineNumber`.
+- GUI-lane `StyleTerminal` scrollbars did not render flex SVGs; `StyleTerminal` now delegates to `StyleCustom` when `hasFlex()` is true, with default `flex/scrollbar.svg` provisioning for END and EVE.
+- `caroline` Doxygen runs truncated `.cpp` companions and stacked duplicate `/** ... */` blocks; removed the `.cpp` companion dump, raised `maxOutputBytes` to `32768`, and added `hasPrecedingDoxygen` in `Router::renderDoxygenPatches`.
+
+### State for Continuation
+- Remaining Housekeeper Doxygen blocks to add on `jam_StyleCustom.h:372`, `jam_TerminalHistory.h:73,105`, `jam_TerminalBuffer.h:429,508`, and `jam_TextEditor.h:251,916,1732`.
+- Both `cast` and `caroline` Release signed builds succeeded with 0 errors and 0 warnings.
+
+### Debts Paid
+- None
+
+### Debts Deferred
+- None
+
+## Sprint 16: TextEditor Empty-Span Paint Crash Fix and Block Walk Consolidation ✅
+
+**Date:** 2026-12-05
+**Duration:** 01:12
+
+### Agents Participated
+- Primary: CONDUCTOR — diagnosed `SIGABRT` (`HashMap::onKeyNotFound`) from crash reports and AST references, validated all edits against CONTRACT, ran `/audit` and resolved both findings, verified rebuilds, and logged sprint.
+- Specialist: `@Engineer` — guarded empty pixel ranges in `TextEditor::applyToVisibleLines` and `TextEditor::applyToPaintedBlocks`, refactored both to delegate to `applyToBlocks`, and marked `applyToPaintedBlocks` and `paintRuns` `const`.
+- Specialist: `@Auditor` — audited `jam_TextEditor.h` and its entangled `jam_TextEditor.cpp` call sites, identifying duplicate block walks and missing `const` qualifiers.
+- Specialist: Instrumentalist (`caroline --mcp`) — executed pre-audit and post-audit `cast` verification builds.
+
+### Files Modified (2 total)
+- `../jam/jam_gui/widgets/jam_TextEditor.h:1112-1171, 1623` — checked `not blockRange.isEmpty()` before `blockRange.intersects (...)` in `applyToVisibleLines` and `applyToPaintedBlocks`, delegated both walks to `applyToBlocks`, aligned `top` to `blockTop`, and marked `applyToPaintedBlocks` and `paintRuns` `const`.
+- `../jam/jam_gui/widgets/jam_TextEditor.cpp:3321` — marked `TextEditor::paintRuns` `const`.
+
+### Alignment Check
+- [x] BLESSED principles followed
+- [x] NAMES.md adhered
+- [x] MANIFESTO.md principles applied
+
+### Problems Solved
+- `cast` aborted with `std::out_of_range` in `TextEditor::paintRuns()` during long builds when `HistoryJob` and `LiveJob` finished in one `setJobs()` tick and a repaint ran before the second block laid out; `juce::Range::intersects` returned `true` for a zero-height range `[top, top]` inside the clip. Fixed by checking `not blockRange.isEmpty()` before `intersects` in `applyToVisibleLines` and `applyToPaintedBlocks`.
+- Removed two duplicate `history`/`live` block walks in `jam_TextEditor.h` by delegating to `applyToBlocks` and added `const` to `applyToPaintedBlocks` and `paintRuns`.
+
+### State for Continuation
+- Restart the running `caroline` daemon so `presets.md` (`context length: 16384`) takes effect before running Housekeeper Doxygen on large headers like `jam_TextEditor.h`.
+
+### Debts Paid
+- None
+
+### Debts Deferred
+- None
+
 ## Sprint 15: ConsoleDocument SSOT, Unified PTY Runner, Encapsulation Cleanup, and Audit Tooling Fixes ✅
 
 **Date:** 2026-12-04

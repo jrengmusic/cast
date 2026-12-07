@@ -48,7 +48,7 @@ public:
      *                     before parsing.
      * @returns The Model built from @p text.
      */
-    static std::unique_ptr<Model> fromString (const juce::String& text, const juce::File& documentFile, const jam::HashMap<juce::Identifier, int>& reflowWidths);
+    static std::unique_ptr<Model> fromString (const jam::String& text, const juce::File& documentFile, jam::HashMap<jam::Identifier, int> reflowWidths);
 
     /**
      * @brief Parses @p text as the manifest of @p newDocumentFile, then splices in
@@ -65,7 +65,7 @@ public:
      *                        data files.
      * @param newReflowWidths The column widths set on the Model before parsing.
      */
-    Model (const juce::String& text, const juce::File& newDocumentFile, const jam::HashMap<juce::Identifier, int>& newReflowWidths);
+    Model (const jam::String& text, const juce::File& newDocumentFile, jam::HashMap<jam::Identifier, int> newReflowWidths);
 
     /**
      * @brief Returns every @c ## format row's own resolved @c name mapped
@@ -73,7 +73,7 @@ public:
      *
      * @returns Every reflowed column's own identifier mapped to its width.
      */
-    jam::HashMap<juce::Identifier, int> getReflowWidths() const;
+    jam::HashMap<jam::Identifier, int> getReflowWidths() const;
 
     /**
      * @brief Returns the @c line-wrap row's own resolved @c width, among
@@ -91,7 +91,7 @@ public:
      *
      * @returns The file name of @c documentFile.
      */
-    juce::String getManifestOrigin() const noexcept;
+    jam::String getManifestOrigin() const noexcept;
 
     /**
      * @brief Resolves @p alias against @p file's index, when @p alias is
@@ -105,7 +105,7 @@ public:
      *          getSymbolCell() finds no row for @p alias in @p file's
      *          index.
      */
-    juce::String getValue (juce::StringRef file, juce::StringRef alias) const;
+    jam::String getValue (std::string_view file, std::string_view alias) const;
 
     /**
      * @brief Resolves @p alias against @p row's own file's index.
@@ -116,7 +116,7 @@ public:
      * @returns @p alias's symbol, or an empty string when @p alias does not
      *          resolve.
      */
-    juce::String getValue (const Element& row, const juce::String& alias) const;
+    jam::String getValue (const Element& row, const jam::String& alias) const;
 
     /**
      * @brief Returns @p row's resolved value for @p column.
@@ -125,7 +125,7 @@ public:
      * @param column The column whose cell value is read.
      * @returns @p row's resolved value for @p column.
      */
-    const juce::String& getValue (const Element& row, const juce::Identifier& column) const;
+    const jam::String& getValue (const Element& row, const jam::Identifier& column) const;
 
     /**
      * @brief Returns @p row's resolved value for @p column, or an empty
@@ -136,7 +136,7 @@ public:
      * @returns @p row's resolved value for @p column, or an empty string
      *          when @p row carries no cell for @p column.
      */
-    juce::String getColumnValue (const Element& row, const juce::Identifier& column) const;
+    jam::String getColumnValue (const Element& row, const jam::Identifier& column) const;
 
     /**
      * @brief Returns @p cell's authored text, as the tables output prints it.
@@ -153,7 +153,7 @@ public:
      * @param cell       The cell whose text is read.
      * @returns The authored text.
      */
-    juce::String getAuthoredText (const Element& headerCell, const Element& row, const Element& cell) const;
+    jam::String getAuthoredText (const Element& headerCell, const Element& row, const Element& cell) const;
 
     /**
      * @brief Answers whether @p value is a shape address -- @-sigiled,
@@ -164,7 +164,7 @@ public:
      * @param value The authored value to test.
      * @returns @c true when @p value is a shape address.
      */
-    bool isShape (const Element& row, const juce::String& value) const;
+    bool isShape (const Element& row, const jam::String& value) const;
 
     /**
      * @brief Returns the Identifier that a bracketed reserved name takes in
@@ -174,7 +174,7 @@ public:
      * @param word The reserved word, without brackets.
      * @returns The Identifier of @p word's own bracketed form.
      */
-    static juce::Identifier getReservedName (const juce::Identifier& word);
+    static jam::Identifier getReservedName (const jam::Identifier& word);
 
     /**
      * @brief Answers whether @p value is an @-sigiled reference -- a
@@ -183,7 +183,7 @@ public:
      * @param value The authored value to test.
      * @returns @c true when @p value starts with the @ sigil.
      */
-    static bool isAddress (const juce::String& value) noexcept;
+    static bool isAddress (const jam::String& value) noexcept;
 
     /**
      * @brief Answers whether @p column is a description column -- the
@@ -195,7 +195,7 @@ public:
      * @param column The column identifier tested.
      * @returns @c true when @p column is @c description or @c brief.
      */
-    static bool isDescriptionColumn (const juce::Identifier& column) noexcept;
+    static bool isDescriptionColumn (const jam::Identifier& column) noexcept;
 
     /**
      * @brief Returns @p scope's own shape line's resolved template file
@@ -209,7 +209,7 @@ public:
      * @returns The resolved @c .cast file path, or an empty string when
      *          @p scope carries no shape line of its own.
      */
-    juce::String getStructure (const Element& scope) const;
+    jam::String getStructure (const Element& scope) const;
 
     /**
      * @brief Returns @p row's list bullet at blockquote depth @p indent --
@@ -337,7 +337,7 @@ public:
      * @returns The first matching @c value cell, or @c nullptr when none
      *          of @p line's maps carries a row named @p name.
      */
-    const Element* getMapCell (const Element& row, const Element& line, const juce::Identifier& name) const;
+    const Element* getMapCell (const Element& row, const Element& line, const jam::Identifier& name) const;
 
     /**
      * @brief Walks forward from @p line, depth-first through children
@@ -435,8 +435,8 @@ public:
      * @returns The addressed binding item, or @c nullptr when @p line
      *          declares no binding named @p name.
      */
-    const Element* getBinding (const Element& row, const juce::Identifier& column, const Element& line,
-                         const juce::Identifier& name) const;
+    const Element* getBinding (const Element& row, const jam::Identifier& column, const Element& line,
+                         const jam::Identifier& name) const;
 
     /**
      * @brief Answers whether @p table is an output table -- reads @p table's
@@ -459,7 +459,7 @@ public:
      * @param marker The binding marker id searched for.
      * @returns @c true when @p row's structure column carries @p marker.
      */
-    bool hasRegionBinding (const Element& row, const juce::Identifier& marker) const;
+    bool hasRegionBinding (const Element& row, const jam::Identifier& marker) const;
 
     /**
      * @brief Answers whether @p row declares a @c - [begin]: binding.
@@ -498,7 +498,7 @@ public:
      *                     directory.
      * @returns The resolved file.
      */
-    juce::File getFile (juce::StringRef relativePath) const;
+    juce::File getFile (std::string_view relativePath) const;
 
     /**
      * @brief Returns the file that holds the table of @p row, so that a row
@@ -523,7 +523,7 @@ public:
      * @returns The resolved file's name, or an empty string when @p path
      *          is empty.
      */
-    juce::String getFileName (juce::StringRef path) const;
+    jam::String getFileName (std::string_view path) const;
 
     /**
      * @brief Resolves @p reference's address -- @c alias\[:table\], or,
@@ -539,7 +539,7 @@ public:
      * @returns The referenced table, or @c nullptr when neither the alias
      *          nor the local table name resolves.
      */
-    const Element* getTable (const Element& row, juce::StringRef reference) const;
+    const Element* getTable (const Element& row, std::string_view reference) const;
 
     /**
      * @brief Answers whether @p value is an @-sigiled address naming a
@@ -554,7 +554,7 @@ public:
      * @returns @c true when @p value is an @-sigiled address with a
      *          column part.
      */
-    bool isColumnAddress (const Element& row, const juce::String& value) const;
+    bool isColumnAddress (const Element& row, const jam::String& value) const;
 
     /**
      * @brief Returns @p value's column part -- an isColumnAddress()
@@ -568,7 +568,7 @@ public:
      * @param value The @-sigiled column address to read.
      * @returns @p value's column name.
      */
-    juce::Identifier getColumn (const Element& row, const juce::String& value) const;
+    jam::Identifier getColumn (const Element& row, const jam::String& value) const;
 
     /**
      * @brief Answers whether @p value is an @-sigiled address naming a
@@ -583,7 +583,7 @@ public:
      * @returns @c true when @p value is an @-sigiled address with a
      *          filter part.
      */
-    bool isFilteredAddress (const Element& row, const juce::String& value) const;
+    bool isFilteredAddress (const Element& row, const jam::String& value) const;
 
     /**
      * @brief Returns @p value's filter column -- an isFilteredAddress()
@@ -597,7 +597,7 @@ public:
      * @param value The @-sigiled filter address to read.
      * @returns @p value's filter column name.
      */
-    juce::Identifier getFilterColumn (const Element& row, const juce::String& value) const;
+    jam::Identifier getFilterColumn (const Element& row, const jam::String& value) const;
 
     /**
      * @brief Returns @p value's filter value -- an isFilteredAddress()
@@ -611,7 +611,7 @@ public:
      * @returns @p value's filter value, empty when the filter matches a
      *          blank cell.
      */
-    juce::String getFilterValue (const Element& row, const juce::String& value) const;
+    jam::String getFilterValue (const Element& row, const jam::String& value) const;
 
     /**
      * @brief Answers whether @p candidate is a wrapper -- a structure
@@ -646,7 +646,7 @@ private:
      * @returns The origin path of the table that holds @p row, relative to the
      *          manifest's own directory.
      */
-    static const juce::String& getOrigin (const Element& row);
+    static const jam::String& getOrigin (const Element& row);
 
     /**
      * @brief Returns @p column's own first list item under @p row matching
@@ -660,7 +660,7 @@ private:
      * @returns The first matching item, or @c nullptr when none exists.
      */
     template <typename Predicate>
-    const Element* getPairedItem (const Element& row, const juce::Identifier& column, Predicate&& predicate) const
+    const Element* getPairedItem (const Element& row, const jam::Identifier& column, Predicate&& predicate) const
     {
         const Element* item { nullptr };
 
@@ -692,7 +692,7 @@ private:
      * @returns The addressed list item, or @c nullptr when none exists
      *          at (@p indent, @p ordinal).
      */
-    const Element* getPairedListItem (const Element& row, const juce::Identifier& column, int indent, int ordinal) const;
+    const Element* getPairedListItem (const Element& row, const jam::Identifier& column, int indent, int ordinal) const;
 
     /**
      * @brief Answers whether @p element's own @c type equals @p blockType.
@@ -714,8 +714,8 @@ private:
      * @returns Every index row's own @c symbol resolving to a @c .md file
      *          other than @p manifestOrigin, in row order.
      */
-    static jam::Array<juce::String>
-    getTableOrigins (const Model& document, const juce::String& manifestOrigin);
+    static jam::Array<jam::String>
+    getTableOrigins (const Model& document, const jam::String& manifestOrigin);
 
     /**
      * @brief Measures, per blockquote depth, how many of the first list-column
@@ -789,7 +789,7 @@ private:
      *                     paths are resolved against.
      * @param tableOrigins The data files' own relative paths to parse.
      */
-    void addTables (const juce::File& parent, const jam::Array<juce::String>& tableOrigins);
+    void addTables (const juce::File& parent, const jam::Array<jam::String>& tableOrigins);
 
     /**
      * @brief Stamps every binding item under @p scope with its resolved
@@ -817,7 +817,7 @@ private:
      * @param row               The row @p scope belongs to.
      */
     static void
-    addBindings (Element& scope, juce::String& precedingBinding, const Model& document, const Element& row);
+    addBindings (Element& scope, jam::String& precedingBinding, const Model& document, const Element& row);
 
     /**
      * @brief Counts @p scope's own @c list bullets per blockquote depth,
@@ -1081,7 +1081,7 @@ private:
      * @returns @p value with every newline removed when reflowed and
      *          unfenced, or @p value unchanged otherwise.
      */
-    juce::String getJoinedValue (const Element& headerCell, const Element& cell, const juce::String& value) const;
+    jam::String getJoinedValue (const Element& headerCell, const Element& cell, const jam::String& value) const;
 
     /**
      * @brief Returns @p cell's authored text -- its literal's text, its raw
@@ -1097,7 +1097,7 @@ private:
      *                   @c nullptr.
      * @returns The joined authored text.
      */
-    juce::String getAuthoredText (const Element& headerCell, const Element& cell, const Element* literal) const;
+    jam::String getAuthoredText (const Element& headerCell, const Element& cell, const Element* literal) const;
 
     /**
      * @brief Stamps @p cell with its resolved value, the value that
@@ -1148,14 +1148,14 @@ private:
      *          declares no table, or more than one and none matches its
      *          own file stem.
      */
-    const Element* getUnnamedTable (const juce::String& declaredPath) const;
+    const Element* getUnnamedTable (const jam::String& declaredPath) const;
 
     /**
      * @brief Returns the symbol cell of the index row named @p alias, in the
      *        index table whose path is @p file.
      *
      * An alias that does not start with the @ sigil, or that is not a valid
-     * juce::Identifier, names no row.
+     * jam::Identifier, names no row.
      *
      * @param file  The file whose index is searched, matched against each
      *              index table's path.
@@ -1163,7 +1163,7 @@ private:
      * @returns The index row's symbol cell, or @c nullptr when @p alias names
      *          no row of that index.
      */
-    const Element* getSymbolCell (juce::StringRef file, juce::StringRef alias) const;
+    const Element* getSymbolCell (std::string_view file, std::string_view alias) const;
 
     /**
      * @brief Resolves @p declaredPath's own table -- @p tableName's own
@@ -1177,7 +1177,7 @@ private:
      *                     stem-matching table.
      * @returns The resolved table, or @c nullptr when none resolves.
      */
-    const Element* getTable (const juce::String& declaredPath, const juce::String& tableName) const;
+    const Element* getTable (const jam::String& declaredPath, const jam::String& tableName) const;
 
     /**
      * The manifest file. Its parent directory resolves every relative path, and
@@ -1188,7 +1188,7 @@ private:
     /**
      * The column widths the reader joins by, set at creation.
      */
-    const jam::HashMap<juce::Identifier, int> reflowWidths;
+    const jam::HashMap<jam::Identifier, int> reflowWidths;
 
     //==============================================================================
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Model)

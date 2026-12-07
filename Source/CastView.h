@@ -68,7 +68,7 @@ private:
     void valueTreePropertyChanged (juce::ValueTree& tree, const juce::Identifier& property) override;
 
     jam::SharedInstance<map::CommandId> commandIds { std::in_place };
-    jam::Function::Map<juce::Identifier, jam::Function::pointerCapacity, void ()> events;
+    jam::Function::Map<jam::Identifier, jam::Function::pointerCapacity, void ()> events;
     jam::PaneComponent consolePane;
     jam::ConsoleView consoleView;
 

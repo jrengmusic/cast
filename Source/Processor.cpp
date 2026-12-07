@@ -1,13 +1,13 @@
 #include "Processor.h"
 
-Processor::Processor (const juce::String& text, const juce::File& documentFile, const jam::HashMap<juce::Identifier, int>& reflowWidths)
-    : model (Model::fromString (text, documentFile, reflowWidths))
+Processor::Processor (const jam::String& text, const juce::File& documentFile, jam::HashMap<jam::Identifier, int> reflowWidths)
+    : model (Model::fromString (text, documentFile, std::move (reflowWidths)))
     , templateDocument (*model)
     , writer (*model, templateDocument)
 {
 }
 
-juce::Result Processor::generateOutputs (const juce::String& output)
+juce::Result Processor::generateOutputs (const jam::String& output)
 {
     if (const auto validation { Validator::isValid (*model, templateDocument) }; not validation.wasOk())
         return validation;
@@ -18,7 +18,7 @@ juce::Result Processor::generateOutputs (const juce::String& output)
     return writer.toFile (model->getFile (output));
 }
 
-juce::Result Processor::generate (const juce::String& output, const juce::String& toolchainArgument)
+juce::Result Processor::generate (const jam::String& output, const jam::String& toolchainArgument)
 {
     if (const auto written { generateOutputs (output) }; not written.wasOk())
         return written;
@@ -26,8 +26,8 @@ juce::Result Processor::generate (const juce::String& output, const juce::String
     return run (toolchainArgument);
 }
 
-juce::Result Processor::applyToolchainRows (const juce::String& toolchainArgument,
-                                            const std::function<juce::Result (const juce::String&, const juce::String&, const juce::File&)>& callback) const
+juce::Result Processor::applyToolchainRows (const jam::String& toolchainArgument,
+                                            const std::function<juce::Result (const jam::String&, const jam::String&, const juce::File&)>& callback) const
 {
     const auto isToolchainArgumentGiven { toolchainArgument.isNotEmpty() };
     auto hasMatchedToolchainRow { false };
@@ -53,19 +53,19 @@ juce::Result Processor::applyToolchainRows (const juce::String& toolchainArgumen
     }
 
     if (isToolchainArgumentGiven and not hasMatchedToolchainRow)
-        return juce::Result::fail (toolchainArgument + Id::diagnosticSeparator
-                                   + text::Diagnostics::failToolchainArgument);
+        return juce::Result::fail ((toolchainArgument + Id::diagnosticSeparator
+                                   + text::Diagnostics::failToolchainArgument).toJuceString());
 
     return juce::Result::ok();
 }
 
-juce::String Processor::getProjectName() const
+jam::String Processor::getProjectName() const
 {
     for (auto* table : model->getTables (Id::projectInfo))
     {
         for (auto* row : model->getTableRows (*table))
         {
-            if (model->getColumnValue (*row, Id::name).compare (Id::projectName.toString()) == 0)
+            if (model->getColumnValue (*row, Id::name).compare (Id::projectName.toStringView()) == 0)
             {
                 if (const auto value { model->getColumnValue (*row, Id::value) }; value.isNotEmpty())
                     return value.unquoted();
@@ -73,7 +73,7 @@ juce::String Processor::getProjectName() const
         }
     }
 
-    return model->getFile (model->getManifestOrigin()).getFileName();
+    return jam::String { model->getFile (model->getManifestOrigin()).getFileName() };
 }
 
 juce::File Processor::getNearestStyleFile (const juce::File& directory)
@@ -83,7 +83,7 @@ juce::File Processor::getNearestStyleFile (const juce::File& directory)
     for (auto current { directory }; ; current = current.getParentDirectory())
     {
         for (const auto& name : styleNames)
-            if (const auto file { current.getChildFile (name) }; file.existsAsFile())
+            if (const auto file { current.getChildFile (name.toJuceString()) }; file.existsAsFile())
                 return file;
 
         if (current.isRoot())
@@ -97,7 +97,7 @@ juce::Result Processor::format (const jam::MarkdownWriter& formatter)
         return result;
 
     const auto origins { getOrigins() };
-    jam::Array<juce::String> formatFailures;
+    jam::Array<jam::String> formatFailures;
     formatFailures.resize (origins.size());
 
     Jobs::run (origins.size(),
@@ -109,7 +109,7 @@ juce::Result Processor::format (const jam::MarkdownWriter& formatter)
     return getWriteResult (formatFailures);
 }
 
-std::pair<juce::Result, juce::String> Processor::getText (const jam::MarkdownWriter& formatter) const
+std::pair<juce::Result, jam::String> Processor::getText (const jam::MarkdownWriter& formatter) const
 {
     if (const auto result { validator.isValid (*model) }; not result.wasOk())
         return { result, {} };
@@ -117,7 +117,7 @@ std::pair<juce::Result, juce::String> Processor::getText (const jam::MarkdownWri
     return { juce::Result::ok(), formatter.getText (*model, model->getManifestOrigin()) };
 }
 
-std::pair<juce::Result, juce::String> Processor::getText (const JsonWriter& tablesWriter, const juce::String& file) const
+std::pair<juce::Result, jam::String> Processor::getText (const JsonWriter& tablesWriter, const jam::String& file) const
 {
     if (const auto result { validator.isValid (*model) }; not result.wasOk())
         return { result, {} };
@@ -128,7 +128,7 @@ std::pair<juce::Result, juce::String> Processor::getText (const JsonWriter& tabl
     return { juce::Result::ok(), tablesWriter.getText (*model, model->getManifestOrigin(), file) };
 }
 
-juce::Result Processor::run (const juce::String& toolchainArgument)
+juce::Result Processor::run (const jam::String& toolchainArgument)
 {
     const auto depth { Toolchain::getDepth() };
     const auto guideDepth { depth > 0 ? 1 : 0 };
@@ -136,17 +136,16 @@ juce::Result Processor::run (const juce::String& toolchainArgument)
     Toolchain::setDepth (1);
     Toolchain::setHeadless();
 
-    const auto result { applyToolchainRows (toolchainArgument, [guideDepth] (const juce::String& command, const juce::String& flag, const juce::File& workingDirectory)
+    const auto result { applyToolchainRows (toolchainArgument, [guideDepth] (const jam::String& command, const jam::String& flag, const juce::File& workingDirectory)
     {
         const auto arguments { Toolchain::getToolchainArguments (command, flag) };
-        const auto diagnosticLine { flag.isNotEmpty() ? command + Chars::space + flag : command };
+        const auto diagnosticLine { flag.isNotEmpty() ? command + static_cast<char> (Chars::space) + flag : command };
         const auto echoLine { Toolchain::getEchoLine (guideDepth, diagnosticLine) + static_cast<char> (Chars::newline) };
 
         fwrite (echoLine.data(), sizeof (char), echoLine.size(), stdout);
         fflush (stdout);
         return Toolchain::runProcess (arguments, workingDirectory, diagnosticLine, guideDepth);
     }) };
-
     Toolchain::setDepth (depth);
     return result;
 }
@@ -157,33 +156,33 @@ jam::Strings Processor::getOrigins() const
 
     for (auto* block : *model->getRoot())
     {
-        const auto& origin { *block->get<juce::String> (Id::path) };
+        const auto& origin { *block->get<jam::String> (Id::path) };
         origins.addIfNotAlreadyThere (origin, false);
     }
 
     return origins;
 }
 
-juce::String Processor::writeOriginIfChanged (const juce::String& origin, const jam::MarkdownWriter& formatter) const
+jam::String Processor::writeOriginIfChanged (const jam::String& origin, const jam::MarkdownWriter& formatter) const
 {
-    static const auto newlineText { juce::String::charToString (Chars::newline) };
+    static const auto newlineText { jam::String::charToString (Chars::newline) };
 
     const auto file { model->getFile (origin) };
-    const auto current { file.loadFileAsString() };
+    const jam::String current { file.loadFileAsString() };
 
     if (const auto canonical { formatter.getText (*model, origin) }; canonical.compare (current) != 0)
-        if (not file.replaceWithText (canonical,
+        if (not file.replaceWithText (canonical.toJuceString(),
             false,
             false,
-            newlineText.toRawUTF8()))
-            return file.getFullPathName();
+            newlineText.c_str()))
+            return jam::String { file.getFullPathName() };
 
     return {};
 }
 
-juce::Result Processor::getWriteResult (const jam::Array<juce::String>& formatFailures) const
+juce::Result Processor::getWriteResult (const jam::Array<jam::String>& formatFailures) const
 {
-    static const auto newlineText { juce::String::charToString (Chars::newline) };
+    static const auto newlineText { jam::String::charToString (Chars::newline) };
 
     jam::Strings failures;
 
@@ -192,7 +191,7 @@ juce::Result Processor::getWriteResult (const jam::Array<juce::String>& formatFa
             failures.add (failedFile + Id::diagnosticSeparator + text::Diagnostics::failOutputWrite);
 
     if (failures.size() > 0)
-        return juce::Result::fail (failures.joinIntoString (newlineText, 0, -1));
+        return juce::Result::fail (failures.joinIntoString (newlineText, 0, -1).toJuceString());
 
     return juce::Result::ok();
 }

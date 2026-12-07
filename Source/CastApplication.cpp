@@ -47,7 +47,7 @@ const juce::String CastApplication::getApplicationVersion()
     return ProjectInfo::versionString;
 }
 
-bool CastApplication::shouldRunWindow (const juce::StringArray&) const
+bool CastApplication::shouldRunWindow (const jam::Strings&) const
 {
     return isTerminalInput() and isTerminalOutput();
 }
@@ -71,7 +71,7 @@ std::unique_ptr<jam::TerminalAppProcessor> CastApplication::createProcessor()
                                                options.lineWrap);
 }
 
-int CastApplication::runCommandLine (const juce::StringArray&)
+int CastApplication::runCommandLine (const jam::Strings&)
 {
     return 0;
 }

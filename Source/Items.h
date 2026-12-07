@@ -34,7 +34,7 @@ struct Items
     static jam::Strings getColumnSourceValues (const Model& model,
                                                 const Element& row,
                                                 const jam::Array<const Element*>& tables,
-                                                const juce::Identifier& source);
+                                                const jam::Identifier& source);
 
     /**
      * @brief Returns @p sourceTable's own rows, excluding a row whose
@@ -56,7 +56,7 @@ struct Items
     static jam::Array<const Element*> getTableSourceRows (const Model& model,
                                                      const Element& row,
                                                      const Element& sourceTable,
-                                                     const juce::String& source);
+                                                     const jam::String& source);
 
     /**
      * @brief Returns @p line's own arity -- its shape's count of
@@ -116,7 +116,7 @@ struct Items
      */
     static jam::Array<const Element*> getBindingSourceRows (const Model& model,
                                                        const jam::Array<const Element*>& tables,
-                                                       const juce::Identifier& source);
+                                                       const jam::Identifier& source);
 
     /**
      * @brief Resolves @p name's value for @p sourceRow -- the deepest
@@ -138,8 +138,8 @@ struct Items
      *          @p name is @c description and the binding value is a
      *          reference.
      */
-    static juce::String getSourceValue (const Model& model,
-        const Element& row, const Element& shapeLine, const Element& sourceRow, const juce::Identifier& name);
+    static jam::String getSourceValue (const Model& model,
+        const Element& row, const Element& shapeLine, const Element& sourceRow, const jam::Identifier& name);
 
     /**
      * @brief Resolves @p name's value for one item -- @p sourceRow's
@@ -161,13 +161,13 @@ struct Items
      * @returns The resolved value, or an empty string when neither
      *          @p sourceRow nor @p sourceKey resolves @p name.
      */
-    static juce::String getColumnValue (const Model& model,
+    static jam::String getColumnValue (const Model& model,
                                         const Element& row,
                                         const Element& shapeLine,
                                         const Element* sourceRow,
-                                        const juce::String& sourceValue,
-                                        const juce::Identifier& sourceKey,
-                                        const juce::Identifier& name);
+                                        const jam::String& sourceValue,
+                                        const jam::Identifier& sourceKey,
+                                        const jam::Identifier& name);
 
     /**
      * @brief Resolves the @c list token's value for one item -- when
@@ -200,9 +200,9 @@ struct Items
      *          empty string for a leading slot the authored values do not
      *          reach.
      */
-    static juce::String getChildValue (const Model& model, const Element& row, int indent,
+    static jam::String getChildValue (const Model& model, const Element& row, int indent,
                                        int sourceOrdinal, const Element* sourceRow,
-                                       const juce::String& childJoin, int arity, int occurrence);
+                                       const jam::String& childJoin, int arity, int occurrence);
 
     /**
      * @brief Renders one item's own plain (unpadded) text -- @p line's
@@ -237,18 +237,18 @@ struct Items
      *                         is commented for.
      * @returns The rendered item text.
      */
-    static juce::String getItem (const Model& model,
+    static jam::String getItem (const Model& model,
                                  const TemplateDocument& templateDocument,
                                  const Element* sourceRow,
-                                 const juce::String& sourceValue,
-                                 const juce::Identifier& sourceKey,
+                                 const jam::String& sourceValue,
+                                 const jam::Identifier& sourceKey,
                                  const Element& line,
                                  const Element& row,
                                  const Element& shapeLine,
                                  int indent,
                                  int sourceOrdinal,
-                                 const juce::String& childJoin,
-                                 const juce::String& extension);
+                                 const jam::String& childJoin,
+                                 const jam::String& extension);
 
     /**
      * @brief Answers whether @p itemText, with trailing whitespace trimmed,
@@ -257,7 +257,7 @@ struct Items
      * @param itemText The rendered item text to check.
      * @returns @c true when @p itemText spans a single line.
      */
-    static bool isSingleLineShape (const juce::String& itemText) noexcept;
+    static bool isSingleLineShape (const jam::String& itemText) noexcept;
 
     /**
      * @brief Resolves one item's own replacement map -- @p tokens' own
@@ -280,10 +280,10 @@ struct Items
      *                         is commented for.
      * @returns @p tokens' own name-to-value map for this item.
      */
-    static jam::HashMap<juce::Identifier, juce::String> getItemReplacement (const Model& model,
+    static jam::HashMap<jam::Identifier, jam::String> getItemReplacement (const Model& model,
         const Element& row, const Element& shapeLine,
-        const jam::Document::Identifiers& tokens, const Element* sourceRow, const juce::String& sourceValue, const juce::Identifier& sourceKey,
-        const juce::String& extension);
+        const jam::Document::Identifiers& tokens, const Element* sourceRow, const jam::String& sourceValue, const jam::Identifier& sourceKey,
+        const jam::String& extension);
 
     /**
      * @brief Returns one replacement map per item -- @p sourceRows' own
@@ -309,16 +309,16 @@ struct Items
      * @returns One replacement map per item, in @p sourceRows then
      *          @p sourceValues order.
      */
-    static jam::Array<jam::HashMap<juce::Identifier, juce::String>> getItemReplacements (
+    static jam::Array<jam::HashMap<jam::Identifier, jam::String>> getItemReplacements (
         const Model& model,
         const TemplateDocument& templateDocument,
         const Element& row,
         const Element& shapeLine,
         const jam::Array<const Element*>& sourceRows,
         const jam::Strings& sourceValues,
-        const juce::Identifier& sourceKey,
+        const jam::Identifier& sourceKey,
         const Element& line,
-        const juce::String& extension);
+        const jam::String& extension);
 
     /**
      * @brief Returns every @c :::interior::: marker's own interior text
@@ -329,19 +329,19 @@ struct Items
      * @param text The text scanned for its own markers.
      * @returns @p text's own marker interiors, in authored order.
      */
-    static jam::Strings getMarkers (const juce::String& text);
+    static jam::Strings getMarkers (const jam::String& text);
 
     /**
      * @brief Returns @p name's own verbatim @c :::interior::: marker as
      *        authored in @p text -- the marker whose interior normalizes,
-     *        through jam::Format::toValidID(), to @p name.
+     *        through jam::Format::toValidId(), to @p name.
      *
      * @param text The text scanned for @p name's marker.
      * @param name The token's normalized identifier to match.
      * @returns @p name's verbatim marker found in @p text, or an empty
      *          string when @p text carries none.
      */
-    static juce::String getMarker (const juce::String& text, const juce::Identifier& name);
+    static jam::String getMarker (const jam::String& text, const jam::Identifier& name);
 
     /**
      * @brief Returns @p literal with fill spaces inserted after its first
@@ -360,8 +360,8 @@ struct Items
      * @returns @p literal, its first whitespace run widened by the fill
      *          spaces @p previousName's own column width demands.
      */
-    static juce::String getPaddedLiteral (const juce::String& literal, const juce::Identifier& previousName,
-        const juce::String& previousValue, const jam::HashMap<juce::Identifier, size_t>& columnWidths);
+    static jam::String getPaddedLiteral (const jam::String& literal, const jam::Identifier& previousName,
+        const jam::String& previousValue, const jam::HashMap<jam::Identifier, size_t>& columnWidths);
 
     /**
      * @brief Returns one item's own column-aligned rendering of @p line's
@@ -382,10 +382,10 @@ struct Items
      * @returns The rendered, column-aligned, trailing-whitespace-trimmed
      *          item text.
      */
-    static juce::String getPaddedItem (const TemplateDocument& templateDocument,
+    static jam::String getPaddedItem (const TemplateDocument& templateDocument,
                                        const Element& line,
-                                       const jam::HashMap<juce::Identifier, juce::String>& replacements,
-                                       const jam::HashMap<juce::Identifier, size_t>& columnWidths);
+                                       const jam::HashMap<jam::Identifier, jam::String>& replacements,
+                                       const jam::HashMap<jam::Identifier, size_t>& columnWidths);
 
     /**
      * @brief Returns every item's own column-aligned rendering of @p line's
@@ -416,9 +416,9 @@ struct Items
                                             const Element& shapeLine,
                                             const jam::Array<const Element*>& sourceRows,
                                             const jam::Strings& sourceValues,
-                                            const juce::Identifier& sourceKey,
+                                            const jam::Identifier& sourceKey,
                                             const Element& line,
-                                            const juce::String& extension);
+                                            const jam::String& extension);
 
     /**
      * @brief Renders every item's own plain (unpadded) text -- each of
@@ -453,14 +453,14 @@ struct Items
                                            const TemplateDocument& templateDocument,
                                            const jam::Array<const Element*>& sourceRows,
                                            const jam::Strings& sourceValues,
-                                           const juce::Identifier& sourceKey,
+                                           const jam::Identifier& sourceKey,
                                            const Element& line,
                                            const Element& row,
                                            const Element& shapeLine,
                                            int indent,
                                            int sourceOrdinal,
-                                           const juce::String& childJoin,
-                                           const juce::String& extension);
+                                           const jam::String& childJoin,
+                                           const jam::String& extension);
 
     /**
      * @brief Renders every item's own text -- getPaddedItemTexts() when
@@ -496,14 +496,14 @@ struct Items
                                       const TemplateDocument& templateDocument,
                                       const jam::Array<const Element*>& sourceRows,
                                       const jam::Strings& sourceValues,
-                                      const juce::Identifier& sourceKey,
+                                      const jam::Identifier& sourceKey,
                                       const Element& line,
                                       const Element& shapeLine,
                                       const Element& row,
                                       int indent,
                                       int sourceOrdinal,
-                                      const juce::String& childJoin,
-                                      const juce::String& extension);
+                                      const jam::String& childJoin,
+                                      const jam::String& extension);
 
     /**
      * @brief Answers whether @p sourceName names a column any of
@@ -517,7 +517,7 @@ struct Items
      *          declares a @p sourceName column.
      */
     static bool isColumnSource (const Model& model, const jam::Array<const Element*>& tables,
-        const juce::Identifier& sourceName);
+        const jam::Identifier& sourceName);
 
     /**
      * @brief Resolves @p source against @p row -- a wired table's own
@@ -550,13 +550,13 @@ struct Items
                                   const TemplateDocument& templateDocument,
                                   const jam::Array<const Element*>& tables,
                                   const Element& row,
-                                  const juce::String& source,
+                                  const jam::String& source,
                                   const Element& line,
                                   const Element& shapeLine,
                                   int indent,
                                   int sourceOrdinal,
-                                  const juce::String& childJoin,
-                                  const juce::String& extension);
+                                  const jam::String& childJoin,
+                                  const jam::String& extension);
 
     /**
      * @brief Renders @p source's own items through getItems(), joined by
@@ -582,16 +582,16 @@ struct Items
      *                         is commented for.
      * @returns @p source's own rendered items, joined by @p separator.
      */
-    static juce::String getJoinedItems (const Model& model,
+    static jam::String getJoinedItems (const Model& model,
                                         const TemplateDocument& templateDocument,
                                         const jam::Array<const Element*>& tables,
                                         const Element& row,
-                                        const juce::String& source,
+                                        const jam::String& source,
                                         const Element& line,
                                         const Element& shapeLine,
-                                        const juce::String& separator,
+                                        const jam::String& separator,
                                         int indent,
                                         int sourceOrdinal,
-                                        const juce::String& childJoin,
-                                        const juce::String& extension);
+                                        const jam::String& childJoin,
+                                        const jam::String& extension);
 };

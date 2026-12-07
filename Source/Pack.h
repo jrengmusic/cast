@@ -30,7 +30,7 @@ struct Pack
      *
      * @returns The flag that names the background image.
      */
-    static const juce::String& getBackgroundFlag();
+    static const jam::String& getBackgroundFlag();
 
     /**
      * @brief Packs one archive.
@@ -46,7 +46,7 @@ struct Pack
      *                  each row. The size is a multiple of tripleSize.
      * @returns Ok, or the failure with the path and the reason.
      */
-    static juce::Result toArchive (const juce::ArgumentList& arguments, const juce::File& archive, const juce::StringArray& triples);
+    static juce::Result toArchive (const juce::ArgumentList& arguments, const juce::File& archive, const jam::Strings& triples);
 
 private:
     /**
@@ -55,7 +55,7 @@ private:
      * @param triples The rows, flat.
      * @returns One file per row, resolved against the working directory.
      */
-    static juce::Array<juce::File> getItems (const juce::StringArray& triples);
+    static juce::Array<juce::File> getItems (const jam::Strings& triples);
 
     /**
      * @brief Returns the background image file.
@@ -72,7 +72,7 @@ private:
      * @param row     The row index.
      * @returns The link name. It is empty when the row has no link.
      */
-    static juce::String getLinkName (const juce::StringArray& triples, int row);
+    static jam::String getLinkName (const jam::Strings& triples, int row);
 
     /**
      * @brief Returns the link target of a row.
@@ -81,7 +81,7 @@ private:
      * @param row     The row index.
      * @returns The link target text. It is empty when the row has no link.
      */
-    static juce::String getLinkTarget (const juce::StringArray& triples, int row);
+    static jam::String getLinkTarget (const jam::Strings& triples, int row);
 
     /**
      * @brief Answers whether a row has a link.
@@ -90,7 +90,7 @@ private:
      * @param row     The row index.
      * @returns True when the link name and the link target are not empty.
      */
-    static bool hasLink (const juce::StringArray& triples, int row);
+    static bool hasLink (const jam::Strings& triples, int row);
 
     /**
      * @brief Answers whether each input file exists.
@@ -112,7 +112,7 @@ private:
      * @param triples The rows, flat.
      * @returns Ok, or the failure that names the first repeated name.
      */
-    static juce::Result isUnique (const juce::File& archive, const juce::Array<juce::File>& items, const juce::StringArray& triples);
+    static juce::Result isUnique (const juce::File& archive, const juce::Array<juce::File>& items, const jam::Strings& triples);
 
     /**
      * @brief Writes a zip archive through ZipWriter.
@@ -127,7 +127,7 @@ private:
      *                  symbolic link entry.
      * @returns Ok, or the failure.
      */
-    static juce::Result toZip (const juce::ArgumentList& arguments, const juce::File& archive, const juce::Array<juce::File>& items, const juce::StringArray& triples);
+    static juce::Result toZip (const juce::ArgumentList& arguments, const juce::File& archive, const juce::Array<juce::File>& items, const jam::Strings& triples);
 
     /**
      * @brief Writes a disk image.
@@ -148,7 +148,7 @@ private:
      *          failure names the stage. When the image step succeeds and the
      *          stage cannot be deleted, the failure names the stage.
      */
-    static juce::Result toDmg (const juce::ArgumentList& arguments, const juce::File& archive, const juce::Array<juce::File>& items, const juce::StringArray& triples);
+    static juce::Result toDmg (const juce::ArgumentList& arguments, const juce::File& archive, const juce::Array<juce::File>& items, const jam::Strings& triples);
 
    #if JUCE_MAC
     /**
@@ -163,7 +163,7 @@ private:
      *                    extension is the volume name.
      * @returns The argv, with @c hdiutil first.
      */
-    static juce::StringArray getImageArguments (const juce::File& stage, const juce::File& archiveFile);
+    static jam::Strings getImageArguments (const juce::File& stage, const juce::File& archiveFile);
 
     /**
      * @brief Fills the stage folder: the links, the background image, and
@@ -179,7 +179,7 @@ private:
      * @param triples   The rows, flat.
      * @returns Ok, or the first failure.
      */
-    static juce::Result addStage (const juce::ArgumentList& arguments, const juce::File& stage, const juce::File& archive, const juce::Array<juce::File>& items, const juce::StringArray& triples);
+    static juce::Result addStage (const juce::ArgumentList& arguments, const juce::File& stage, const juce::File& archive, const juce::Array<juce::File>& items, const jam::Strings& triples);
 
     /**
      * @brief Clones each item into the stage and writes its icon.
@@ -200,7 +200,7 @@ private:
      * @param rowCount The number of rows.
      * @returns Ok, or the failure that names the link that did not write.
      */
-    static juce::Result addStageLinks (const juce::File& stage, const juce::StringArray& triples, int rowCount);
+    static juce::Result addStageLinks (const juce::File& stage, const jam::Strings& triples, int rowCount);
 
     /**
      * @brief Returns the stage path of each item.
@@ -218,7 +218,7 @@ private:
      * @returns The background prefix with the extension of the image. It is
      *          empty when the command line has no @c --background.
      */
-    static juce::String getBackgroundName (const juce::ArgumentList& arguments);
+    static jam::String getBackgroundName (const juce::ArgumentList& arguments);
 
     /**
      * @brief Clones the background image into the stage.
@@ -244,7 +244,7 @@ private:
      * @returns Ok, or the failure when the records do not fit or the file
      *          does not write.
      */
-    static juce::Result addStageLayout (const juce::ArgumentList& arguments, const juce::File& stage, const juce::File& archive, const juce::Array<juce::File>& items, const juce::StringArray& triples);
+    static juce::Result addStageLayout (const juce::ArgumentList& arguments, const juce::File& stage, const juce::File& archive, const juce::Array<juce::File>& items, const jam::Strings& triples);
    #endif
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Pack)

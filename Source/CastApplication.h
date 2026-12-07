@@ -20,8 +20,8 @@ public:
     {
         juce::File documentFile;
         bool shouldSkipFormat { false };
-        juce::String outputDirectory;
-        juce::String toolchainArgument;
+        jam::String outputDirectory;
+        jam::String toolchainArgument;
         int lineWrap { 0 };
     };
 
@@ -56,10 +56,10 @@ public:
     const juce::String getApplicationVersion() override;
 
 protected:
-    bool shouldRunWindow (const juce::StringArray& arguments) const override;
+    bool shouldRunWindow (const jam::Strings& arguments) const override;
     void prepareEnvironment() override;
     std::unique_ptr<jam::TerminalAppProcessor> createProcessor() override;
-    int runCommandLine (const juce::StringArray& arguments) override;
+    int runCommandLine (const jam::Strings& arguments) override;
 
 private:
     const LaunchOptions options;

@@ -4,7 +4,7 @@ static constexpr const char* castDepthVariable { "CAST_DEPTH" };
 static constexpr const char* castHeadlessVariable { "CAST_HEADLESS" };
 static constexpr const char* castHeadlessValue { "1" };
 
-static bool writeChunk (std::string_view chunk, int depth, const std::string& guide, bool atLineStart)
+static bool writeChunk (std::string_view chunk, int depth, std::string_view guide, bool atLineStart)
 {
     if (depth == 0)
     {
@@ -38,28 +38,30 @@ static bool writeChunk (std::string_view chunk, int depth, const std::string& gu
     return atLineStart;
 }
 
-juce::StringArray Toolchain::getToolchainArguments (const juce::String& command, const juce::String& flag)
+jam::Strings Toolchain::getToolchainArguments (std::string_view command, std::string_view flag)
 {
-    juce::StringArray arguments { command };
-    arguments.addTokens (flag, true);
-    arguments.removeEmptyStrings();
+    static constexpr char doubleQuoteChar { static_cast<char> (Chars::doubleQuote) };
+    jam::Strings arguments;
+    arguments.add (command);
 
-    for (auto& argument : arguments)
-        argument = argument.removeCharacters (juce::String::charToString (Chars::doubleQuote));
+    for (const auto& token : jam::Strings::fromTokens (flag, true))
+        if (token.isNotEmpty())
+            arguments.add (token.replace (std::string_view { std::addressof (doubleQuoteChar), 1 }, {}));
 
     return arguments;
 }
 
-juce::Result Toolchain::runProcess (const juce::StringArray& arguments, const juce::File& workingDirectory, const juce::String& diagnosticLine, int depth)
+juce::Result Toolchain::runProcess (const jam::Strings& arguments, const juce::File& workingDirectory, std::string_view diagnosticLine, int depth)
 {
     static constexpr double ttyPollIntervalMs { 16.0 };
     static constexpr size_t ttyReadBufferBytes { 4096 };
     static constexpr int ttyWaitTimeoutMs { 16 };
     static constexpr int defaultCols { 120 };
     static constexpr int defaultRows { 40 };
+    static constexpr char spaceChar { static_cast<char> (Chars::space) };
 
-    const auto program { arguments[0] };
-    const auto flagString { arguments.joinIntoString (juce::String::charToString (Chars::space), 1) };
+    const auto program { arguments.at (0) };
+    const auto flagString { arguments.joinIntoString (std::string_view { std::addressof (spaceChar), 1 }, 1) };
     const auto guide { getTreeGuide (depth) };
     bool atLineStart { true };
     int exitCode { -1 };
@@ -68,7 +70,7 @@ juce::Result Toolchain::runProcess (const juce::StringArray& arguments, const ju
 
     tty->onBytesReady = [&ready] (int) { ready.signal(); };
 
-    if (tty->open (nullptr, ttyPollIntervalMs, jam::Cell::Rectangle { jam::Cell { 0 }, jam::Cell { 0 }, jam::Cell { defaultCols }, jam::Cell { defaultRows } }, program, flagString, workingDirectory.getFullPathName()))
+    if (tty->open (nullptr, ttyPollIntervalMs, jam::Cell::Rectangle { jam::Cell { 0 }, jam::Cell { 0 }, jam::Cell { defaultCols }, jam::Cell { defaultRows } }, program, flagString, jam::String { workingDirectory.getFullPathName() }))
     {
         std::array<char, ttyReadBufferBytes> buffer {};
 
@@ -84,8 +86,7 @@ juce::Result Toolchain::runProcess (const juce::StringArray& arguments, const ju
     }
 
     if (exitCode != 0)
-        return juce::Result::fail (
-            diagnosticLine + Id::diagnosticSeparator + text::Diagnostics::failToolchain);
+        return juce::Result::fail ((jam::String { diagnosticLine } + Id::diagnosticSeparator + text::Diagnostics::failToolchain).toJuceString());
 
     return juce::Result::ok();
 }
@@ -98,11 +99,11 @@ int Toolchain::getDepth() noexcept
 void Toolchain::setDepth (int depth)
 {
     static constexpr int shouldOverwrite { 1 };
-    const auto value { juce::String { juce::jmax (0, depth) } };
+    const jam::String value { juce::jmax (0, depth) };
 #if JUCE_WINDOWS
-    _putenv_s (castDepthVariable, value.toRawUTF8());
+    _putenv_s (castDepthVariable, value.c_str());
 #else
-    setenv (castDepthVariable, value.toRawUTF8(), shouldOverwrite);
+    setenv (castDepthVariable, value.c_str(), shouldOverwrite);
 #endif
 }
 
@@ -116,12 +117,16 @@ void Toolchain::setHeadless()
 #endif
 }
 
-std::string Toolchain::getTreeGuide (int depth)
+jam::String Toolchain::getTreeGuide (int depth)
 {
-    const auto prefixWidth { std::string_view { jam::ConsoleDocument::promptPrefix }.size() };
+    const auto prefixWidth { jam::ConsoleDocument::promptPrefix.size() };
     const auto spaceCount { prefixWidth > 1 ? prefixWidth - 1 : size_t { 0 } };
-    const auto unit { std::string { Chars::boxVertical } + std::string (spaceCount, static_cast<char> (Chars::space)) };
-    std::string result;
+    jam::String unit { Chars::boxVertical };
+
+    for (size_t index { 0 }; index < spaceCount; ++index)
+        unit += static_cast<char> (Chars::space);
+
+    jam::String result;
 
     for (int index { 0 }; index < depth; ++index)
         result += unit;
@@ -129,13 +134,13 @@ std::string Toolchain::getTreeGuide (int depth)
     return result;
 }
 
-std::string Toolchain::getEchoLine (int depth, const juce::String& commandLine)
+jam::String Toolchain::getEchoLine (int depth, std::string_view commandLine)
 {
     static constexpr std::string_view boldOn { "\x1b[1m" };
     static constexpr std::string_view boldOff { "\x1b[0m" };
 
     if (depth == 0)
-        return std::string { jam::ConsoleDocument::promptPrefix } + commandLine.toStdString();
+        return jam::String { jam::ConsoleDocument::promptPrefix } + commandLine;
 
-    return getTreeGuide (depth) + std::string { boldOn } + commandLine.toStdString() + std::string { boldOff };
+    return getTreeGuide (depth) + boldOn + commandLine + boldOff;
 }

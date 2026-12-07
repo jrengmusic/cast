@@ -30,10 +30,10 @@ struct BinaryWriter
      *          fit in one block.
      */
     static std::optional<juce::MemoryBlock> getStore (const juce::ArgumentList& arguments,
-                                                      const juce::StringArray& itemNames,
-                                                      const juce::StringArray& linkNames,
-                                                      const juce::String& volumeName,
-                                                      const juce::String& backgroundName);
+                                                      const jam::Strings& itemNames,
+                                                      const jam::Strings& linkNames,
+                                                      const jam::String& volumeName,
+                                                      const jam::String& backgroundName);
 
     /**
      * @brief Answers whether each layout option on the command line is an
@@ -59,7 +59,7 @@ private:
      *
      * @returns The keys, without the leading dashes.
      */
-    static const std::array<juce::Identifier, 7>& getLayoutKeys();
+    static const std::array<jam::Identifier, 7>& getLayoutKeys();
 
     /**
      * @brief Returns the value of one layout option.
@@ -69,7 +69,7 @@ private:
      * @param defaultValue The value when the option is absent.
      * @returns The integer value of the option, or @p defaultValue.
      */
-    static int getLayoutValue (const juce::ArgumentList& arguments, const juce::Identifier& key, int defaultValue);
+    static int getLayoutValue (const juce::ArgumentList& arguments, const jam::Identifier& key, int defaultValue);
 
     /**
      * @brief Returns the window settings of the folder record.
@@ -92,7 +92,7 @@ private:
      *          background name, also the alias, and the image type in place
      *          of the color type.
      */
-    static juce::NamedValueSet getBackgroundSettings (const juce::String& volumeName, const juce::String& backgroundName);
+    static juce::NamedValueSet getBackgroundSettings (const jam::String& volumeName, const jam::String& backgroundName);
 
     /**
      * @brief Returns the icon-view settings of the folder record.
@@ -106,8 +106,8 @@ private:
      *          not empty.
      */
     static juce::NamedValueSet getIconSettings (const juce::ArgumentList& arguments,
-                                                const juce::String& volumeName,
-                                                const juce::String& backgroundName);
+                                                const jam::String& volumeName,
+                                                const jam::String& backgroundName);
 
     /**
      * @brief Returns the icon position blob.
@@ -128,7 +128,7 @@ private:
      * @returns The name length, the name, @p code, @p type, and
      *          @p value.
      */
-    static juce::MemoryBlock getRecord (const juce::String& name,
+    static juce::MemoryBlock getRecord (const jam::String& name,
                                         const char* code,
                                         const char* type,
                                         const juce::MemoryBlock& value);
@@ -149,7 +149,7 @@ private:
      * @returns The folder name, the item names, and the link names,
      *          sorted case-insensitively.
      */
-    static juce::StringArray getNames (const juce::StringArray& itemNames, const juce::StringArray& linkNames);
+    static jam::Strings getNames (const jam::Strings& itemNames, const jam::Strings& linkNames);
 
     /**
      * @brief Returns the three records of the folder itself: window
@@ -164,8 +164,8 @@ private:
      */
     static juce::MemoryBlock getFolderRecords (const juce::ArgumentList& arguments,
                                                int rowCount,
-                                               const juce::String& volumeName,
-                                               const juce::String& backgroundName);
+                                               const jam::String& volumeName,
+                                               const jam::String& backgroundName);
 
     /**
      * @brief Returns the icon position record of @p name.
@@ -180,9 +180,9 @@ private:
      * @returns The encoded record.
      */
     static juce::MemoryBlock getLocationRecord (const juce::ArgumentList& arguments,
-                                                const juce::String& name,
-                                                const juce::StringArray& itemNames,
-                                                const juce::StringArray& linkNames);
+                                                const jam::String& name,
+                                                const jam::Strings& itemNames,
+                                                const jam::Strings& linkNames);
 
     /**
      * @brief Returns the B-tree node that holds every record.
@@ -198,11 +198,11 @@ private:
      * @returns The node header followed by the records in @p names order.
      */
     static juce::MemoryBlock getNode (const juce::ArgumentList& arguments,
-                                      const juce::StringArray& itemNames,
-                                      const juce::StringArray& linkNames,
-                                      const juce::String& volumeName,
-                                      const juce::String& backgroundName,
-                                      const juce::StringArray& names,
+                                      const jam::Strings& itemNames,
+                                      const jam::Strings& linkNames,
+                                      const jam::String& volumeName,
+                                      const jam::String& backgroundName,
+                                      const jam::Strings& names,
                                       int recordCount);
 
     /**

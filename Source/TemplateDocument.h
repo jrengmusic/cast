@@ -48,7 +48,7 @@ struct TemplateDocument
      * @param fence        The fence name to read.
      * @returns @p fence's code block.
      */
-    const Element* getCodeBlock (const juce::String& templatePath, const juce::Identifier& fence) const;
+    const Element* getCodeBlock (const jam::String& templatePath, const jam::Identifier& fence) const;
 
     /**
      * @brief Resolves @p address -- @c \@alias:fence -- to its named
@@ -62,7 +62,7 @@ struct TemplateDocument
      *                followed by @c :fence.
      * @returns @p address's resolved code block's own text.
      */
-    const juce::String& getBlockValue (const Model& model, const Element& row, const juce::String& address) const;
+    const jam::String& getBlockValue (const Model& model, const Element& row, const jam::String& address) const;
 
     /**
      * @brief Resolves @p value to its text -- a shape's code block
@@ -75,7 +75,7 @@ struct TemplateDocument
      * @param value The authored value to resolve.
      * @returns @p value's resolved text.
      */
-    juce::String getValue (const Model& model, const Element& row, const juce::String& value) const;
+    jam::String getValue (const Model& model, const Element& row, const jam::String& value) const;
 
     /**
      * @brief Returns every @c :::interior::: marker's own interior text
@@ -85,7 +85,7 @@ struct TemplateDocument
      * @param text The text scanned for its own markers.
      * @returns @p text's own marker interiors, in authored order.
      */
-    static jam::Strings getMarkers (const juce::String& text);
+    static jam::Strings getMarkers (const jam::String& text);
 
 private:
     /**
@@ -114,7 +114,7 @@ private:
      *
      * @returns The date token interior's own opening text.
      */
-    static const juce::String& getDatePrefix();
+    static const jam::String& getDatePrefix();
 
     /**
      * @brief Returns true when @p interior opens with getDatePrefix() and
@@ -123,7 +123,7 @@ private:
      * @param interior A marker's own interior text.
      * @returns True when @p interior is a date token's interior.
      */
-    static bool isDateMarker (const juce::String& interior);
+    static bool isDateMarker (const jam::String& interior);
 
     /**
      * @brief Returns the digits that @c std::strftime writes for one
@@ -133,7 +133,7 @@ private:
      * @param conversion The @c std::strftime conversion word.
      * @returns The digits @p conversion writes for @p date.
      */
-    static juce::String getDateField (const std::tm& date, const char* conversion);
+    static jam::String getDateField (const std::tm& date, const char* conversion);
 
     /**
      * @brief Returns the format between the prefix and the last close
@@ -146,7 +146,7 @@ private:
      * @param date     The calendar date the patterns render.
      * @returns @p interior's own format, rendered from @p date.
      */
-    static juce::String getDateValue (const juce::String& interior, const std::tm& date);
+    static jam::String getDateValue (const jam::String& interior, const std::tm& date);
 
     /**
      * @brief Returns @p text with every date token replaced by its date
@@ -156,8 +156,8 @@ private:
      * @param date The calendar date the date tokens render.
      * @returns @p text with its own date tokens rendered from @p date.
      */
-    static juce::String getDatedText (const juce::String& text, const std::tm& date);
+    static jam::String getDatedText (const jam::String& text, const std::tm& date);
 
     /** Every parsed @c .cast template file, keyed by its own index symbol. */
-    jam::HashMap<juce::String, jam::MarkdownDocument> documents;
+    jam::HashMap<jam::String, jam::MarkdownDocument> documents;
 };

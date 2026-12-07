@@ -1,10 +1,10 @@
 #include "BinaryWriter.h"
 
 std::optional<juce::MemoryBlock> BinaryWriter::getStore (const juce::ArgumentList& arguments,
-                                                         const juce::StringArray& itemNames,
-                                                         const juce::StringArray& linkNames,
-                                                         const juce::String& volumeName,
-                                                         const juce::String& backgroundName)
+                                                         const jam::Strings& itemNames,
+                                                         const jam::Strings& linkNames,
+                                                         const jam::String& volumeName,
+                                                         const jam::String& backgroundName)
 {
     constexpr int folderRecordCount { 3 };
     jassert (itemNames.size() == linkNames.size());
@@ -35,7 +35,7 @@ bool BinaryWriter::isLayoutValid (const juce::ArgumentList& arguments)
 {
     for (const auto& key : getLayoutKeys())
     {
-        const auto flag { Id::doubleDash + key.toString() };
+        const auto flag { (Id::doubleDash + key.toString()).toJuceString() };
 
         if (arguments.containsOption (flag))
         {
@@ -52,14 +52,14 @@ bool BinaryWriter::isLayoutValid (const juce::ArgumentList& arguments)
 bool BinaryWriter::hasLayout (const juce::ArgumentList& arguments)
 {
     for (const auto& key : getLayoutKeys())
-        if (arguments.containsOption (Id::doubleDash + key.toString())) return true;
+        if (arguments.containsOption ((Id::doubleDash + key.toString()).toJuceString())) return true;
 
     return false;
 }
 
-const std::array<juce::Identifier, 7>& BinaryWriter::getLayoutKeys()
+const std::array<jam::Identifier, 7>& BinaryWriter::getLayoutKeys()
 {
-    static const std::array<juce::Identifier, 7> layoutKeys { Id::iconSize,
+    static const std::array<jam::Identifier, 7> layoutKeys { Id::iconSize,
                                                                Id::bundleColumn,
                                                                Id::linkColumn,
                                                                Id::firstRow,
@@ -69,9 +69,9 @@ const std::array<juce::Identifier, 7>& BinaryWriter::getLayoutKeys()
     return layoutKeys;
 }
 
-int BinaryWriter::getLayoutValue (const juce::ArgumentList& arguments, const juce::Identifier& key, int defaultValue)
+int BinaryWriter::getLayoutValue (const juce::ArgumentList& arguments, const jam::Identifier& key, int defaultValue)
 {
-    const auto flag { Id::doubleDash + key.toString() };
+    const auto flag { (Id::doubleDash + key.toString()).toJuceString() };
     return arguments.containsOption (flag) ? arguments.getValueForOption (flag).getIntValue() : defaultValue;
 }
 
@@ -95,7 +95,7 @@ juce::NamedValueSet BinaryWriter::getWindowSettings (const juce::ArgumentList& a
              { "WindowBounds", bounds } };
 }
 
-juce::NamedValueSet BinaryWriter::getBackgroundSettings (const juce::String& volumeName, const juce::String& backgroundName)
+juce::NamedValueSet BinaryWriter::getBackgroundSettings (const jam::String& volumeName, const jam::String& backgroundName)
 {
     juce::NamedValueSet settings { { "backgroundColorBlue", whiteColorComponent },
                                    { "backgroundColorGreen", whiteColorComponent },
@@ -112,8 +112,8 @@ juce::NamedValueSet BinaryWriter::getBackgroundSettings (const juce::String& vol
 }
 
 juce::NamedValueSet BinaryWriter::getIconSettings (const juce::ArgumentList& arguments,
-                                                   const juce::String& volumeName,
-                                                   const juce::String& backgroundName)
+                                                   const jam::String& volumeName,
+                                                   const jam::String& backgroundName)
 {
     const juce::NamedValueSet viewSettings { { "gridOffsetX", 0.0 },
                                              { "gridOffsetY", 0.0 },
@@ -145,7 +145,7 @@ juce::MemoryBlock BinaryWriter::getLocation (int x, int y)
     return location.getMemoryBlock();
 }
 
-juce::MemoryBlock BinaryWriter::getRecord (const juce::String& name,
+juce::MemoryBlock BinaryWriter::getRecord (const jam::String& name,
                                            const char* code,
                                            const char* type,
                                            const juce::MemoryBlock& value)
@@ -169,26 +169,22 @@ juce::MemoryBlock BinaryWriter::getBlob (const juce::MemoryBlock& bytes)
     return blob.getMemoryBlock();
 }
 
-juce::StringArray BinaryWriter::getNames (const juce::StringArray& itemNames, const juce::StringArray& linkNames)
+jam::Strings BinaryWriter::getNames (const jam::Strings& itemNames, const jam::Strings& linkNames)
 {
-    juce::StringArray names { folderName };
+    jam::Strings names { folderName };
     names.addArray (itemNames);
 
     for (const auto& link : linkNames)
         if (link.isNotEmpty()) names.add (link);
 
-    std::stable_sort (names.begin(), names.end(), [] (const juce::String& first, const juce::String& second)
-    {
-        return first.toLowerCase().compare (second.toLowerCase()) < 0;
-    });
-
+    names.sort (true);
     return names;
 }
 
 juce::MemoryBlock BinaryWriter::getFolderRecords (const juce::ArgumentList& arguments,
                                                   int rowCount,
-                                                  const juce::String& volumeName,
-                                                  const juce::String& backgroundName)
+                                                  const jam::String& volumeName,
+                                                  const jam::String& backgroundName)
 {
     juce::MemoryOutputStream revision;
     revision.writeIntBigEndian (storeVersion);
@@ -204,9 +200,9 @@ juce::MemoryBlock BinaryWriter::getFolderRecords (const juce::ArgumentList& argu
 }
 
 juce::MemoryBlock BinaryWriter::getLocationRecord (const juce::ArgumentList& arguments,
-                                                   const juce::String& name,
-                                                   const juce::StringArray& itemNames,
-                                                   const juce::StringArray& linkNames)
+                                                   const jam::String& name,
+                                                   const jam::Strings& itemNames,
+                                                   const jam::Strings& linkNames)
 {
     const auto itemRow { itemNames.indexOf (name) };
     const auto isItem { itemRow >= 0 };
@@ -220,11 +216,11 @@ juce::MemoryBlock BinaryWriter::getLocationRecord (const juce::ArgumentList& arg
 }
 
 juce::MemoryBlock BinaryWriter::getNode (const juce::ArgumentList& arguments,
-                                         const juce::StringArray& itemNames,
-                                         const juce::StringArray& linkNames,
-                                         const juce::String& volumeName,
-                                         const juce::String& backgroundName,
-                                         const juce::StringArray& names,
+                                         const jam::Strings& itemNames,
+                                         const jam::Strings& linkNames,
+                                         const jam::String& volumeName,
+                                         const jam::String& backgroundName,
+                                         const jam::Strings& names,
                                          int recordCount)
 {
     juce::MemoryOutputStream records;
@@ -297,7 +293,7 @@ juce::MemoryBlock BinaryWriter::getBookkeeping()
     bookkeeping.writeIntBigEndian (nodeAddress);
     bookkeeping.writeRepeatedByte (0, sizeof (int) * static_cast<size_t> (addressTableSize - blockCount));
     bookkeeping.writeIntBigEndian (directoryCount);
-    bookkeeping.writeByte (static_cast<char> (juce::String (directoryName).length()));
+    bookkeeping.writeByte (static_cast<char> (std::string_view { directoryName }.size()));
     bookkeeping << directoryName;
     bookkeeping.writeIntBigEndian (directoryBlock);
     bookkeeping << getFreeLists();

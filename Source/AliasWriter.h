@@ -22,7 +22,7 @@ struct AliasWriter
      * @returns The fixed record followed by the tags. The record length is
      *          written into the fixed record.
      */
-    static juce::MemoryBlock getAlias (const juce::String& volumeName, const juce::String& fileName);
+    static juce::MemoryBlock getAlias (const jam::String& volumeName, const jam::String& fileName);
 
     /**
      * @brief Encodes text as UTF-16 code units.
@@ -30,7 +30,7 @@ struct AliasWriter
      * @param text The text.
      * @returns Each code unit as two bytes, big endian, without a length.
      */
-    static juce::MemoryBlock getUnicodeUnits (const juce::String& text);
+    static juce::MemoryBlock getUnicodeUnits (const jam::String& text);
 
 private:
     /**
@@ -41,7 +41,7 @@ private:
      * @returns The record from the application information to the reserved
      *          bytes. The record length holds a placeholder.
      */
-    static juce::MemoryBlock getFixedRecord (const juce::String& volumeName, const juce::String& fileName);
+    static juce::MemoryBlock getFixedRecord (const jam::String& volumeName, const jam::String& fileName);
 
     /**
      * @brief Returns the variable part of the alias record.
@@ -51,7 +51,7 @@ private:
      * @returns The tags for the folder name, the dates, the paths, the
      *          Unicode names, and the mount point, then the end tag.
      */
-    static juce::MemoryBlock getTags (const juce::String& volumeName, const juce::String& fileName);
+    static juce::MemoryBlock getTags (const jam::String& volumeName, const jam::String& fileName);
 
     /**
      * @brief Encodes a name as a fixed-size Pascal string.
@@ -61,7 +61,7 @@ private:
      * @returns The length byte, the UTF-8 bytes of the Carbon name, and zero
      *          padding.
      */
-    static juce::MemoryBlock getPascalString (const juce::String& text, int size);
+    static juce::MemoryBlock getPascalString (const jam::String& text, int size);
 
     /**
      * @brief Encodes one tag.
@@ -80,7 +80,7 @@ private:
      * @returns The count of code units, then the code units of the Carbon
      *          name.
      */
-    static juce::MemoryBlock getUnicodeName (const juce::String& text);
+    static juce::MemoryBlock getUnicodeName (const jam::String& text);
 
     /**
      * @brief Returns the name in the Carbon form.
@@ -88,7 +88,7 @@ private:
      * @param text The name.
      * @returns @p text with each colon replaced by a slash.
      */
-    static juce::String getCarbonName (const juce::String& text);
+    static jam::String getCarbonName (const jam::String& text);
 
     /** Record length before the real length is known. */
     static constexpr short recordLengthPlaceholder { 0 };

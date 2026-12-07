@@ -35,7 +35,7 @@ struct Validator : jam::MarkdownValidator
      *          failure naming @p line's own info.
      */
     static juce::Result hasTemplate (const TemplateDocument& templateDocument, const Element& table,
-        const Element& row, const juce::Identifier& column, const Element& line);
+        const Element& row, const jam::Identifier& column, const Element& line);
 
     /**
      * @brief Runs every manifest-level check against @p model and
@@ -79,7 +79,7 @@ struct Validator : jam::MarkdownValidator
      */
     template <typename Function>
     static juce::Result
-    forEachBinding (const Model& model, const juce::Identifier& column, Function&& function)
+    forEachBinding (const Model& model, const jam::Identifier& column, Function&& function)
     {
         for (auto* table : model.getTables())
             if (model.isOutputTable (*table))
@@ -117,7 +117,7 @@ struct Validator : jam::MarkdownValidator
             if (child->isTag (Id::ul))
                 for (auto* item : *child)
                     if (const auto result { function (
-                            table, row, item->id, *item->get<juce::String> (Id::value)) };
+                            table, row, item->id, *item->get<jam::String> (Id::value)) };
                         not result.wasOk())
                         return result;
 
@@ -207,7 +207,7 @@ struct Validator : jam::MarkdownValidator
      *          or a failure naming the duplicate binding.
      */
     static juce::Result isBindingCountValid (const Element& table, const Element& row,
-        const juce::Identifier& column, const Element& scope);
+        const jam::Identifier& column, const Element& scope);
 
     /**
      * @brief Checks every output row's @c structure and @c separator
@@ -270,7 +270,7 @@ struct Validator : jam::MarkdownValidator
      *          reserved name, or a failure naming the first unknown one.
      */
     static juce::Result isReservedName (const TemplateDocument& templateDocument, const Element& table,
-        const Element& row, const juce::Identifier& column, const Element& scope);
+        const Element& row, const jam::Identifier& column, const Element& scope);
 
     /**
      * @brief Checks that every bracketed token in an output row's
@@ -306,7 +306,7 @@ struct Validator : jam::MarkdownValidator
      *          naming the unresolved reference.
      */
     static juce::Result isShapeSupplied (const Model& model, const Element& table, const Element& row,
-        const juce::Identifier& column, const Element& precedingShape);
+        const jam::Identifier& column, const Element& precedingShape);
 
     /**
      * @brief Walks @p scope, checking every shape line's template through
@@ -335,7 +335,7 @@ struct Validator : jam::MarkdownValidator
      */
     static std::pair<juce::Result, const Element*> isPlaceholderScope (const Model& model,
         const TemplateDocument& templateDocument, const Element& table, const Element& row,
-        const juce::Identifier& column, const Element& scope, const Element* precedingShape);
+        const jam::Identifier& column, const Element& scope, const Element* precedingShape);
 
     /**
      * @brief Checks every output row's @c structure and @c separator
@@ -408,7 +408,7 @@ struct Validator : jam::MarkdownValidator
      *          or a failure naming the orphan bullet.
      */
     static juce::Result isPaired (const Model& model, const Element& table, const Element& row,
-        const juce::Identifier& column, const Element& scope);
+        const jam::Identifier& column, const Element& scope);
 
     /**
      * @brief Checks every output row's @c structure, @c separator, and
@@ -494,7 +494,7 @@ struct Validator : jam::MarkdownValidator
      *          failure naming the missing table or column.
      */
     static juce::Result hasTable (const Model& model, const Element& table, const Element& row,
-        const juce::Identifier& column, const juce::String& entryValue);
+        const jam::Identifier& column, const jam::String& entryValue);
 
     /**
      * @brief Checks that every output row carries either both the
@@ -636,7 +636,7 @@ struct Validator : jam::MarkdownValidator
      *          unique, or a failure naming the duplicate value.
      */
     static juce::Result isUniqueColumn (const Model& model, const Element& table,
-        const jam::Array<const Element*>& rows, const juce::Identifier& column);
+        const jam::Array<const Element*>& rows, const jam::Identifier& column);
 
     /**
      * @brief Checks each of @p table's identity columns -- @c name,

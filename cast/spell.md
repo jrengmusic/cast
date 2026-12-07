@@ -1,41 +1,41 @@
 ## index
 
-+------------------+----------------------------------------------+
-| alias            | symbol                                       |
-+==================+==============================================+
-| @identifiers     | identifiers.md                               |
-| @text            | text.md                                      |
-| @binaryFiles     | files.md                                     |
-| @source          | source.cast                                  |
-| @banner          | banner.md                                    |
-| @comments        | comments.md                                  |
-| @code            | ../../jam/cast/code.cast                     |
-| @project-info    | ../project-info.md                           |
-| @modules         | ../../jam/user-modules-info.md               |
-| @juce            | ../../jam/cast/juce.cast                     |
-| @signing         | signing.md                                   |
-| @Identifiers     | ../Source/generated/Identifiers.h            |
-| @Text            | ../Source/generated/Text.h                   |
-| @Files           | ../Source/generated/Files.h                  |
-| @HashMaps        | ../Source/generated/HashMaps.h               |
-| @GeneratedSource | ../Source/generated/Generated.cpp            |
-| @Generated       | ../Source/generated/Generated.h              |
-| @ProjectInfo     | ../Source/generated/ProjectInfo.h            |
-| @id              | juce::Identifier                             |
-| @string          | juce::String                                 |
-| @commentMap      | jam::HashMap<juce::Identifier, juce::String> |
-| @cmake           | cmake.cast                                   |
-| @CMakeLists      | ../CMakeLists.txt                            |
-| @Entitlements    | ../entitlements.plist                        |
-| @semicolon       | ;                                            |
-| @installer       | installer.cast                               |
-| @Distribution    | installer/mac/distribution.xml               |
-| @Installer       | installer/win/installer.nsi                  |
-| @Gh              | ../gh.cmake                                  |
-| @Release         | ../RELEASE.md                                |
-| @bimap           | jam::Bimap<int>                              |
-| @bimapIdentifier | jam::Bimap<int, juce::Identifier>            |
-+------------------+----------------------------------------------+
++------------------+---------------------------------------------------+
+| alias            | symbol                                            |
++==================+===================================================+
+| @identifiers     | identifiers.md                                    |
+| @text            | text.md                                           |
+| @binaryFiles     | files.md                                          |
+| @source          | source.cast                                       |
+| @banner          | banner.md                                         |
+| @comments        | comments.md                                       |
+| @code            | ../../jam/cast/code.cast                          |
+| @project-info    | ../project-info.md                                |
+| @modules         | ../../jam/user-modules-info.md                    |
+| @juce            | ../../jam/cast/juce.cast                          |
+| @signing         | signing.md                                        |
+| @Identifiers     | ../Source/generated/Identifiers.h                 |
+| @Text            | ../Source/generated/Text.h                        |
+| @Files           | ../Source/generated/Files.h                       |
+| @HashMaps        | ../Source/generated/HashMaps.h                    |
+| @GeneratedSource | ../Source/generated/Generated.cpp                 |
+| @Generated       | ../Source/generated/Generated.h                   |
+| @ProjectInfo     | ../Source/generated/ProjectInfo.h                 |
+| @id              | jam::Identifier                                   |
+| @string          | jam::String                                       |
+| @commentMap      | const jam::HashMap<jam::Identifier, jam::String>* |
+| @cmake           | cmake.cast                                        |
+| @CMakeLists      | ../CMakeLists.txt                                 |
+| @Entitlements    | ../entitlements.plist                             |
+| @semicolon       | ;                                                 |
+| @installer       | installer.cast                                    |
+| @Distribution    | installer/mac/distribution.xml                    |
+| @Installer       | installer/win/installer.nsi                       |
+| @Gh              | ../gh.cmake                                       |
+| @Release         | ../RELEASE.md                                     |
+| @bimap           | jam::Bimap<int>                                   |
+| @bimapIdentifier | jam::Bimap<int, jam::Identifier>                  |
++------------------+---------------------------------------------------+
 
 ## output
 
@@ -124,7 +124,7 @@
 |                                               |                           | - [description]: Command-id to command-name map. |                  |
 |                                               |                           | - base: @bimapIdentifier                         |                  |
 |                                               |                           | - keyType: int                                   |                  |
-|                                               |                           | - valueType: juce::Identifier                    |                  |
+|                                               |                           | - valueType: jam::Identifier                     |                  |
 |                                               |                           | > > > - [list]: @code:identifier-entry           |                  |
 |                                               |                           | > > - [list]: @code:enum-entry                   |                  |
 +-----------------------------------------------+---------------------------+--------------------------------------------------+------------------+

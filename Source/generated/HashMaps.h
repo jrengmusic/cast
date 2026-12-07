@@ -25,7 +25,7 @@ namespace map
 {
 /*_____________________________________________________________________________*/
 
-extern const jam::HashMap<juce::String, juce::String> banner;
+extern const jam::HashMap<jam::String, jam::String> banner;
 
 //==============================================================================
 
@@ -39,9 +39,9 @@ extern const jam::HashMap<juce::String, juce::String> banner;
  * `Id::bannerClose`). Transforms.h and Writer.h read these keys to wrap
  * authored documentation in the output language's own syntax.
  */
-struct ClangComment : public jam::HashMap<juce::Identifier, juce::String>
+struct ClangComment : public jam::HashMap<jam::Identifier, jam::String>
 {
-    ClangComment() : jam::HashMap<juce::Identifier, juce::String> {
+    ClangComment() : jam::HashMap<jam::Identifier, jam::String> {
     { Id::comment,     "///<" },
     { Id::brief,       "@brief" },
     { Id::blockOpen,   "/**" },
@@ -50,6 +50,12 @@ struct ClangComment : public jam::HashMap<juce::Identifier, juce::String>
     { Id::bannerOpen,  "/*******************************************************************************" },
     { Id::bannerClose, "********************************************************************************/" },
     } {}
+
+    static const ClangComment* getInstance() noexcept
+    {
+        static const ClangComment instance;
+        return &instance;
+    }
 };
 
 //==============================================================================
@@ -61,15 +67,21 @@ struct ClangComment : public jam::HashMap<juce::Identifier, juce::String>
  * block frame (`#[[` / `]]`), which also serves as the banner frame for
  * CMakeLists.txt and `.cmake` outputs.
  */
-struct CmakeComment : public jam::HashMap<juce::Identifier, juce::String>
+struct CmakeComment : public jam::HashMap<jam::Identifier, jam::String>
 {
-    CmakeComment() : jam::HashMap<juce::Identifier, juce::String> {
+    CmakeComment() : jam::HashMap<jam::Identifier, jam::String> {
     { Id::comment,     "#" },
     { Id::blockOpen,   "#[[" },
     { Id::blockClose,  "]]" },
     { Id::bannerOpen,  "#[[*****************************************************************************" },
     { Id::bannerClose, "******************************************************************************]]" },
     } {}
+
+    static const CmakeComment* getInstance() noexcept
+    {
+        static const CmakeComment instance;
+        return &instance;
+    }
 };
 
 //==============================================================================
@@ -82,14 +94,20 @@ struct CmakeComment : public jam::HashMap<juce::Identifier, juce::String>
  * no single-line marker, so `Id::comment` is absent and documentation renders
  * as a block.
  */
-struct CssComment : public jam::HashMap<juce::Identifier, juce::String>
+struct CssComment : public jam::HashMap<jam::Identifier, jam::String>
 {
-    CssComment() : jam::HashMap<juce::Identifier, juce::String> {
+    CssComment() : jam::HashMap<jam::Identifier, jam::String> {
     { Id::blockOpen,   "/*" },
     { Id::blockClose,  "*/" },
     { Id::bannerOpen,  "/*******************************************************************************" },
     { Id::bannerClose, "********************************************************************************/" },
     } {}
+
+    static const CssComment* getInstance() noexcept
+    {
+        static const CssComment instance;
+        return &instance;
+    }
 };
 
 //==============================================================================
@@ -100,11 +118,17 @@ struct CssComment : public jam::HashMap<juce::Identifier, juce::String>
  * Carries only the single-line marker (`Id::comment`, `//`); go.mod has no
  * block comment, so documentation renders inline only.
  */
-struct GomodComment : public jam::HashMap<juce::Identifier, juce::String>
+struct GomodComment : public jam::HashMap<jam::Identifier, jam::String>
 {
-    GomodComment() : jam::HashMap<juce::Identifier, juce::String> {
+    GomodComment() : jam::HashMap<jam::Identifier, jam::String> {
     { Id::comment, "//" },
     } {}
+
+    static const GomodComment* getInstance() noexcept
+    {
+        static const GomodComment instance;
+        return &instance;
+    }
 };
 
 //==============================================================================
@@ -116,14 +140,20 @@ struct GomodComment : public jam::HashMap<juce::Identifier, juce::String>
  * for HTML and XML outputs; neither language has a distinct single-line or
  * banner marker, so both keys map to the same delimiters.
  */
-struct HtmlComment : public jam::HashMap<juce::Identifier, juce::String>
+struct HtmlComment : public jam::HashMap<jam::Identifier, jam::String>
 {
-    HtmlComment() : jam::HashMap<juce::Identifier, juce::String> {
+    HtmlComment() : jam::HashMap<jam::Identifier, jam::String> {
     { Id::blockOpen,   "<!--" },
     { Id::blockClose,  "-->" },
     { Id::bannerOpen,  "<!--" },
     { Id::bannerClose, "-->" },
     } {}
+
+    static const HtmlComment* getInstance() noexcept
+    {
+        static const HtmlComment instance;
+        return &instance;
+    }
 };
 
 //==============================================================================
@@ -135,15 +165,21 @@ struct HtmlComment : public jam::HashMap<juce::Identifier, juce::String>
  * block frame (`--[[` / `]]`), which also serves as the banner frame for
  * `.lua` outputs.
  */
-struct LuaComment : public jam::HashMap<juce::Identifier, juce::String>
+struct LuaComment : public jam::HashMap<jam::Identifier, jam::String>
 {
-    LuaComment() : jam::HashMap<juce::Identifier, juce::String> {
+    LuaComment() : jam::HashMap<jam::Identifier, jam::String> {
     { Id::comment,     "---" },
     { Id::blockOpen,   "--[[" },
     { Id::blockClose,  "]]" },
     { Id::bannerOpen,  "--[[" },
     { Id::bannerClose, "]]" },
     } {}
+
+    static const LuaComment* getInstance() noexcept
+    {
+        static const LuaComment instance;
+        return &instance;
+    }
 };
 
 //==============================================================================
@@ -154,11 +190,17 @@ struct LuaComment : public jam::HashMap<juce::Identifier, juce::String>
  * Carries only the single-line marker (`Id::comment`, `%%`); Mermaid has no
  * block comment, so documentation renders inline only.
  */
-struct MermaidComment : public jam::HashMap<juce::Identifier, juce::String>
+struct MermaidComment : public jam::HashMap<jam::Identifier, jam::String>
 {
-    MermaidComment() : jam::HashMap<juce::Identifier, juce::String> {
+    MermaidComment() : jam::HashMap<jam::Identifier, jam::String> {
     { Id::comment, "%%" },
     } {}
+
+    static const MermaidComment* getInstance() noexcept
+    {
+        static const MermaidComment instance;
+        return &instance;
+    }
 };
 
 //==============================================================================
@@ -170,15 +212,21 @@ struct MermaidComment : public jam::HashMap<juce::Identifier, juce::String>
  * frame (`"""` / `"""`), which also serves as the banner frame for `.py`
  * outputs.
  */
-struct PythonComment : public jam::HashMap<juce::Identifier, juce::String>
+struct PythonComment : public jam::HashMap<jam::Identifier, jam::String>
 {
-    PythonComment() : jam::HashMap<juce::Identifier, juce::String> {
+    PythonComment() : jam::HashMap<jam::Identifier, jam::String> {
     { Id::comment,     "#" },
     { Id::blockOpen,   "\"\"\"" },
     { Id::blockClose,  "\"\"\"" },
     { Id::bannerOpen,  "\"\"\"" },
     { Id::bannerClose, "\"\"\"" },
     } {}
+
+    static const PythonComment* getInstance() noexcept
+    {
+        static const PythonComment instance;
+        return &instance;
+    }
 };
 
 //==============================================================================
@@ -190,15 +238,21 @@ struct PythonComment : public jam::HashMap<juce::Identifier, juce::String>
  * `=end` block frame, which also serves as the banner frame for `.rb`
  * outputs.
  */
-struct RubyComment : public jam::HashMap<juce::Identifier, juce::String>
+struct RubyComment : public jam::HashMap<jam::Identifier, jam::String>
 {
-    RubyComment() : jam::HashMap<juce::Identifier, juce::String> {
+    RubyComment() : jam::HashMap<jam::Identifier, jam::String> {
     { Id::comment,     "#" },
     { Id::blockOpen,   "=begin" },
     { Id::blockClose,  "=end" },
     { Id::bannerOpen,  "=begin" },
     { Id::bannerClose, "=end" },
     } {}
+
+    static const RubyComment* getInstance() noexcept
+    {
+        static const RubyComment instance;
+        return &instance;
+    }
 };
 
 //==============================================================================
@@ -210,11 +264,17 @@ struct RubyComment : public jam::HashMap<juce::Identifier, juce::String>
  * block comment, so Transforms::toCommentBlock() renders a multi-line value
  * one `#`-marked line at a time, with no opening and no closing frame line.
  */
-struct ShellComment : public jam::HashMap<juce::Identifier, juce::String>
+struct ShellComment : public jam::HashMap<jam::Identifier, jam::String>
 {
-    ShellComment() : jam::HashMap<juce::Identifier, juce::String> {
+    ShellComment() : jam::HashMap<jam::Identifier, jam::String> {
     { Id::comment, "#" },
     } {}
+
+    static const ShellComment* getInstance() noexcept
+    {
+        static const ShellComment instance;
+        return &instance;
+    }
 };
 
 //==============================================================================
@@ -225,15 +285,21 @@ struct ShellComment : public jam::HashMap<juce::Identifier, juce::String>
  * Carries the single-line marker (`Id::comment`, `--`) and the C-style block
  * frame, which also serves as the banner frame for `.sql` outputs.
  */
-struct SqlComment : public jam::HashMap<juce::Identifier, juce::String>
+struct SqlComment : public jam::HashMap<jam::Identifier, jam::String>
 {
-    SqlComment() : jam::HashMap<juce::Identifier, juce::String> {
+    SqlComment() : jam::HashMap<jam::Identifier, jam::String> {
     { Id::comment,     "--" },
     { Id::blockOpen,   "/*" },
     { Id::blockClose,  "*/" },
     { Id::bannerOpen,  "/*" },
     { Id::bannerClose, "*/" },
     } {}
+
+    static const SqlComment* getInstance() noexcept
+    {
+        static const SqlComment instance;
+        return &instance;
+    }
 };
 
 //==============================================================================
@@ -249,45 +315,51 @@ struct SqlComment : public jam::HashMap<juce::Identifier, juce::String>
  * `PythonComment`, `RubyComment`, `ShellComment` or `SqlComment` maps above.
  * An extension absent from this table falls back to `ClangComment`.
  */
-struct CommentSyntax : public jam::HashMap<juce::String, jam::HashMap<juce::Identifier, juce::String>>
+struct CommentSyntax : public jam::HashMap<jam::String, const jam::HashMap<jam::Identifier, jam::String>*>
 {
-    CommentSyntax() : jam::HashMap<juce::String, jam::HashMap<juce::Identifier, juce::String>> {
-    { ".h",       ClangComment {} },
-    { ".cpp",     ClangComment {} },
-    { ".c",       ClangComment {} },
-    { ".js",      ClangComment {} },
-    { ".ts",      ClangComment {} },
-    { ".jsx",     ClangComment {} },
-    { ".tsx",     ClangComment {} },
-    { ".java",    ClangComment {} },
-    { ".go",      ClangComment {} },
-    { ".rs",      ClangComment {} },
-    { ".rust",    ClangComment {} },
-    { ".cmake",   CmakeComment {} },
-    { ".css",     CssComment {} },
-    { ".mod",     GomodComment {} },
-    { ".html",    HtmlComment {} },
-    { ".xml",     HtmlComment {} },
-    { ".lua",     LuaComment {} },
-    { ".mmd",     MermaidComment {} },
-    { ".mermaid", MermaidComment {} },
-    { ".py",      PythonComment {} },
-    { ".python",  PythonComment {} },
-    { ".rb",      RubyComment {} },
-    { ".ruby",    RubyComment {} },
-    { ".sh",      ShellComment {} },
-    { ".bash",    ShellComment {} },
-    { ".shell",   ShellComment {} },
-    { ".toml",    ShellComment {} },
-    { ".sql",     SqlComment {} },
-    { ".yaml",    ShellComment {} },
-    { ".yml",     ShellComment {} },
+    CommentSyntax() : jam::HashMap<jam::String, const jam::HashMap<jam::Identifier, jam::String>*> {
+    { ".h",       ClangComment::getInstance() },
+    { ".cpp",     ClangComment::getInstance() },
+    { ".c",       ClangComment::getInstance() },
+    { ".js",      ClangComment::getInstance() },
+    { ".ts",      ClangComment::getInstance() },
+    { ".jsx",     ClangComment::getInstance() },
+    { ".tsx",     ClangComment::getInstance() },
+    { ".java",    ClangComment::getInstance() },
+    { ".go",      ClangComment::getInstance() },
+    { ".rs",      ClangComment::getInstance() },
+    { ".rust",    ClangComment::getInstance() },
+    { ".cmake",   CmakeComment::getInstance() },
+    { ".css",     CssComment::getInstance() },
+    { ".mod",     GomodComment::getInstance() },
+    { ".html",    HtmlComment::getInstance() },
+    { ".xml",     HtmlComment::getInstance() },
+    { ".lua",     LuaComment::getInstance() },
+    { ".mmd",     MermaidComment::getInstance() },
+    { ".mermaid", MermaidComment::getInstance() },
+    { ".py",      PythonComment::getInstance() },
+    { ".python",  PythonComment::getInstance() },
+    { ".rb",      RubyComment::getInstance() },
+    { ".ruby",    RubyComment::getInstance() },
+    { ".sh",      ShellComment::getInstance() },
+    { ".bash",    ShellComment::getInstance() },
+    { ".shell",   ShellComment::getInstance() },
+    { ".toml",    ShellComment::getInstance() },
+    { ".sql",     SqlComment::getInstance() },
+    { ".yaml",    ShellComment::getInstance() },
+    { ".yml",     ShellComment::getInstance() },
     } {}
+
+    static const CommentSyntax* getInstance() noexcept
+    {
+        static const CommentSyntax instance;
+        return &instance;
+    }
 };
 
 //==============================================================================
 
-extern const jam::HashMap<juce::String, juce::String> manifestSyntax;
+extern const jam::HashMap<jam::String, jam::String> manifestSyntax;
 
 /**______________________________END OF NAMESPACE______________________________*/
 }// namespace map

@@ -1,6 +1,6 @@
 #include "AliasWriter.h"
 
-juce::MemoryBlock AliasWriter::getAlias (const juce::String& volumeName, const juce::String& fileName)
+juce::MemoryBlock AliasWriter::getAlias (const jam::String& volumeName, const jam::String& fileName)
 {
     juce::MemoryOutputStream alias;
     alias << getFixedRecord (volumeName, fileName);
@@ -12,10 +12,11 @@ juce::MemoryBlock AliasWriter::getAlias (const juce::String& volumeName, const j
     return alias.getMemoryBlock();
 }
 
-juce::MemoryBlock AliasWriter::getUnicodeUnits (const juce::String& text)
+juce::MemoryBlock AliasWriter::getUnicodeUnits (const jam::String& text)
 {
-    const auto units { text.toUTF16() };
-    const auto unitCount { juce::CharPointer_UTF16::getBytesRequiredFor (text.getCharPointer())
+    const auto juceText { text.toJuceString() };
+    const auto units { juceText.toUTF16() };
+    const auto unitCount { juce::CharPointer_UTF16::getBytesRequiredFor (juceText.getCharPointer())
                            / sizeof (juce::CharPointer_UTF16::CharType) };
     const juce::Span<const juce::CharPointer_UTF16::CharType> textUnits { units.getAddress(), unitCount };
 
@@ -27,7 +28,7 @@ juce::MemoryBlock AliasWriter::getUnicodeUnits (const juce::String& text)
     return unicode.getMemoryBlock();
 }
 
-juce::MemoryBlock AliasWriter::getFixedRecord (const juce::String& volumeName, const juce::String& fileName)
+juce::MemoryBlock AliasWriter::getFixedRecord (const jam::String& volumeName, const jam::String& fileName)
 {
     juce::MemoryOutputStream record;
     record.writeRepeatedByte (0, appInfoSize);
@@ -52,11 +53,11 @@ juce::MemoryBlock AliasWriter::getFixedRecord (const juce::String& volumeName, c
     return record.getMemoryBlock();
 }
 
-juce::MemoryBlock AliasWriter::getTags (const juce::String& volumeName, const juce::String& fileName)
+juce::MemoryBlock AliasWriter::getTags (const jam::String& volumeName, const jam::String& fileName)
 {
-    const auto getBytes = [] (const juce::String& text)
+    const auto getBytes = [] (std::string_view text)
     {
-        return juce::MemoryBlock (text.toRawUTF8(), text.getNumBytesAsUTF8());
+        return juce::MemoryBlock (text.data(), text.size());
     };
     const juce::MemoryBlock zeroDate { dateSize, true };
 
@@ -64,25 +65,25 @@ juce::MemoryBlock AliasWriter::getTags (const juce::String& volumeName, const ju
     tags << getTag (tagFolderName, getBytes (getCarbonName (volumeName)));
     tags << getTag (tagVolumeDate, zeroDate);
     tags << getTag (tagCreationDate, zeroDate);
-    tags << getTag (tagCarbonPath, getBytes (getCarbonName (volumeName) + juce::String::charToString (Chars::colon) + getCarbonName (fileName)));
+    tags << getTag (tagCarbonPath, getBytes (getCarbonName (volumeName) + static_cast<char> (Chars::colon) + getCarbonName (fileName)));
     tags << getTag (tagUnicodeFileName, getUnicodeName (fileName));
     tags << getTag (tagUnicodeVolumeName, getUnicodeName (volumeName));
-    tags << getTag (tagPosixPath, getBytes (juce::String::charToString (Chars::slash) + fileName));
-    tags << getTag (tagMountPoint, getBytes (mountPointPrefix + volumeName));
+    tags << getTag (tagPosixPath, getBytes (jam::String::charToString (Chars::slash) + fileName));
+    tags << getTag (tagMountPoint, getBytes (jam::String { mountPointPrefix } + volumeName));
     tags.writeShortBigEndian (tagEnd);
     tags.writeShortBigEndian (tagEndLength);
     return tags.getMemoryBlock();
 }
 
-juce::MemoryBlock AliasWriter::getPascalString (const juce::String& text, int size)
+juce::MemoryBlock AliasWriter::getPascalString (const jam::String& text, int size)
 {
     const auto carbonName { getCarbonName (text) };
-    const auto length { juce::jmin (carbonName.getNumBytesAsUTF8(), static_cast<size_t> (size - lengthByteSize)) };
+    const auto length { juce::jmin (carbonName.size(), static_cast<size_t> (size - lengthByteSize)) };
     const auto lengthByte { static_cast<char> (length) };
 
     juce::MemoryBlock pascalString { static_cast<size_t> (size), true };
     pascalString.copyFrom (&lengthByte, 0, sizeof (lengthByte));
-    pascalString.copyFrom (carbonName.toRawUTF8(), lengthByteSize, length);
+    pascalString.copyFrom (carbonName.c_str(), lengthByteSize, length);
     return pascalString;
 }
 
@@ -96,7 +97,7 @@ juce::MemoryBlock AliasWriter::getTag (int tag, const juce::MemoryBlock& bytes)
     return record.getMemoryBlock();
 }
 
-juce::MemoryBlock AliasWriter::getUnicodeName (const juce::String& text)
+juce::MemoryBlock AliasWriter::getUnicodeName (const jam::String& text)
 {
     const auto units { getUnicodeUnits (getCarbonName (text)) };
 
@@ -106,7 +107,7 @@ juce::MemoryBlock AliasWriter::getUnicodeName (const juce::String& text)
     return unicode.getMemoryBlock();
 }
 
-juce::String AliasWriter::getCarbonName (const juce::String& text)
+jam::String AliasWriter::getCarbonName (const jam::String& text)
 {
-    return text.replaceCharacter (Chars::colon, Chars::slash);
+    return text.replace (static_cast<char> (Chars::colon), static_cast<char> (Chars::slash));
 }

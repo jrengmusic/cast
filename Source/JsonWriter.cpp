@@ -1,20 +1,20 @@
 #include "JsonWriter.h"
 
-juce::String JsonWriter::getText (const Model& model, const juce::String& origin, const juce::String& file) const
+jam::String JsonWriter::getText (const Model& model, const jam::String& origin, const jam::String& file) const
 {
-    std::string json;
+    jam::String json;
     const Model::Element* heading { nullptr };
 
-    jam::JsonWriter::appendObject (json, [&model, &origin, &file, &heading] (std::string& object)
+    jam::JsonWriter::appendObject (json, [&model, &origin, &file, &heading] (jam::String& object)
     {
         jam::JsonWriter::appendKey (object, Id::file);
-        jam::JsonWriter::appendString (object, jam::Strings::getView (file));
+        jam::JsonWriter::appendString (object, file);
         jam::JsonWriter::appendKey (object, Id::tables);
 
-        jam::JsonWriter::appendArray (object, [&model, &origin, &heading] (std::string& tables)
+        jam::JsonWriter::appendArray (object, [&model, &origin, &heading] (jam::String& tables)
         {
             for (auto* block : *model.getRoot())
-                if (block->get<juce::String> (Id::path)->compare (origin) == 0)
+                if (block->get<jam::String> (Id::path)->compare (origin) == 0)
                 {
                     if (*block->get<int> (Id::type) == map::BlockType::heading)
                         heading = block;
@@ -28,31 +28,31 @@ juce::String JsonWriter::getText (const Model& model, const juce::String& origin
         });
     });
 
-    return jam::Strings::fromView (json);
+    return json;
 }
 
-void JsonWriter::appendTable (std::string& json, const Model& model, const Model::Element& table, const Model::Element* heading)
+void JsonWriter::appendTable (jam::String& json, const Model& model, const Model::Element& table, const Model::Element* heading)
 {
     const auto* headerRow { Model::getTableHeaderRow (table) };
 
-    jam::JsonWriter::appendObject (json, [&model, &table, heading, headerRow] (std::string& object)
+    jam::JsonWriter::appendObject (json, [&model, &table, heading, headerRow] (jam::String& object)
     {
         jam::JsonWriter::appendKey (object, Id::name);
-        jam::JsonWriter::appendString (object, jam::Strings::getView (heading != nullptr ? *heading->get<juce::String> (Id::id) : juce::String {}));
+        jam::JsonWriter::appendString (object, heading != nullptr ? *heading->get<jam::String> (Id::id) : jam::String {});
         jam::JsonWriter::appendKey (object, Id::columns);
 
-        jam::JsonWriter::appendArray (object, [headerRow] (std::string& columns)
+        jam::JsonWriter::appendArray (object, [headerRow] (jam::String& columns)
         {
             for (auto* headerCell : *headerRow)
             {
                 jam::JsonWriter::appendSeparator (columns);
-                jam::JsonWriter::appendString (columns, jam::Strings::getView (headerCell->getAllSubText()));
+                jam::JsonWriter::appendString (columns, headerCell->getAllSubText());
             }
         });
 
         jam::JsonWriter::appendKey (object, Id::rows);
 
-        jam::JsonWriter::appendArray (object, [&model, &table, headerRow] (std::string& rows)
+        jam::JsonWriter::appendArray (object, [&model, &table, headerRow] (jam::String& rows)
         {
             for (auto* row : model.getTableRows (table))
             {
@@ -63,16 +63,16 @@ void JsonWriter::appendTable (std::string& json, const Model& model, const Model
     });
 }
 
-void JsonWriter::appendRow (std::string& json, const Model& model, const Model::Element& headerRow, const Model::Element& row)
+void JsonWriter::appendRow (jam::String& json, const Model& model, const Model::Element& headerRow, const Model::Element& row)
 {
-    jam::JsonWriter::appendObject (json, [&model, &headerRow, &row] (std::string& object)
+    jam::JsonWriter::appendObject (json, [&model, &headerRow, &row] (jam::String& object)
     {
         for (auto* cell : row)
         {
             const auto* headerCell { headerRow.getChildByID (cell->id) };
 
-            jam::JsonWriter::appendKey (object, jam::Strings::getView (headerCell->getAllSubText()));
-            jam::JsonWriter::appendString (object, jam::Strings::getView (model.getAuthoredText (*headerCell, row, *cell)));
+            jam::JsonWriter::appendKey (object, headerCell->getAllSubText());
+            jam::JsonWriter::appendString (object, model.getAuthoredText (*headerCell, row, *cell));
         }
     });
 }

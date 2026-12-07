@@ -29,7 +29,7 @@ struct JsonWriter
      * @returns A JSON object with a file member and a tables member holding
      *          one object per table.
      */
-    juce::String getText (const Model& model, const juce::String& origin, const juce::String& file) const;
+    jam::String getText (const Model& model, const jam::String& origin, const jam::String& file) const;
 
 private:
     /**
@@ -42,7 +42,7 @@ private:
      *                or @c nullptr when none precedes it.
      * @returns A JSON object with name, columns, and rows members.
      */
-    static void appendTable (std::string& json, const Model& model, const Model::Element& table, const Model::Element* heading);
+    static void appendTable (jam::String& json, const Model& model, const Model::Element& table, const Model::Element* heading);
 
     /**
      * @brief Encodes @p row as one JSON object, keyed by each header cell's
@@ -53,5 +53,5 @@ private:
      * @param row       The row encoded.
      * @returns A JSON object with one member for each cell of @p row.
      */
-    static void appendRow (std::string& json, const Model& model, const Model::Element& headerRow, const Model::Element& row);
+    static void appendRow (jam::String& json, const Model& model, const Model::Element& headerRow, const Model::Element& row);
 };

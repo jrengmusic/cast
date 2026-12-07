@@ -26,7 +26,7 @@ struct Transforms
      *          rendering when @p extension declares no single-line comment
      *          glyph.
      */
-    static juce::String toComment (const juce::String& input, const juce::String& extension);
+    static jam::String toComment (const jam::String& input, const jam::String& extension);
 
     /**
      * @brief Finds @p beginValue's own first matching line and, strictly
@@ -46,7 +46,7 @@ struct Transforms
      *          matches no line.
      */
     static std::pair<int, int> getDelimiterLines (
-        const jam::Strings& lines, const juce::String& beginValue, const juce::String& endValue);
+        const jam::Strings& lines, const jam::String& beginValue, const jam::String& endValue);
 
     /**
      * @brief Builds @p lines with the lines strictly between @p beginLine
@@ -79,7 +79,7 @@ struct Transforms
      * @returns @p lines joined with LF, with a final LF added when
      *          @p original ends with one and the join does not.
      */
-    static juce::String getJoinedText (const jam::Strings& lines, const juce::String& original);
+    static jam::String getJoinedText (const jam::Strings& lines, const jam::String& original);
 
     /**
      * @brief Replaces @p sourceFilePrefix with @p targetFilePrefix in
@@ -94,8 +94,8 @@ struct Transforms
      * @returns @p relativePath with @p sourceFilePrefix replaced by
      *          @p targetFilePrefix.
      */
-    static juce::String getTransformedPath (
-        const juce::String& relativePath, const juce::String& sourceFilePrefix, const juce::String& targetFilePrefix);
+    static jam::String getTransformedPath (
+        const jam::String& relativePath, const jam::String& sourceFilePrefix, const jam::String& targetFilePrefix);
 
     /**
      * @brief Wraps @p input in @p extension's block-comment syntax, when
@@ -115,8 +115,8 @@ struct Transforms
      *          and close glyphs, or, absent one, each line prefixed by
      *          @p extension's own single-line comment glyph.
      */
-    static juce::String
-    toCommentBlock (const juce::String& input, const juce::String& extension);
+    static jam::String
+    toCommentBlock (const jam::String& input, const jam::String& extension);
 
     /**
      * @brief Wraps @p input in @p extension's block-comment glyphs,
@@ -132,7 +132,7 @@ struct Transforms
      *          rendering when @p extension declares no block-comment open
      *          glyph.
      */
-    static juce::String toBrief (const juce::String& input, const juce::String& extension);
+    static jam::String toBrief (const jam::String& input, const jam::String& extension);
 
     /**
      * @brief Resolves @p file's own comment-syntax key -- @c
@@ -146,7 +146,7 @@ struct Transforms
      * @param file The output file whose comment-syntax key is resolved.
      * @returns @p file's resolved comment-syntax key.
      */
-    static juce::String getCommentSyntaxKey (const juce::String& file);
+    static jam::String getCommentSyntaxKey (const jam::String& file);
 
     /**
      * @brief Reads @p fenceName's own bracket prefix -- the word enclosed
@@ -159,7 +159,7 @@ struct Transforms
      * @returns @p fenceName's own bracket word, or an empty string when
      *          @p fenceName carries no complete bracket group.
      */
-    static juce::String getFencePrefix (const juce::String& fenceName);
+    static jam::String getFencePrefix (const jam::String& fenceName);
 
     /**
      * @brief Answers whether @p name is a known transform.
@@ -167,7 +167,7 @@ struct Transforms
      * @param name The camel-cased transform name to look up.
      * @returns @c true when @p name is a known transform.
      */
-    static bool contains (const juce::String& name) noexcept;
+    static bool contains (const jam::String& name) noexcept;
 
     /**
      * @brief Applies the transform named @p name to @p input.
@@ -178,9 +178,9 @@ struct Transforms
      *                  transforms.
      * @returns @p input, transformed by @p name.
      */
-    static juce::String getTransformed (const juce::String& name,
-                                        const juce::String& input,
-                                        const juce::String& extension);
+    static jam::String getTransformed (const jam::String& name,
+                                       const jam::String& input,
+                                       const jam::String& extension);
 
     /**
      * @brief Answers whether @p character sits outside a word --
@@ -207,7 +207,7 @@ struct Transforms
      * @returns @p word's own next whole-word match position, or @c -1
      *          when none remains.
      */
-    static int getNextWholeWordMatch (const juce::String& text, const juce::String& word, int cursor);
+    static int getNextWholeWordMatch (const jam::String& text, const jam::String& word, int cursor);
 
     /**
      * @brief Replaces every whole-word occurrence of @p source in
@@ -220,8 +220,8 @@ struct Transforms
      * @returns @p text with every whole-word @p source occurrence
      *          replaced by @p target.
      */
-    static juce::String
-    getWordBoundaryReplaced (const juce::String& text, const juce::String& source, const juce::String& target);
+    static jam::String
+    getWordBoundaryReplaced (const jam::String& text, const jam::String& source, const jam::String& target);
 
     /**
      * @brief Answers whether @p text contains @p word as a whole word --
@@ -232,7 +232,7 @@ struct Transforms
      * @param word The word to search for.
      * @returns @c true when @p text contains @p word as a whole word.
      */
-    static bool containsWholeWord (const juce::String& text, const juce::String& word);
+    static bool containsWholeWord (const jam::String& text, const jam::String& word);
 
 private:
     /**
@@ -242,7 +242,7 @@ private:
      *
      * @param map The transform registry the case transforms are added to.
      */
-    static void addCaseTransforms (jam::Function::Map<juce::String, jam::Function::pointerCapacity, juce::String (const juce::String&, const juce::String&)>& map);
+    static void addCaseTransforms (jam::Function::Map<jam::String, jam::Function::pointerCapacity, jam::String (const jam::String&, const jam::String&)>& map);
 
     /**
      * @brief Registers the encoding transforms -- @c toLiteral, @c toUTF8,
@@ -252,7 +252,7 @@ private:
      * @param map The transform registry the encoding transforms are added
      *            to.
      */
-    static void addEncodingTransforms (jam::Function::Map<juce::String, jam::Function::pointerCapacity, juce::String (const juce::String&, const juce::String&)>& map);
+    static void addEncodingTransforms (jam::Function::Map<jam::String, jam::Function::pointerCapacity, jam::String (const jam::String&, const jam::String&)>& map);
 
     /**
      * @brief Registers the text transforms -- @c join and @c toFileName --
@@ -260,7 +260,7 @@ private:
      *
      * @param map The transform registry the text transforms are added to.
      */
-    static void addTextTransforms (jam::Function::Map<juce::String, jam::Function::pointerCapacity, juce::String (const juce::String&, const juce::String&)>& map);
+    static void addTextTransforms (jam::Function::Map<jam::String, jam::Function::pointerCapacity, jam::String (const jam::String&, const jam::String&)>& map);
 
     /**
      * @brief Registers the comment transforms -- @c toComment,
@@ -269,7 +269,7 @@ private:
      * @param map The transform registry the comment transforms are added
      *            to.
      */
-    static void addCommentTransforms (jam::Function::Map<juce::String, jam::Function::pointerCapacity, juce::String (const juce::String&, const juce::String&)>& map);
+    static void addCommentTransforms (jam::Function::Map<jam::String, jam::Function::pointerCapacity, jam::String (const jam::String&, const jam::String&)>& map);
 
     /**
      * @brief The registry mapping every known transform's camel-cased name
@@ -279,5 +279,5 @@ private:
      *
      * @returns The transform registry.
      */
-    static const jam::Function::Map<juce::String, jam::Function::pointerCapacity, juce::String (const juce::String&, const juce::String&)>& getTransforms() noexcept;
+    static const jam::Function::Map<jam::String, jam::Function::pointerCapacity, jam::String (const jam::String&, const jam::String&)>& getTransforms() noexcept;
 };

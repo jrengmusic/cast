@@ -8,7 +8,7 @@ void CastStyle::drawProgressBar (juce::Graphics& g, juce::Rectangle<int> area, f
     static constexpr const char* percentSuffix { "%" };
 
     const auto clamped { juce::jlimit (0.0f, 1.0f, progress) };
-    const auto percentText { juce::String { juce::roundToInt (clamped * static_cast<float> (percentScale)) } + percentSuffix };
+    const auto percentText { (jam::String { juce::roundToInt (clamped * static_cast<float> (percentScale)) } + percentSuffix).toJuceString() };
     const auto gapWidth { juce::jmin (area.getWidth(), juce::jmax (1, area.getHeight())) };
     const auto labelWidth { juce::jmin (area.getWidth(), juce::jmax (minLabelWidth, area.getHeight() * labelWidthMultiplier)) };
     auto barArea { area };

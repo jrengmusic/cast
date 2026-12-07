@@ -31,8 +31,8 @@ public:
      */
     CastAppProcessor (const juce::File& documentFileToUse,
                       bool shouldSkipFormatToUse,
-                      const juce::String& outputDirectoryToUse,
-                      const juce::String& toolchainArgumentToUse,
+                      const jam::String& outputDirectoryToUse,
+                      const jam::String& toolchainArgumentToUse,
                       int lineWrapToUse);
 
     /** @brief Stops background jobs and releases terminal resources. */
@@ -88,7 +88,7 @@ private:
     void registerCommands();
     void handleAsyncUpdate() override;
     void valueTreePropertyChanged (juce::ValueTree& tree, const juce::Identifier& property) override;
-    static juce::String getDisplayPath (const juce::File& directory);
+    static jam::String getDisplayPath (const juce::File& directory);
 
     static constexpr int numWorkerThreads { 1 };
     static constexpr int jobStopTimeoutMs { 2000 };
@@ -96,19 +96,19 @@ private:
 
     const juce::File documentFile;
     const bool shouldSkipFormat;
-    const juce::String outputDirectory;
-    const juce::String toolchainArgument;
+    const jam::String outputDirectory;
+    const jam::String toolchainArgument;
     const int lineWrap;
-    const juce::Identifier castTag { jam::Format::toType (Id::cast) };
-    const juce::Identifier consoleTag { jam::Format::toType (Id::console) };
+    const jam::Identifier castTag { jam::Identifier::toType (Id::cast) };
+    const jam::Identifier consoleTag { jam::Identifier::toType (Id::console) };
     jam::SharedInstance<CastModel> model { std::in_place };
     jam::RunProcessor console { *model, Id::console };
     juce::ThreadPool pool { numWorkerThreads };
     juce::Result preparedResult { juce::Result::ok() };
-    juce::String preparedProjectName;
-    juce::StringArray pendingPrograms;
-    juce::StringArray pendingFlags;
-    juce::StringArray pendingDirectories;
+    jam::String preparedProjectName;
+    jam::Strings pendingPrograms;
+    jam::Strings pendingFlags;
+    jam::Strings pendingDirectories;
     int64_t runStartLine { 0 };
     int activeCommandLine { jam::ConsoleView::noCommandLine };
     std::atomic<bool> isPrepared { false };

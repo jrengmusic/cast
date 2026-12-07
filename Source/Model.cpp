@@ -2,17 +2,17 @@
 
 std::unique_ptr<Model> Model::load (const juce::File& documentFile)
 {
-    return std::make_unique<Model> (documentFile.loadFileAsString(), documentFile, jam::HashMap<juce::Identifier, int> {});
+    return std::make_unique<Model> (jam::String { documentFile.loadFileAsString() }, documentFile, jam::HashMap<jam::Identifier, int> {});
 }
 
-std::unique_ptr<Model> Model::fromString (const juce::String& text, const juce::File& documentFile, const jam::HashMap<juce::Identifier, int>& reflowWidths)
+std::unique_ptr<Model> Model::fromString (const jam::String& text, const juce::File& documentFile, jam::HashMap<jam::Identifier, int> reflowWidths)
 {
-    return std::make_unique<Model> (text, documentFile, reflowWidths);
+    return std::make_unique<Model> (text, documentFile, std::move (reflowWidths));
 }
 
-jam::HashMap<juce::Identifier, int> Model::getReflowWidths() const
+jam::HashMap<jam::Identifier, int> Model::getReflowWidths() const
 {
-    jam::HashMap<juce::Identifier, int> newReflowWidths;
+    jam::HashMap<jam::Identifier, int> newReflowWidths;
 
     for (auto* table : getTables (Id::format))
         for (auto* row : getTableRows (*table))
@@ -22,7 +22,7 @@ jam::HashMap<juce::Identifier, int> Model::getReflowWidths() const
                 const auto nameView { getValueView (*nameCell) };
 
                 newReflowWidths.try_emplace (
-                    juce::Identifier (jam::Format::toValidID (jam::Strings::fromView (nameView))),
+                    jam::Identifier (jam::String::toValidId (nameView).c_str()),
                     getValue (*row, Id::width).getIntValue());
             }
 
@@ -38,36 +38,36 @@ int Model::getLineWrap() const
     return jam::MarkdownWriter::defaultLineWrap;
 }
 
-juce::String Model::getManifestOrigin() const noexcept
+jam::String Model::getManifestOrigin() const noexcept
 {
-    return documentFile.getFileName();
+    return jam::String { documentFile.getFileName() };
 }
 
-juce::String Model::getValue (juce::StringRef file, juce::StringRef alias) const
+jam::String Model::getValue (std::string_view file, std::string_view alias) const
 {
     if (const auto* symbolCell { getSymbolCell (file, alias) }; symbolCell != nullptr)
-        return *symbolCell->get<juce::String> (Id::value);
+        return *symbolCell->get<jam::String> (Id::value);
 
     return {};
 }
 
-const Model::Element* Model::getSymbolCell (juce::StringRef file, juce::StringRef alias) const
+const Model::Element* Model::getSymbolCell (std::string_view file, std::string_view alias) const
 {
-    if (alias.isNotEmpty() and *alias.text == Chars::at)
+    if (not alias.empty() and alias.front() == static_cast<char> (Chars::at))
     {
-        const juce::String aliasText { alias };
+        const jam::String aliasText { alias };
 
-        if (juce::Identifier::isValidIdentifier (aliasText))
+        if (not aliasText.isEmpty())
         {
             for (auto* table : *this)
             {
                 if (table->id == Id::index)
                 {
                     if (table->contains (Id::path)
-                        and table->get<juce::String> (Id::path)->compare (juce::String (file)) == 0)
+                        and table->get<jam::String> (Id::path)->compare (file) == 0)
                     {
                         if (auto* symbolCell {
-                                getTableCell (*table, Id::symbol, juce::Identifier (aliasText)) })
+                                getTableCell (*table, Id::symbol, jam::Identifier (aliasText.c_str())) })
                             return symbolCell;
                     }
                 }
@@ -78,62 +78,62 @@ const Model::Element* Model::getSymbolCell (juce::StringRef file, juce::StringRe
     return nullptr;
 }
 
-const juce::String& Model::getOrigin (const Element& row)
+const jam::String& Model::getOrigin (const Element& row)
 {
-    return *row.parent->get<juce::String> (Id::path);
+    return *row.parent->get<jam::String> (Id::path);
 }
 
-juce::String Model::getValue (const Element& row, const juce::String& alias) const
+jam::String Model::getValue (const Element& row, const jam::String& alias) const
 {
     return getValue (getOrigin (row), alias);
 }
 
-const juce::String& Model::getValue (const Element& row, const juce::Identifier& column) const
+const jam::String& Model::getValue (const Element& row, const jam::Identifier& column) const
 {
-    return *getTableCell (row, column)->get<juce::String> (Id::value);
+    return *getTableCell (row, column)->get<jam::String> (Id::value);
 }
 
-juce::String Model::getColumnValue (const Element& row, const juce::Identifier& column) const
+jam::String Model::getColumnValue (const Element& row, const jam::Identifier& column) const
 {
     auto* cell { getTableCell (row, column) };
 
-    return cell != nullptr ? *cell->get<juce::String> (Id::value) : juce::String {};
+    return cell != nullptr ? *cell->get<jam::String> (Id::value) : jam::String {};
 }
 
-bool Model::isShape (const Element& row, const juce::String& value) const
+bool Model::isShape (const Element& row, const jam::String& value) const
 {
     return isAddress (value)
            and juce::File::createFileWithoutCheckingPath (
-                   getValue (row, jam::Format::getPreColon (value).trim()))
+                   getValue (row, jam::String::getPreColon (value).trim()).toJuceString())
                    .hasFileExtension (Extensions::cast);
 }
 
-juce::Identifier Model::getReservedName (const juce::Identifier& word)
+jam::Identifier Model::getReservedName (const jam::Identifier& word)
 {
-    return juce::Identifier (jam::Format::toValidID (
-        jam::Format::withEnclosure (word.toString(), Chars::openBracket)));
+    return jam::Identifier (jam::String::toValidId (
+        jam::String::withEnclosure (word.toStringView(), Chars::openBracket)).c_str());
 }
 
-bool Model::isAddress (const juce::String& value) noexcept
+bool Model::isAddress (const jam::String& value) noexcept
 {
-    return value.startsWithChar (Chars::at);
+    return value.startsWith (static_cast<char> (Chars::at));
 }
 
-bool Model::isDescriptionColumn (const juce::Identifier& column) noexcept
+bool Model::isDescriptionColumn (const jam::Identifier& column) noexcept
 {
     return column == Id::description or column == Id::brief;
 }
 
-juce::String Model::getStructure (const Element& scope) const
+jam::String Model::getStructure (const Element& scope) const
 {
     for (auto* block : scope)
     {
         if (block->isTag (Id::p) and block->contains (Id::templatePath))
-            return *block->get<juce::String> (Id::templatePath);
+            return *block->get<jam::String> (Id::templatePath);
 
         if (block->isTag (Id::ul) and block->firstChild != nullptr
             and block->firstChild->contains (Id::templatePath))
-            return *block->firstChild->get<juce::String> (Id::templatePath);
+            return *block->firstChild->get<jam::String> (Id::templatePath);
     }
 
     return {};
@@ -153,7 +153,7 @@ const Model::Element* Model::getColumnAddress (const Element& row, int indent, i
         if (childSourceLine == nullptr)
             return nullptr;
 
-        if (not isColumnAddress (row, *childSourceLine->get<juce::String> (Id::value)))
+        if (not isColumnAddress (row, *childSourceLine->get<jam::String> (Id::value)))
             return nullptr;
 
         if (offset == index)
@@ -220,17 +220,17 @@ const Model::Element* Model::getMap (const Element& row, const Element& line, in
             if (item == nullptr and candidate.parent->isTag (Id::ul) and candidate.id == listMarker
                 and not candidate.contains (Id::line)
                 and *candidate.get<int> (Id::shape) == getOwner (line)
-                and candidate.get<juce::String> (Id::value)->isNotEmpty()
+                and candidate.get<jam::String> (Id::value)->isNotEmpty()
                 and matchOrdinal++ == occurrence)
                 item = &candidate;
 
             return item == nullptr;
         });
 
-    return item != nullptr ? getTable (row, *item->get<juce::String> (Id::value)) : nullptr;
+    return item != nullptr ? getTable (row, *item->get<jam::String> (Id::value)) : nullptr;
 }
 
-const Model::Element* Model::getMapCell (const Element& row, const Element& line, const juce::Identifier& name) const
+const Model::Element* Model::getMapCell (const Element& row, const Element& line, const jam::Identifier& name) const
 {
     for (int occurrence { 0 }; auto* map { getMap (row, line, occurrence) }; ++occurrence)
         if (auto* cell { getTableCell (*map, Id::value, name) })
@@ -271,8 +271,8 @@ const Model::Element* Model::getNextLine (const Element& line) const
     return candidate;
 }
 
-const Model::Element* Model::getBinding (const Element& row, const juce::Identifier& column, const Element& line,
-                     const juce::Identifier& name) const
+const Model::Element* Model::getBinding (const Element& row, const jam::Identifier& column, const Element& line,
+                     const jam::Identifier& name) const
 {
     static const auto listMarker { getReservedName (Id::list) };
 
@@ -298,7 +298,7 @@ bool Model::isOutputTable (const Element& table) const noexcept
     return *table.get<bool> (Id::wiring);
 }
 
-bool Model::hasRegionBinding (const Element& row, const juce::Identifier& marker) const
+bool Model::hasRegionBinding (const Element& row, const jam::Identifier& marker) const
 {
     auto hasBinding { false };
 
@@ -334,9 +334,9 @@ bool Model::isRegionRow (const Element& row) const
     return hasRegionBegin (row) and hasRegionEnd (row);
 }
 
-juce::File Model::getFile (juce::StringRef relativePath) const
+juce::File Model::getFile (std::string_view relativePath) const
 {
-    return documentFile.getParentDirectory().getChildFile (relativePath);
+    return documentFile.getParentDirectory().getChildFile (juce::String { relativePath.data(), relativePath.size() });
 }
 
 juce::File Model::getFile (const Element& row) const
@@ -344,93 +344,96 @@ juce::File Model::getFile (const Element& row) const
     return getFile (getOrigin (row));
 }
 
-juce::String Model::getFileName (juce::StringRef path) const
+jam::String Model::getFileName (std::string_view path) const
 {
-    return path.isNotEmpty() ? getFile (path).getFileName() : juce::String{};
+    return not path.empty() ? jam::String { getFile (path).getFileName() } : jam::String {};
 }
 
-const Model::Element* Model::getTable (const Element& row, juce::StringRef reference) const
+const Model::Element* Model::getTable (const Element& row, std::string_view reference) const
 {
-    static const auto colonText { juce::String::charToString (Chars::colon) };
-    static const auto atText { juce::String::charToString (Chars::at) };
+    static const auto colonText { jam::String::charToString (Chars::colon) };
 
     const auto parts { jam::Strings::fromTokens (reference, colonText, {}) };
-    const auto sourceName { parts.size() > 0 ? parts.at (0).trim() : juce::String{} };
+    const auto sourceName { parts.size() > 0 ? parts.at (0).trim() : jam::String {} };
     const auto declaredPath { getValue (row, sourceName) };
 
     if (declaredPath.isNotEmpty())
     {
-        const auto tableName { parts.size() > 1 ? parts.at (1).trim() : juce::String{} };
+        const auto tableName { parts.size() > 1 ? parts.at (1).trim() : jam::String {} };
         return getTable (declaredPath, tableName);
     }
 
-    return getTable (getOrigin (row),
-                     sourceName.trimCharactersAtStart (atText));
+    size_t offset { 0 };
+
+    while (offset < sourceName.size() and sourceName.at (offset) == static_cast<char> (Chars::at))
+        ++offset;
+
+    return getTable (getOrigin (row), sourceName.substring (offset));
 }
 
-bool Model::isColumnAddress (const Element& row, const juce::String& value) const
+bool Model::isColumnAddress (const Element& row, const jam::String& value) const
 {
-    static const auto colonText { juce::String::charToString (Chars::colon) };
+    static const auto colonText { jam::String::charToString (Chars::colon) };
 
     const auto parts { jam::Strings::fromTokens (value, colonText, {}) };
-    const auto sourceName { parts.size() > 0 ? parts.at (0).trim() : juce::String{} };
+    const auto sourceName { parts.size() > 0 ? parts.at (0).trim() : jam::String {} };
     const auto columnIndex { getValue (row, sourceName).isNotEmpty() ? 2 : 1 };
 
     return isAddress (value) and parts.size() > columnIndex
-           and not parts.at (columnIndex).containsChar (Chars::equals);
+           and parts.at (columnIndex).indexOf (static_cast<char> (Chars::equals)) < 0;
 }
 
-juce::Identifier Model::getColumn (const Element& row, const juce::String& value) const
+jam::Identifier Model::getColumn (const Element& row, const jam::String& value) const
 {
-    static const auto colonText { juce::String::charToString (Chars::colon) };
+    static const auto colonText { jam::String::charToString (Chars::colon) };
 
     const auto parts { jam::Strings::fromTokens (value, colonText, {}) };
-    const auto sourceName { parts.size() > 0 ? parts.at (0).trim() : juce::String{} };
+    const auto sourceName { parts.size() > 0 ? parts.at (0).trim() : jam::String {} };
     const auto columnIndex { getValue (row, sourceName).isNotEmpty() ? 2 : 1 };
 
-    return juce::Identifier (jam::Format::toValidID (parts.at (columnIndex).trim()));
+    return jam::Identifier (jam::String::toValidId (parts.at (columnIndex).trim()).c_str());
 }
 
-bool Model::isFilteredAddress (const Element& row, const juce::String& value) const
+bool Model::isFilteredAddress (const Element& row, const jam::String& value) const
 {
-    static const auto colonText { juce::String::charToString (Chars::colon) };
+    static const auto colonText { jam::String::charToString (Chars::colon) };
 
     const auto parts { jam::Strings::fromTokens (value, colonText, {}) };
-    const auto sourceName { parts.size() > 0 ? parts.at (0).trim() : juce::String{} };
+    const auto sourceName { parts.size() > 0 ? parts.at (0).trim() : jam::String {} };
     const auto filterIndex { getValue (row, sourceName).isNotEmpty() ? 2 : 1 };
 
     return isAddress (value) and parts.size() > filterIndex
-           and parts.at (filterIndex).containsChar (Chars::equals);
+           and parts.at (filterIndex).indexOf (static_cast<char> (Chars::equals)) >= 0;
 }
 
-juce::Identifier Model::getFilterColumn (const Element& row, const juce::String& value) const
+jam::Identifier Model::getFilterColumn (const Element& row, const jam::String& value) const
 {
-    static const auto colonText { juce::String::charToString (Chars::colon) };
-    static const auto equalsText { juce::String::charToString (Chars::equals) };
+    static const auto colonText { jam::String::charToString (Chars::colon) };
+    static const auto equalsText { jam::String::charToString (Chars::equals) };
 
     const auto parts { jam::Strings::fromTokens (value, colonText, {}) };
-    const auto sourceName { parts.size() > 0 ? parts.at (0).trim() : juce::String{} };
+    const auto sourceName { parts.size() > 0 ? parts.at (0).trim() : jam::String {} };
     const auto filterIndex { getValue (row, sourceName).isNotEmpty() ? 2 : 1 };
     const auto filterPart { parts.at (filterIndex) };
 
-    return juce::Identifier (jam::Format::toValidID (
-        filterPart.upToFirstOccurrenceOf (equalsText, false, false).trim()));
+    return jam::Identifier (jam::String::toValidId (
+        filterPart.upTo (equalsText, false).trim()).c_str());
 }
 
-juce::String Model::getFilterValue (const Element& row, const juce::String& value) const
+jam::String Model::getFilterValue (const Element& row, const jam::String& value) const
 {
-    static const auto colonText { juce::String::charToString (Chars::colon) };
-    static const auto equalsText { juce::String::charToString (Chars::equals) };
+    static const auto colonText { jam::String::charToString (Chars::colon) };
+    static const auto equalsText { jam::String::charToString (Chars::equals) };
 
     const auto parts { jam::Strings::fromTokens (value, colonText, {}) };
-    const auto sourceName { parts.size() > 0 ? parts.at (0).trim() : juce::String{} };
+    const auto sourceName { parts.size() > 0 ? parts.at (0).trim() : jam::String {} };
     const auto filterIndex { getValue (row, sourceName).isNotEmpty() ? 2 : 1 };
     const auto filterPart { parts.at (filterIndex) };
 
-    return filterPart.fromFirstOccurrenceOf (equalsText, false, false).trim();
+    return filterPart.from (equalsText, false).trim();
 }
 
-const Model::Element* Model::getPairedListItem (const Element& row, const juce::Identifier& column, int indent, int ordinal) const
+const Model::Element* Model::getPairedListItem (const Element& row, const jam::Identifier& column, int indent, int ordinal) const
 {
     static const auto listMarker { getReservedName (Id::list) };
 
@@ -461,16 +464,16 @@ int Model::getOwner (const Element& item)
     return *item.get<int> (isWrapper (item) ? Id::owner : Id::shape);
 }
 
-jam::Array<juce::String>
-Model::getTableOrigins (const Model& document, const juce::String& manifestOrigin)
+jam::Array<jam::String>
+Model::getTableOrigins (const Model& document, const jam::String& manifestOrigin)
 {
-    jam::Array<juce::String> tableOrigins;
+    jam::Array<jam::String> tableOrigins;
 
     for (auto* indexRow : document.getTableRows (Id::index))
     {
         const auto pathCell { document.getTableValue (*indexRow, Id::symbol) };
 
-        if (juce::File::createFileWithoutCheckingPath (pathCell).hasFileExtension (
+        if (juce::File::createFileWithoutCheckingPath (pathCell.toJuceString()).hasFileExtension (
                 Extensions::md)
             and pathCell.compare (manifestOrigin) != 0)
             tableOrigins.add (pathCell);
@@ -479,12 +482,11 @@ Model::getTableOrigins (const Model& document, const juce::String& manifestOrigi
     return tableOrigins;
 }
 
-Model::Model (const juce::String& text, const juce::File& newDocumentFile, const jam::HashMap<juce::Identifier, int>& newReflowWidths)
+Model::Model (const jam::String& text, const juce::File& newDocumentFile, jam::HashMap<jam::Identifier, int> newReflowWidths)
     : documentFile { newDocumentFile }
-    , reflowWidths (newReflowWidths)
+    , reflowWidths (std::move (newReflowWidths))
 {
-    const auto textView { jam::Strings::getView (text) };
-    Document::parse (textView.data(), static_cast<int> (textView.size()));
+    Document::parse (text.data(), static_cast<int> (text.size()));
     addOrigin (getManifestOrigin());
 
     addTables (documentFile.getParentDirectory(), getTableOrigins (*this, getManifestOrigin()));
@@ -494,7 +496,7 @@ Model::Model (const juce::String& text, const juce::File& newDocumentFile, const
         if (jam::MarkdownDocument::isTable (*table))
             table->add<bool> (Id::wiring,
                 not table->isTag (Id::index) and table->contains (Id::path)
-                    and table->get<juce::String> (Id::path)->compare (getManifestOrigin()) == 0
+                    and table->get<jam::String> (Id::path)->compare (getManifestOrigin()) == 0
                     and getTableCell (*table, Id::structure, Id::headerRow) != nullptr);
 
     for (const auto isIndexTable : { true, false })
@@ -592,34 +594,34 @@ void Model::addDescriptions (Model& document)
     {
         if (isBlockType (*child, map::BlockType::table))
         {
-            juce::String description;
+            jam::String description;
 
             if (precedingBoundToTable)
                 description = precedingBlock->getAllSubText();
 
-            child->add<juce::String> (Id::description, description);
+            child->add<jam::String> (Id::description, description);
         }
 
         const auto isNamedFence { isBlockType (*child, map::BlockType::codeBlock)
                                   and child->contains (Id::info)
-                                  and child->get<juce::String> (Id::info)->isNotEmpty() };
+                                  and child->get<jam::String> (Id::info)->isNotEmpty() };
 
         const auto boundToNextTable { child->nextSibling != nullptr
                                       and isBlockType (*child->nextSibling, map::BlockType::table)
                                       and (isBlockType (*child, map::BlockType::paragraph)
                                            or isBlockType (*child, map::BlockType::codeBlock))
-                                      and child->get<juce::String> (Id::path)->compare (
-                                              *child->nextSibling->get<juce::String> (Id::path)) == 0 };
+                                      and child->get<jam::String> (Id::path)->compare (
+                                              *child->nextSibling->get<jam::String> (Id::path)) == 0 };
 
         if (isNamedFence and not boundToNextTable)
-            child->add<juce::String> (Id::description, child->getAllSubText());
+            child->add<jam::String> (Id::description, child->getAllSubText());
 
         precedingBlock = child;
         precedingBoundToTable = boundToNextTable;
     }
 }
 
-void Model::addTables (const juce::File& parent, const jam::Array<juce::String>& tableOrigins)
+void Model::addTables (const juce::File& parent, const jam::Array<jam::String>& tableOrigins)
 {
     jam::Array<std::unique_ptr<jam::MarkdownDocument>> parsedTables;
     parsedTables.resize (tableOrigins.size());
@@ -628,12 +630,11 @@ void Model::addTables (const juce::File& parent, const jam::Array<juce::String>&
         [&parent, &tableOrigins, &parsedTables] (int index)
         {
             const auto& origin { tableOrigins.at (index) };
-            const auto file { parent.getChildFile (origin) };
+            const auto file { parent.getChildFile (origin.toJuceString()) };
 
             parsedTables.at (index) = jam::MarkdownDocument::parse (
-                file.loadFileAsString(), origin);
+                jam::String { file.loadFileAsString() }, origin);
         });
-
     for (auto& table : parsedTables)
         if (table != nullptr)
             appendChildren (std::move (*table));
@@ -641,12 +642,12 @@ void Model::addTables (const juce::File& parent, const jam::Array<juce::String>&
 
 void Model::addBindings (Element& scope, const Model& document, const Element& row)
 {
-    juce::String precedingBinding;
+    jam::String precedingBinding;
     addBindings (scope, precedingBinding, document, row);
 }
 
 void
-Model::addBindings (Element& scope, juce::String& precedingBinding, const Model& document, const Element& row)
+Model::addBindings (Element& scope, jam::String& precedingBinding, const Model& document, const Element& row)
 {
     static const auto listMarker { getReservedName (Id::list) };
 
@@ -659,14 +660,14 @@ Model::addBindings (Element& scope, juce::String& precedingBinding, const Model&
             for (auto* item : *block)
             {
                 const auto valueView { document.getValueView (*item) };
-                auto value { jam::Strings::fromView (valueView) };
+                jam::String value { valueView };
 
                 if (value.isEmpty() and item->id != listMarker)
-                    value = jam::Format::toCamelCase (precedingBinding);
+                    value = jam::String::toCamelCase (precedingBinding);
 
-                item->add<juce::String> (Id::value, value);
+                item->add<jam::String> (Id::value, value);
 
-                precedingBinding = document.isShape (row, value) ? juce::String{} : value;
+                precedingBinding = document.isShape (row, value) ? jam::String {} : value;
             }
 
         if (block->isTag (Id::blockquote))
@@ -697,11 +698,11 @@ void Model::addListCount (const Element& scope, int indent, jam::Array<int>& cou
         if (block->isTag (Id::ul))
             for (auto* item : *block)
                 if (item->id == listMarker
-                    and not document.isColumnAddress (row, *item->get<juce::String> (Id::value)))
+                    and not document.isColumnAddress (row, *item->get<jam::String> (Id::value)))
                 {
                     ++counts.at (indent);
 
-                    if (item->get<juce::String> (Id::value)->isEmpty())
+                    if (item->get<jam::String> (Id::value)->isEmpty())
                         ++blanks.at (indent);
                 }
 
@@ -718,7 +719,7 @@ void Model::addItem (Element& item, int indent, jam::Array<int>& ordinals,
     static const auto listMarker { getReservedName (Id::list) };
     static const auto descriptionMarker { getReservedName (Id::description) };
 
-    const auto blockText { *item.get<juce::String> (Id::value) };
+    const auto blockText { *item.get<jam::String> (Id::value) };
     const auto isShapeValue { document.isShape (row, blockText) };
 
     if (item.id == listMarker)
@@ -753,9 +754,9 @@ void Model::addItem (Element& item, int indent, jam::Array<int>& ordinals,
 
     if (isShapeValue)
     {
-        item.add<juce::String> (Id::templatePath,
-            document.getValue (row, jam::Format::getPreColon (blockText).trim()));
-        item.add<juce::String> (Id::info, jam::Format::getPostColon (blockText).trim());
+        item.add<jam::String> (Id::templatePath,
+            document.getValue (row, jam::String::getPreColon (blockText).trim()));
+        item.add<jam::String> (Id::info, jam::String::getPostColon (blockText).trim());
     }
 }
 
@@ -769,9 +770,9 @@ void Model::addParagraph (Element& block, int indent, jam::Array<int>& shapeOrdi
     {
         block.add<int> (Id::level, indent);
         block.add<int> (Id::line, shapeOrdinals.at (indent)++);
-        block.add<juce::String> (Id::templatePath,
-            document.getValue (row, jam::Format::getPreColon (blockText).trim()));
-        block.add<juce::String> (Id::info, jam::Format::getPostColon (blockText).trim());
+        block.add<jam::String> (Id::templatePath,
+            document.getValue (row, jam::String::getPreColon (blockText).trim()));
+        block.add<jam::String> (Id::info, jam::String::getPostColon (blockText).trim());
         block.add<int> (Id::shape, lineIndex);
         paragraphOwner.set (indent, lineIndex);
         bindingOwner.set (indent, lineIndex);
@@ -832,7 +833,7 @@ void Model::addMaps (const Model& document, const Element& row, Element& scope, 
                         if (auto* paragraph { document.getParagraph (row, indent, owner) })
                             item->add<int> (Id::shape, *paragraph->get<int> (Id::shape));
 
-                    if (item->get<juce::String> (Id::value)->isEmpty())
+                    if (item->get<jam::String> (Id::value)->isEmpty())
                         ++group.at (indent);
                 }
 
@@ -927,7 +928,7 @@ bool Model::isDescriptionProse (const Element& headerCell, const Element& cell, 
            and (literal == nullptr or cell.getAllSubText().compare (literal->getAllSubText()) != 0);
 }
 
-juce::String Model::getAuthoredText (const Element& headerCell, const Element& cell, const Element* literal) const
+jam::String Model::getAuthoredText (const Element& headerCell, const Element& cell, const Element* literal) const
 {
     if (isDescriptionProse (headerCell, cell, literal))
         return getJoinedValue (headerCell, cell, getRawText (cell, jam::Document::getSource()));
@@ -938,7 +939,7 @@ juce::String Model::getAuthoredText (const Element& headerCell, const Element& c
     return getJoinedValue (headerCell, cell, cell.getAllSubText());
 }
 
-juce::String Model::getAuthoredText (const Element& headerCell, const Element& row, const Element& cell) const
+jam::String Model::getAuthoredText (const Element& headerCell, const Element& row, const Element& cell) const
 {
     const auto* literal { getLiteral (cell) };
     const auto text { getAuthoredText (headerCell, cell, literal) };
@@ -953,17 +954,17 @@ juce::String Model::getAuthoredText (const Element& headerCell, const Element& r
     return text;
 }
 
-juce::String Model::getJoinedValue (const Element& headerCell, const Element& cell, const juce::String& value) const
+jam::String Model::getJoinedValue (const Element& headerCell, const Element& cell, const jam::String& value) const
 {
     if (reflowWidths.contains (headerCell.id) and not isFencedCell (cell))
-        return value.removeCharacters (juce::String::charToString (Chars::newline));
+        return value.replace (std::string_view { "\n" }, {});
 
     return value;
 }
 
 void Model::addValue (const Element& headerCell, const Element& row, Element& cell)
 {
-    juce::String transform;
+    jam::String transform;
 
     if (auto* formatCell { cell.nextSibling })
         if (formatCell->id == Id::format)
@@ -979,9 +980,9 @@ void Model::addValue (const Element& headerCell, const Element& row, Element& ce
         value = Transforms::getTransformed (transform, value, {});
 
     if (literal != nullptr and not isDescriptionColumn (headerCell.id))
-        value = jam::Format::toLiteral (value);
+        value = jam::String::toLiteral (value);
 
-    cell.add<juce::String> (Id::value, value);
+    cell.add<jam::String> (Id::value, value);
 }
 
 void Model::addValues (const Element& headerRow, Element& row)
@@ -990,39 +991,39 @@ void Model::addValues (const Element& headerRow, Element& row)
         addValue (*headerRow.getChildByID (cell->id), row, *cell);
 }
 
-const Model::Element* Model::getUnnamedTable (const juce::String& declaredPath) const
+const Model::Element* Model::getUnnamedTable (const jam::String& declaredPath) const
 {
     jam::Array<const Element*> fileTables;
 
     for (auto* candidate : *this)
         if (isBlockType (*candidate, map::BlockType::table) and not candidate->isTag (Id::index))
             if (candidate->contains (Id::path)
-                and candidate->get<juce::String> (Id::path)->compare (declaredPath) == 0)
+                and candidate->get<jam::String> (Id::path)->compare (declaredPath) == 0)
                 fileTables.add (candidate);
 
     if (fileTables.size() == 1)
         return fileTables.at (0);
 
-    const auto fileStem { juce::File::createFileWithoutCheckingPath (declaredPath)
-                              .getFileNameWithoutExtension() };
+    const jam::String fileStem { juce::File::createFileWithoutCheckingPath (declaredPath.toJuceString())
+                                     .getFileNameWithoutExtension() };
 
     for (auto* candidate : fileTables)
-        if (candidate->id == juce::Identifier (jam::Format::toValidID (fileStem)))
+        if (candidate->id == jam::Identifier (jam::String::toValidId (fileStem).c_str()))
             return candidate;
 
     return nullptr;
 }
 
-const Model::Element* Model::getTable (const juce::String& declaredPath, const juce::String& tableName) const
+const Model::Element* Model::getTable (const jam::String& declaredPath, const jam::String& tableName) const
 {
     if (tableName.isNotEmpty())
     {
-        const juce::Identifier tableId { jam::Format::toValidID (tableName) };
+        const jam::Identifier tableId { jam::String::toValidId (tableName).c_str() };
 
         for (auto* candidate : *this)
             if (candidate->id == tableId)
                 if (candidate->contains (Id::path)
-                    and candidate->get<juce::String> (Id::path)->compare (declaredPath) == 0)
+                    and candidate->get<jam::String> (Id::path)->compare (declaredPath) == 0)
                     return candidate;
 
         return nullptr;

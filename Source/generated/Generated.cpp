@@ -21,100 +21,94 @@ namespace Id
 {
 /*_____________________________________________________________________________*/
 
-/**
- * @brief Identifier and transform-name constants CAST stamps and reads.
- *
- * juce::Identifier entries are the provenance and state keys the engine
- * stamps at parse and reads by name (§11.1). juce::String entries name the
- * transform operations a format cell may declare (§8).
- */
+/** @brief Identifier and transform-name constants CAST stamps and reads. */
 
-    const juce::Identifier argument          { juce::String::fromUTF8 ("argument") };
-    const juce::Identifier assumeFilename    { juce::String::fromUTF8 ("assume-filename") };
-    const juce::String     backgroundPrefix  { juce::String::fromUTF8 (".background") };
-    const juce::Identifier banner            { juce::String::fromUTF8 ("banner") };
-    const juce::Identifier bannerClose       { juce::String::fromUTF8 ("bannerClose") };
-    const juce::Identifier bannerOpen        { juce::String::fromUTF8 ("bannerOpen") };
-    const juce::Identifier begin             { juce::String::fromUTF8 ("begin") };
-    const juce::Identifier blockClose        { juce::String::fromUTF8 ("blockClose") };
-    const juce::Identifier blockLine         { juce::String::fromUTF8 ("blockLine") };
-    const juce::Identifier blockOpen         { juce::String::fromUTF8 ("blockOpen") };
-    const juce::Identifier bundleColumn      { juce::String::fromUTF8 ("bundle-column") };
-    const juce::Identifier chain             { juce::String::fromUTF8 ("chain") };
-    const juce::Identifier date              { juce::String::fromUTF8 ("date") };
-    const juce::String     dmg               { juce::String::fromUTF8 ("dmg") };
-    const juce::Identifier doubleDash        { juce::String::fromUTF8 ("--") };
-    const juce::String     dsStore           { juce::String::fromUTF8 (".DS_Store") };
-    const juce::Identifier firstRow          { juce::String::fromUTF8 ("first-row") };
-    const juce::String     hdiutil           { juce::String::fromUTF8 ("hdiutil") };
-    const juce::Identifier help              { juce::String::fromUTF8 ("help") };
-    const juce::Identifier iconSize          { juce::String::fromUTF8 ("icon-size") };
-    const juce::Identifier linkColumn        { juce::String::fromUTF8 ("link-column") };
-    const juce::Identifier p                 { juce::String::fromUTF8 ("p") };
-    const juce::Identifier pack              { juce::String::fromUTF8 ("pack") };
-    const juce::Identifier rowSpacing        { juce::String::fromUTF8 ("row-spacing") };
-    const juce::Identifier syncBoundary      { juce::String::fromUTF8 ("boundary") };
-    const juce::Identifier brief             { juce::String::fromUTF8 ("brief") };
-    const juce::Identifier filePrefix        { juce::String::fromUTF8 ("filePrefix") };
-    const juce::Identifier flag              { juce::String::fromUTF8 ("flag") };
-    const juce::String     fromCodepoint     { juce::String::fromUTF8 ("from codepoint") };
-    const juce::String     fromUTF8          { juce::String::fromUTF8 ("from UTF8") };
-    const juce::Identifier identity          { juce::String::fromUTF8 ("identity") };
-    const juce::Identifier ignore            { juce::String::fromUTF8 ("ignore") };
-    const juce::Identifier inPlace           { juce::String::fromUTF8 ("i") };
-    const juce::String     join              { juce::String::fromUTF8 ("join") };
-    const juce::Identifier kernel            { juce::String::fromUTF8 ("kernel") };
-    const juce::Identifier lineWrap          { juce::String::fromUTF8 ("line-wrap") };
-    const juce::Identifier list              { juce::String::fromUTF8 ("list") };
-    const juce::Identifier macroPrefix       { juce::String::fromUTF8 ("macroPrefix") };
-    const juce::Identifier noBanner          { juce::String::fromUTF8 ("no-banner") };
-    const juce::Identifier noFormat          { juce::String::fromUTF8 ("no-format") };
-    const juce::Identifier owner             { juce::String::fromUTF8 ("owner") };
-    const juce::Identifier placeholder       { juce::String::fromUTF8 ("placeholder") };
-    const juce::Identifier rows              { juce::String::fromUTF8 ("rows") };
-    const juce::Identifier separator         { juce::String::fromUTF8 ("separator") };
-    const juce::Identifier cast              { juce::String::fromUTF8 ("cast") };
-    const juce::Identifier patch             { juce::String::fromUTF8 ("patch") };
-    const juce::Identifier resources         { juce::String::fromUTF8 ("resources") };
-    const juce::Identifier submodule         { juce::String::fromUTF8 ("submodule") };
-    const juce::Identifier symbol            { juce::String::fromUTF8 ("symbol") };
-    const juce::Identifier sync              { juce::String::fromUTF8 ("sync") };
-    const juce::Identifier tables            { juce::String::fromUTF8 ("tables") };
-    const juce::Identifier templatePath      { juce::String::fromUTF8 ("template") };
-    const juce::String     toCamel           { juce::String::fromUTF8 ("to camel") };
-    const juce::String     toCodepoint       { juce::String::fromUTF8 ("to codepoint") };
-    const juce::Identifier toComment         { juce::String::fromUTF8 ("toComment") };
-    const juce::Identifier toCommentBlock    { juce::String::fromUTF8 ("toCommentBlock") };
-    const juce::String     toFileName        { juce::String::fromUTF8 ("to file name") };
-    const juce::String     toHex             { juce::String::fromUTF8 ("to hex") };
-    const juce::String     toKebab           { juce::String::fromUTF8 ("to kebab") };
-    const juce::Identifier tokenModule       { juce::String::fromUTF8 ("module") };
-    const juce::String     toLiteral         { juce::String::fromUTF8 ("to literal") };
-    const juce::Identifier toolchain         { juce::String::fromUTF8 ("toolchain") };
-    const juce::String     toPascal          { juce::String::fromUTF8 ("to pascal") };
-    const juce::String     toScreamingSnake  { juce::String::fromUTF8 ("to screaming snake") };
-    const juce::String     toSnake           { juce::String::fromUTF8 ("to snake") };
-    const juce::String     toTitle           { juce::String::fromUTF8 ("to title") };
-    const juce::String     toUpper           { juce::String::fromUTF8 ("to upper") };
-    const juce::String     toUTF8            { juce::String::fromUTF8 ("to UTF8") };
-    const juce::Identifier windowLeft        { juce::String::fromUTF8 ("window-left") };
-    const juce::Identifier windowTop         { juce::String::fromUTF8 ("window-top") };
-    const juce::Identifier console           { juce::String::fromUTF8 ("console") };
-    const juce::Identifier errorCount        { juce::String::fromUTF8 ("errorCount") };
-    const juce::Identifier exitCode          { juce::String::fromUTF8 ("exitCode") };
-    const juce::Identifier footer            { juce::String::fromUTF8 ("footer") };
-    const juce::Identifier isRunning         { juce::String::fromUTF8 ("isRunning") };
-    const juce::Identifier minColumns        { juce::String::fromUTF8 ("minColumns") };
-    const juce::Identifier minRows           { juce::String::fromUTF8 ("minRows") };
-    const juce::Identifier progress          { juce::String::fromUTF8 ("progress") };
-    const juce::Identifier projectInfo       { juce::String::fromUTF8 ("project_info") };
-    const juce::Identifier projectName       { juce::String::fromUTF8 ("projectName") };
-    const juce::Identifier warningCount      { juce::String::fromUTF8 ("warningCount") };
-    const juce::Identifier wiring            { juce::String::fromUTF8 ("wiring") };
-    const juce::Identifier word              { juce::String::fromUTF8 ("word") };
-    const juce::String     zip               { juce::String::fromUTF8 ("zip") };
-    const juce::Identifier closeWhenFinished { juce::String::fromUTF8 ("closeWhenFinished") };
-    const juce::Identifier preferences       { juce::String::fromUTF8 ("preferences") };
+    const jam::Identifier argument          { "argument" };
+    const jam::Identifier assumeFilename    { "assume-filename" };
+    const jam::Identifier backgroundPrefix  { ".background" };
+    const jam::Identifier banner            { "banner" };
+    const jam::Identifier bannerClose       { "bannerClose" };
+    const jam::Identifier bannerOpen        { "bannerOpen" };
+    const jam::Identifier begin             { "begin" };
+    const jam::Identifier blockClose        { "blockClose" };
+    const jam::Identifier blockLine         { "blockLine" };
+    const jam::Identifier blockOpen         { "blockOpen" };
+    const jam::Identifier bundleColumn      { "bundle-column" };
+    const jam::Identifier chain             { "chain" };
+    const jam::Identifier date              { "date" };
+    const jam::Identifier dmg               { "dmg" };
+    const jam::Identifier doubleDash        { "--" };
+    const jam::Identifier dsStore           { ".DS_Store" };
+    const jam::Identifier firstRow          { "first-row" };
+    const jam::Identifier hdiutil           { "hdiutil" };
+    const jam::Identifier help              { "help" };
+    const jam::Identifier iconSize          { "icon-size" };
+    const jam::Identifier linkColumn        { "link-column" };
+    const jam::Identifier p                 { "p" };
+    const jam::Identifier pack              { "pack" };
+    const jam::Identifier rowSpacing        { "row-spacing" };
+    const jam::Identifier syncBoundary      { "boundary" };
+    const jam::Identifier brief             { "brief" };
+    const jam::Identifier filePrefix        { "filePrefix" };
+    const jam::Identifier flag              { "flag" };
+    const jam::Identifier fromCodepoint     { "from codepoint" };
+    const jam::Identifier fromUTF8          { "from UTF8" };
+    const jam::Identifier identity          { "identity" };
+    const jam::Identifier ignore            { "ignore" };
+    const jam::Identifier inPlace           { "i" };
+    const jam::Identifier join              { "join" };
+    const jam::Identifier kernel            { "kernel" };
+    const jam::Identifier lineWrap          { "line-wrap" };
+    const jam::Identifier list              { "list" };
+    const jam::Identifier macroPrefix       { "macroPrefix" };
+    const jam::Identifier noBanner          { "no-banner" };
+    const jam::Identifier noFormat          { "no-format" };
+    const jam::Identifier owner             { "owner" };
+    const jam::Identifier placeholder       { "placeholder" };
+    const jam::Identifier rows              { "rows" };
+    const jam::Identifier separator         { "separator" };
+    const jam::Identifier cast              { "cast" };
+    const jam::Identifier patch             { "patch" };
+    const jam::Identifier resources         { "resources" };
+    const jam::Identifier submodule         { "submodule" };
+    const jam::Identifier symbol            { "symbol" };
+    const jam::Identifier sync              { "sync" };
+    const jam::Identifier tables            { "tables" };
+    const jam::Identifier templatePath      { "template" };
+    const jam::Identifier toCamel           { "to camel" };
+    const jam::Identifier toCodepoint       { "to codepoint" };
+    const jam::Identifier toComment         { "toComment" };
+    const jam::Identifier toCommentBlock    { "toCommentBlock" };
+    const jam::Identifier toFileName        { "to file name" };
+    const jam::Identifier toHex             { "to hex" };
+    const jam::Identifier toKebab           { "to kebab" };
+    const jam::Identifier tokenModule       { "module" };
+    const jam::Identifier toLiteral         { "to literal" };
+    const jam::Identifier toolchain         { "toolchain" };
+    const jam::Identifier toPascal          { "to pascal" };
+    const jam::Identifier toScreamingSnake  { "to screaming snake" };
+    const jam::Identifier toSnake           { "to snake" };
+    const jam::Identifier toTitle           { "to title" };
+    const jam::Identifier toUpper           { "to upper" };
+    const jam::Identifier toUTF8            { "to UTF8" };
+    const jam::Identifier windowLeft        { "window-left" };
+    const jam::Identifier windowTop         { "window-top" };
+    const jam::Identifier console           { "console" };
+    const jam::Identifier errorCount        { "errorCount" };
+    const jam::Identifier exitCode          { "exitCode" };
+    const jam::Identifier footer            { "footer" };
+    const jam::Identifier isRunning         { "isRunning" };
+    const jam::Identifier minColumns        { "minColumns" };
+    const jam::Identifier minRows           { "minRows" };
+    const jam::Identifier progress          { "progress" };
+    const jam::Identifier projectInfo       { "project_info" };
+    const jam::Identifier projectName       { "projectName" };
+    const jam::Identifier warningCount      { "warningCount" };
+    const jam::Identifier wiring            { "wiring" };
+    const jam::Identifier word              { "word" };
+    const jam::Identifier zip               { "zip" };
+    const jam::Identifier closeWhenFinished { "closeWhenFinished" };
+    const jam::Identifier preferences       { "preferences" };
 
 /**______________________________END OF NAMESPACE______________________________*/
 }// namespace Id
@@ -124,15 +118,15 @@ namespace files
 
 /** @brief File and directory names CAST reads and writes: manifest, help, banner, style files, stdin name, sync info. */
 
-const juce::String castDirectory       { juce::String::fromUTF8 ("cast") };
-const juce::String castFormat          { juce::String::fromUTF8 (".cast-format") };
-const juce::String castFormatAlternate { juce::String::fromUTF8 ("_cast-format") };
-const juce::String castHelp            { juce::String::fromUTF8 ("HELP.frame") };
-const juce::String castOutput          { juce::String::fromUTF8 ("cast-output.md") };
-const juce::String standardInput       { juce::String::fromUTF8 ("<stdin>") };
-const juce::String parameters          { juce::String::fromUTF8 ("parameters.md") };
-const juce::String settings            { juce::String::fromUTF8 ("settings.md") };
-const juce::String userModulesInfo     { juce::String::fromUTF8 ("user-modules-info.md") };
+const jam::Identifier castDirectory       { "cast" };
+const jam::Identifier castFormat          { ".cast-format" };
+const jam::Identifier castFormatAlternate { "_cast-format" };
+const jam::Identifier castHelp            { "HELP.frame" };
+const jam::Identifier castOutput          { "cast-output.md" };
+const jam::Identifier standardInput       { "<stdin>" };
+const jam::Identifier parameters          { "parameters.md" };
+const jam::Identifier settings            { "settings.md" };
+const jam::Identifier userModulesInfo     { "user-modules-info.md" };
 
 /**______________________________END OF NAMESPACE______________________________*/
 }// namespace files
@@ -140,18 +134,18 @@ namespace map
 {
 /*_____________________________________________________________________________*/
 
-const jam::HashMap<juce::String, juce::String> banner
+const jam::HashMap<jam::String, jam::String> banner
 {
-    { juce::String::fromUTF8 ("blueMana"),         juce::String::fromUTF8 ("\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88  \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88  \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88  \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88") },
-    { juce::String::fromUTF8 ("helloSummer"),      juce::String::fromUTF8 ("\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88  \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88  \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88  \xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91") },
-    { juce::String::fromUTF8 ("highBlue"),         juce::String::fromUTF8 ("\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88    \xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91  \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88    \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88  \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88    \xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91      \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88    ") },
-    { juce::String::fromUTF8 ("aquarius"),         juce::String::fromUTF8 ("\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88          \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88  \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88      \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88    ") },
-    { juce::String::fromUTF8 ("homeworld"),        juce::String::fromUTF8 ("\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88          \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88  \xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88      \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88    ") },
-    { juce::String::fromUTF8 ("oceanBlue"),        juce::String::fromUTF8 ("\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88    \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88  \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88    \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88  \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88    \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88      \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88    ") },
-    { juce::String::fromUTF8 ("swimmer"),          juce::String::fromUTF8 ("\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88  \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88    \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88  \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88      \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88    ") },
-    { juce::String::fromUTF8 ("wayBeyondTheBlue"), juce::String::fromUTF8 ("\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91  \xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91    \xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91  \xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91      \xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91    ") },
+    { jam::String { "blueMana"         }, jam::String { "\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88  \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88  \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88  \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88" } },
+    { jam::String { "helloSummer"      }, jam::String { "\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88  \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88  \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88  \xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91" } },
+    { jam::String { "highBlue"         }, jam::String { "\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88    \xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91  \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88    \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88  \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88    \xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91      \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88    " } },
+    { jam::String { "aquarius"         }, jam::String { "\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88          \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88  \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88      \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88    " } },
+    { jam::String { "homeworld"        }, jam::String { "\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88          \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88  \xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88      \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88    " } },
+    { jam::String { "oceanBlue"        }, jam::String { "\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88    \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88  \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88    \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88  \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88    \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88      \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88    " } },
+    { jam::String { "swimmer"          }, jam::String { "\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88  \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88    \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88  \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88      \xe2\x96\x88\xe2\x96\x88\xe2\x96\x88\xe2\x96\x88    " } },
+    { jam::String { "wayBeyondTheBlue" }, jam::String { "\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91  \xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91    \xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91  \xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91      \xe2\x96\x91\xe2\x96\x91\xe2\x96\x91\xe2\x96\x91    " } },
 };
-const jam::HashMap<juce::String, juce::String> manifestSyntax
+const jam::HashMap<jam::String, jam::String> manifestSyntax
 {
     { "CMakeLists.txt", ".cmake" },
     { "bunfig.toml",    ".toml" },

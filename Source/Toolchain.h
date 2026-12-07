@@ -24,7 +24,7 @@ struct Toolchain
      *                @p command.
      * @returns @p command followed by the arguments of @p flag.
      */
-    static juce::StringArray getToolchainArguments (const juce::String& command, const juce::String& flag);
+    static jam::Strings getToolchainArguments (std::string_view command, std::string_view flag);
 
     /**
      * @brief Runs @p arguments as a child process in @p workingDirectory,
@@ -38,7 +38,7 @@ struct Toolchain
      * @returns juce::Result::ok() when the process exits zero, or a
      *          failure naming @p diagnosticLine.
      */
-    static juce::Result runProcess (const juce::StringArray& arguments, const juce::File& workingDirectory, const juce::String& diagnosticLine, int depth = 0);
+    static juce::Result runProcess (const jam::Strings& arguments, const juce::File& workingDirectory, std::string_view diagnosticLine, int depth = 0);
 
     /**
      * @brief Returns the current toolchain nesting depth from the `CAST_DEPTH` environment variable.
@@ -60,7 +60,7 @@ struct Toolchain
      * @param depth  Number of nesting levels.
      * @returns UTF-8 prefix string of repeated vertical guide units.
      */
-    static std::string getTreeGuide (int depth);
+    static jam::String getTreeGuide (int depth);
 
     /**
      * @brief Formats an echoed command line prefixed with the tree guide for @p depth and prompt marker.
@@ -68,7 +68,7 @@ struct Toolchain
      * @param commandLine  Command string to echo.
      * @returns Formatted UTF-8 echo line.
      */
-    static std::string getEchoLine (int depth, const juce::String& commandLine);
+    static jam::String getEchoLine (int depth, std::string_view commandLine);
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Toolchain)
 };

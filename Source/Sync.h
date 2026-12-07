@@ -52,7 +52,7 @@ private:
      * @param relativePath The root-relative path to normalize.
      * @returns @p relativePath with every backslash replaced by a slash.
      */
-    static juce::String getNormalizedPath (const juce::String& relativePath);
+    static jam::String getNormalizedPath (const jam::String& relativePath);
 
     /**
      * @brief Resolves both roots' own @c filePrefix, scope-name sets
@@ -100,11 +100,11 @@ private:
      *          failing gate's result.
      */
     static juce::Result isSubmoduleDeclared (const juce::File& sourceRoot, const juce::File& targetRoot,
-        const Model& sourceInfo, const Model& targetInfo, const jam::HashSet<juce::String>& sourceKernelNames,
-        const jam::HashSet<juce::String>& targetKernelNames,
-        const jam::HashSet<juce::String>& sourceKernelSubmodulePaths,
-        const jam::HashSet<juce::String>& targetKernelSubmodulePaths, const juce::String& sourceFilePrefix,
-        const juce::String& targetFilePrefix);
+        const Model& sourceInfo, const Model& targetInfo, const jam::HashSet<jam::String>& sourceKernelNames,
+        const jam::HashSet<jam::String>& targetKernelNames,
+        const jam::HashSet<jam::String>& sourceKernelSubmodulePaths,
+        const jam::HashSet<jam::String>& targetKernelSubmodulePaths, const jam::String& sourceFilePrefix,
+        const jam::String& targetFilePrefix);
 
     /**
      * @brief Checks the kernel-presence, prefix-declared, and
@@ -130,9 +130,9 @@ private:
      *          the first failing gate's result.
      */
     static juce::Result isKernelDeclared (const juce::File& sourceRoot, const juce::File& targetRoot,
-        const juce::String& sourceFilePrefix, const juce::String& targetFilePrefix,
-        const jam::HashSet<juce::String>& sourceDeclaredNames, const jam::HashSet<juce::String>& targetDeclaredNames,
-        const jam::HashSet<juce::String>& sourceKernelNames, const jam::HashSet<juce::String>& targetKernelNames);
+        const jam::String& sourceFilePrefix, const jam::String& targetFilePrefix,
+        const jam::HashSet<jam::String>& sourceDeclaredNames, const jam::HashSet<jam::String>& targetDeclaredNames,
+        const jam::HashSet<jam::String>& sourceKernelNames, const jam::HashSet<jam::String>& targetKernelNames);
 
     /**
      * @brief Builds the ordered replacement pairs and the source's own
@@ -152,8 +152,8 @@ private:
      *          transform all succeed, or the first failure's result.
      */
     static juce::Result runWalk (const juce::File& sourceRoot, const juce::File& targetRoot,
-        const Model& sourceInfo, const Model& targetInfo, const juce::String& sourceFilePrefix,
-        const juce::String& targetFilePrefix, const jam::MarkdownWriter& formatter);
+        const Model& sourceInfo, const Model& targetInfo, const jam::String& sourceFilePrefix,
+        const jam::String& targetFilePrefix, const jam::MarkdownWriter& formatter);
 
     /**
      * @brief Runs getContaminationCheck() over every one of @p sourceFiles,
@@ -179,8 +179,8 @@ private:
      */
     static juce::Result runContamination (const jam::Array<juce::File>& sourceFiles, const juce::File& sourceRoot,
         const Model& sourceInfo, const Model& targetInfo, const jam::Array<const Model::Element*>& identityRows,
-        const std::pair<juce::String, juce::String>& namespaceSpacePair,
-        const std::pair<juce::String, juce::String>& namespaceColonPair);
+        const std::pair<jam::String, jam::String>& namespaceSpacePair,
+        const std::pair<jam::String, jam::String>& namespaceColonPair);
 
     /**
      * @brief Runs getSyncOutcome() over every one of @p sourceFiles, one
@@ -210,11 +210,11 @@ private:
      * @returns Each file's own getSyncOutcome() result, in @p sourceFiles'
      *          own order.
      */
-    static jam::Array<std::pair<juce::String, juce::String>> getSyncResults (const jam::Array<juce::File>& sourceFiles,
-        const juce::File& sourceRoot, const juce::File& targetRoot, const juce::String& sourceFilePrefix,
-        const juce::String& targetFilePrefix, const Model& sourceInfo, const Model& targetInfo,
-        const jam::Array<const Model::Element*>& identityRows, const std::pair<juce::String, juce::String>& namespaceSpacePair,
-        const std::pair<juce::String, juce::String>& namespaceColonPair, const jam::MarkdownWriter& formatter);
+    static jam::Array<std::pair<jam::String, jam::String>> getSyncResults (const jam::Array<juce::File>& sourceFiles,
+        const juce::File& sourceRoot, const juce::File& targetRoot, const jam::String& sourceFilePrefix,
+        const jam::String& targetFilePrefix, const Model& sourceInfo, const Model& targetInfo,
+        const jam::Array<const Model::Element*>& identityRows, const std::pair<jam::String, jam::String>& namespaceSpacePair,
+        const std::pair<jam::String, jam::String>& namespaceColonPair, const jam::MarkdownWriter& formatter);
 
     /**
      * @brief Runs getSyncResults(), collects every written path, and, when
@@ -243,10 +243,10 @@ private:
      *          the first failure's result.
      */
     static juce::Result runTransform (const jam::Array<juce::File>& sourceFiles, const juce::File& sourceRoot,
-        const juce::File& targetRoot, const juce::String& sourceFilePrefix, const juce::String& targetFilePrefix,
+        const juce::File& targetRoot, const jam::String& sourceFilePrefix, const jam::String& targetFilePrefix,
         const Model& sourceInfo, const Model& targetInfo, const jam::Array<const Model::Element*>& identityRows,
-        const std::pair<juce::String, juce::String>& namespaceSpacePair,
-        const std::pair<juce::String, juce::String>& namespaceColonPair, const jam::MarkdownWriter& formatter);
+        const std::pair<jam::String, jam::String>& namespaceSpacePair,
+        const std::pair<jam::String, jam::String>& namespaceColonPair, const jam::MarkdownWriter& formatter);
 
     /**
      * @brief Returns @p info's own identity row keyed @p key's own
@@ -256,7 +256,7 @@ private:
      * @param key  The identity row's own key.
      * @returns @p key's own resolved value in @p info.
      */
-    static juce::String getIdentityValue (const Model& info, const juce::String& key);
+    static jam::String getIdentityValue (const Model& info, const jam::String& key);
 
     /**
      * @brief Returns @p key's own value in each of @p sourceInfo and
@@ -268,8 +268,8 @@ private:
      * @returns @p key's own source value paired with its own target
      *          value.
      */
-    static std::pair<juce::String, juce::String>
-    getIdentityValues (const Model& sourceInfo, const Model& targetInfo, const juce::String& key);
+    static std::pair<jam::String, jam::String>
+    getIdentityValues (const Model& sourceInfo, const Model& targetInfo, const jam::String& key);
 
     /**
      * @brief Builds the @c "namespace <source>" to @c "namespace <target>"
@@ -280,8 +280,8 @@ private:
      * @returns The composed source text paired with the composed target
      *          text.
      */
-    static std::pair<juce::String, juce::String>
-    getNamespaceSpacePair (const juce::String& sourceValue, const juce::String& targetValue);
+    static std::pair<jam::String, jam::String>
+    getNamespaceSpacePair (const jam::String& sourceValue, const jam::String& targetValue);
 
     /**
      * @brief Builds the @c "<source>::" to @c "<target>::" composed pair.
@@ -291,8 +291,8 @@ private:
      * @returns The composed source text paired with the composed target
      *          text.
      */
-    static std::pair<juce::String, juce::String>
-    getNamespaceColonPair (const juce::String& sourceValue, const juce::String& targetValue);
+    static std::pair<jam::String, jam::String>
+    getNamespaceColonPair (const jam::String& sourceValue, const jam::String& targetValue);
 
     /**
      * @brief Returns every identity row present in both @p sourceInfo and
@@ -326,7 +326,7 @@ private:
      * @returns @p row's own source value paired with its own target
      *          value.
      */
-    static std::pair<juce::String, juce::String>
+    static std::pair<jam::String, jam::String>
     getRowPair (const Model& sourceInfo, const Model& targetInfo, const Model::Element* row);
 
     /**
@@ -371,7 +371,7 @@ private:
      * @returns @p source's own length, or @c -1 when @p pending is
      *          @c false.
      */
-    static int getPendingLength (bool pending, const juce::String& source) noexcept;
+    static int getPendingLength (bool pending, const jam::String& source) noexcept;
 
     /**
      * @brief Returns @p identityRows' own row at @p rowIndex's own source
@@ -410,8 +410,8 @@ private:
      */
     template <typename Visitor>
     static void forEachIdentityPair (const Model& sourceInfo, const Model& targetInfo,
-        const jam::Array<const Model::Element*>& identityRows, const std::pair<juce::String, juce::String>& namespaceSpacePair,
-        const std::pair<juce::String, juce::String>& namespaceColonPair, Visitor&& visit)
+        const jam::Array<const Model::Element*>& identityRows, const std::pair<jam::String, jam::String>& namespaceSpacePair,
+        const std::pair<jam::String, jam::String>& namespaceColonPair, Visitor&& visit)
     {
         int rowIndex { 0 };
         auto spacePending { true };
@@ -456,10 +456,10 @@ private:
      * @param text               The text every pair is applied to.
      * @returns @p text, transformed by every pair in merged order.
      */
-    static juce::String getTransformedText (const juce::String& text, const Model& sourceInfo,
+    static jam::String getTransformedText (const jam::String& text, const Model& sourceInfo,
         const Model& targetInfo, const jam::Array<const Model::Element*>& identityRows,
-        const std::pair<juce::String, juce::String>& namespaceSpacePair,
-        const std::pair<juce::String, juce::String>& namespaceColonPair);
+        const std::pair<jam::String, jam::String>& namespaceSpacePair,
+        const std::pair<jam::String, jam::String>& namespaceColonPair);
 
     /**
      * @brief Returns the first pair's own target value that @p text
@@ -479,10 +479,10 @@ private:
      * @returns The first target value @p text already contains, or an
      *          empty string when @p text is clean.
      */
-    static juce::String getContaminationToken (const juce::String& text, const Model& sourceInfo,
+    static jam::String getContaminationToken (const jam::String& text, const Model& sourceInfo,
         const Model& targetInfo, const jam::Array<const Model::Element*>& identityRows,
-        const std::pair<juce::String, juce::String>& namespaceSpacePair,
-        const std::pair<juce::String, juce::String>& namespaceColonPair);
+        const std::pair<jam::String, jam::String>& namespaceSpacePair,
+        const std::pair<jam::String, jam::String>& namespaceColonPair);
 
     /**
      * @brief Returns every module row's own name declared in @p info,
@@ -491,7 +491,7 @@ private:
      * @param info The parsed info file whose module table is read.
      * @returns @p info's own declared module names.
      */
-    static jam::HashSet<juce::String> getDeclaredModuleNames (const Model& info);
+    static jam::HashSet<jam::String> getDeclaredModuleNames (const Model& info);
 
     /**
      * @brief Returns every @c ## module row's own name whose @c class cell
@@ -503,7 +503,7 @@ private:
      *             tables are read.
      * @returns @p info's own @c kernel-classed scope names.
      */
-    static jam::HashSet<juce::String> getKernelModuleNames (const Model& info);
+    static jam::HashSet<jam::String> getKernelModuleNames (const Model& info);
 
     /**
      * @brief Returns every @c ## ignore row's own value in @p info.
@@ -511,7 +511,7 @@ private:
      * @param info The parsed info file whose ignore table is read.
      * @returns @p info's own ignore patterns, in authored order.
      */
-    static jam::Array<juce::String> getIgnorePatterns (const Model& info);
+    static jam::Array<jam::String> getIgnorePatterns (const Model& info);
 
     /**
      * @brief Returns @p row's own root-relative submodule path from its
@@ -521,7 +521,7 @@ private:
      * @param row  The @c ## submodule row whose path is built.
      * @returns The root-relative path of @p row's own file.
      */
-    static juce::String getSubmodulePath (const Model& info, const Model::Element& row);
+    static jam::String getSubmodulePath (const Model& info, const Model::Element& row);
 
     /**
      * @brief Returns the root-directory table identifiers synced alongside
@@ -529,7 +529,7 @@ private:
      *
      * @returns The root-directory table identifiers, in canonical order.
      */
-    static const jam::Array<juce::Identifier>& getDirectoryTables();
+    static const jam::Array<jam::Identifier>& getDirectoryTables();
 
     /**
      * @brief Returns @p row's own root-relative directory-table path -- its
@@ -540,7 +540,7 @@ private:
      * @param row     The directory-table row whose path is built.
      * @returns The root-relative path of @p row's own file.
      */
-    static juce::String getDirectoryPath (const Model& info, const juce::Identifier& tableId, const Model::Element& row);
+    static jam::String getDirectoryPath (const Model& info, const jam::Identifier& tableId, const Model::Element& row);
 
     /**
      * @brief Returns every declared root-relative path under @p kernelNames
@@ -552,8 +552,8 @@ private:
      * @param kernelNames The kernel-classed directory names to include.
      * @returns @p info's own declared paths under @p kernelNames.
      */
-    static jam::HashSet<juce::String> getDeclaredSubmodulePaths (const Model& info,
-        const jam::HashSet<juce::String>& kernelNames);
+    static jam::HashSet<jam::String> getDeclaredSubmodulePaths (const Model& info,
+        const jam::HashSet<jam::String>& kernelNames);
 
     /**
      * @brief Returns every @c kernel-classed row's own root-relative path
@@ -565,7 +565,7 @@ private:
      *             tables are read.
      * @returns @p info's own @c kernel-classed synced paths.
      */
-    static jam::HashSet<juce::String> getKernelSubmodulePaths (const Model& info);
+    static jam::HashSet<jam::String> getKernelSubmodulePaths (const Model& info);
 
     /**
      * @brief Answers whether @p relativePath matches any of @p patterns,
@@ -576,7 +576,7 @@ private:
      * @param patterns     The ignore patterns to match against.
      * @returns @c true when @p relativePath matches at least one pattern.
      */
-    static bool isIgnored (const juce::String& relativePath, const jam::Array<juce::String>& patterns);
+    static bool isIgnored (const jam::String& relativePath, const jam::Array<jam::String>& patterns);
 
     /**
      * @brief Returns every file under every one of @p kernelNames' own
@@ -587,7 +587,7 @@ private:
      * @param kernelNames The @c kernel-classed module names to walk.
      * @returns Every file found under @p kernelNames' own directories.
      */
-    static jam::Array<juce::File> getKernelFiles (const juce::File& root, const jam::HashSet<juce::String>& kernelNames);
+    static jam::Array<juce::File> getKernelFiles (const juce::File& root, const jam::HashSet<jam::String>& kernelNames);
 
     /**
      * @brief Returns the root-relative path of every file under
@@ -600,8 +600,8 @@ private:
      * @param ignorePatterns The @c ## ignore patterns that drop a path.
      * @returns The @c /-normalized, root-relative paths on disk.
      */
-    static jam::HashSet<juce::String> getDiskPaths (const juce::File& root,
-        const jam::HashSet<juce::String>& kernelNames, const jam::Array<juce::String>& ignorePatterns);
+    static jam::HashSet<jam::String> getDiskPaths (const juce::File& root,
+        const jam::HashSet<jam::String>& kernelNames, const jam::Array<jam::String>& ignorePatterns);
 
     /**
      * @brief Returns the file of every @c kernel-classed row across
@@ -621,7 +621,7 @@ private:
      * @param text The text to normalize.
      * @returns @p text with every CRLF pair replaced by a bare LF.
      */
-    static juce::String getNewlineNormalized (const juce::String& text);
+    static jam::String getNewlineNormalized (const jam::String& text);
 
     /**
      * @brief Parses @p text fresh and renders it back through the
@@ -633,7 +633,7 @@ private:
      * @param formatter The writer every re-canonicalized .md file renders through.
      * @returns @p text's own canonical rendering.
      */
-    static juce::String getCanonicalMarkdown (const juce::String& text, const jam::MarkdownWriter& formatter);
+    static jam::String getCanonicalMarkdown (const jam::String& text, const jam::MarkdownWriter& formatter);
 
     /**
      * @brief Returns @p relativePath's own leading path segment -- the
@@ -644,7 +644,7 @@ private:
      * @returns @p relativePath's own first segment, up to its first
      *          @c /.
      */
-    static juce::String getKernelScopeName (const juce::String& relativePath);
+    static jam::String getKernelScopeName (const jam::String& relativePath);
 
     /**
      * @brief Answers whether @p data carries a NUL byte in its first 8000
@@ -676,10 +676,10 @@ private:
      *          binary or clean, or a diagnostic naming @p sourceFile and
      *          the offending token or the read failure.
      */
-    static juce::String getContaminationCheck (const juce::File& sourceFile, const juce::File& sourceRoot,
+    static jam::String getContaminationCheck (const juce::File& sourceFile, const juce::File& sourceRoot,
         const Model& sourceInfo, const Model& targetInfo, const jam::Array<const Model::Element*>& identityRows,
-        const std::pair<juce::String, juce::String>& namespaceSpacePair,
-        const std::pair<juce::String, juce::String>& namespaceColonPair);
+        const std::pair<jam::String, jam::String>& namespaceSpacePair,
+        const std::pair<jam::String, jam::String>& namespaceColonPair);
 
     /**
      * @brief Builds @p targetFile's own write-failure diagnostic.
@@ -688,7 +688,7 @@ private:
      * @returns @p targetFile's own full path, the generic output-write
      *          diagnostic text.
      */
-    static juce::String getWriteFailure (const juce::File& targetFile);
+    static jam::String getWriteFailure (const juce::File& targetFile);
 
     /**
      * @brief Renames @p targetFile's own case-differing sibling, if any,
@@ -701,7 +701,7 @@ private:
      *          the rename succeeded, or getWriteFailure()'s own
      *          diagnostic when the rename failed.
      */
-    static juce::String getCaseReconciliationFailure (const juce::File& targetFile);
+    static jam::String getCaseReconciliationFailure (const juce::File& targetFile);
 
     /**
      * @brief Writes @p targetFile write-if-different from @p binaryContent.
@@ -715,8 +715,8 @@ private:
      *          with getWriteFailure()'s own diagnostic when the write
      *          failed.
      */
-    static std::pair<juce::String, juce::String> getBinaryWriteOutcome (const juce::File& targetFile,
-        const juce::String& targetRelativePath, const juce::MemoryBlock& binaryContent);
+    static std::pair<jam::String, jam::String> getBinaryWriteOutcome (const juce::File& targetFile,
+        const jam::String& targetRelativePath, const juce::MemoryBlock& binaryContent);
 
     /**
      * @brief Writes @p targetFile write-if-different from @p textContent,
@@ -731,8 +731,8 @@ private:
      *          with getWriteFailure()'s own diagnostic when the write
      *          failed.
      */
-    static std::pair<juce::String, juce::String> getTextWriteOutcome (const juce::File& targetFile,
-        const juce::String& targetRelativePath, const juce::String& textContent);
+    static std::pair<jam::String, jam::String> getTextWriteOutcome (const juce::File& targetFile,
+        const jam::String& targetRelativePath, const jam::String& textContent);
 
     /**
      * @brief Writes @p targetFile write-if-different, binary or text per
@@ -753,8 +753,8 @@ private:
      *          with getWriteFailure()'s own or getCaseReconciliationFailure()'s
      *          own diagnostic when the write or the reconciliation failed.
      */
-    static std::pair<juce::String, juce::String> getWriteOutcome (const juce::File& targetFile,
-        const juce::String& targetRelativePath, bool isBinary, const juce::String& textContent,
+    static std::pair<jam::String, jam::String> getWriteOutcome (const juce::File& targetFile,
+        const jam::String& targetRelativePath, bool isBinary, const jam::String& textContent,
         const juce::MemoryBlock& binaryContent);
 
     /**
@@ -770,7 +770,7 @@ private:
      *          pair.
      */
     static jam::Strings getRegionKeptLines (const jam::Strings& lines, const jam::Strings& targetLines,
-        const juce::String& beginValue, const juce::String& endValue);
+        const jam::String& beginValue, const jam::String& endValue);
 
     /**
      * @brief Keeps @p targetFile's own lines of every @c ## region of
@@ -783,8 +783,8 @@ private:
      * @returns @p text with each region's lines taken from @p targetFile,
      *          or @p text unchanged when @p targetFile does not exist.
      */
-    static juce::String getRegionKeptText (
-        const juce::String& text, const juce::File& targetFile, const Model& targetInfo);
+    static jam::String getRegionKeptText (
+        const jam::String& text, const juce::File& targetFile, const Model& targetInfo);
 
     /**
      * @brief Reads @p sourceFile, transforms it, and writes it under
@@ -817,11 +817,11 @@ private:
      *          with a read-failure diagnostic naming @p sourceFile when it
      *          cannot be read.
      */
-    static std::pair<juce::String, juce::String> getSyncOutcome (const juce::File& sourceFile,
-        const juce::File& sourceRoot, const juce::File& targetRoot, const juce::String& sourceFilePrefix,
-        const juce::String& targetFilePrefix, const Model& sourceInfo, const Model& targetInfo,
-        const jam::Array<const Model::Element*>& identityRows, const std::pair<juce::String, juce::String>& namespaceSpacePair,
-        const std::pair<juce::String, juce::String>& namespaceColonPair, const jam::MarkdownWriter& formatter);
+    static std::pair<jam::String, jam::String> getSyncOutcome (const juce::File& sourceFile,
+        const juce::File& sourceRoot, const juce::File& targetRoot, const jam::String& sourceFilePrefix,
+        const jam::String& targetFilePrefix, const Model& sourceInfo, const Model& targetInfo,
+        const jam::Array<const Model::Element*>& identityRows, const std::pair<jam::String, jam::String>& namespaceSpacePair,
+        const std::pair<jam::String, jam::String>& namespaceColonPair, const jam::MarkdownWriter& formatter);
 
     /**
      * @brief Returns @p paths' own non-empty entries, sorted ascending --
@@ -830,7 +830,7 @@ private:
      * @param paths The candidate paths, some possibly empty.
      * @returns @p paths' own non-empty entries, sorted.
      */
-    static jam::Array<juce::String> getReportLines (const jam::Array<juce::String>& paths);
+    static jam::Array<jam::String> getReportLines (const jam::Array<jam::String>& paths);
 
     /**
      * @brief Prints @p writtenPaths to stdout, sorted through
@@ -840,7 +840,7 @@ private:
      *
      * @param writtenPaths The paths the run actually wrote.
      */
-    static void printReport (const jam::Array<juce::String>& writtenPaths);
+    static void printReport (const jam::Array<jam::String>& writtenPaths);
 
     /**
      * @brief Checks that @p sourceRoot and @p targetRoot resolve to
@@ -894,7 +894,7 @@ private:
      *          exists, or a failure naming @p root and the first missing
      *          name in ascending order.
      */
-    static juce::Result isKernelPresent (const juce::File& root, const jam::HashSet<juce::String>& kernelNames);
+    static juce::Result isKernelPresent (const juce::File& root, const jam::HashSet<jam::String>& kernelNames);
 
     /**
      * @brief Checks that every directory at @p root whose own name starts
@@ -911,8 +911,8 @@ private:
      *          declared, or a failure naming @p root and the undeclared
      *          directory.
      */
-    static juce::Result isPrefixDeclared (const juce::File& root, const juce::String& filePrefix,
-        const jam::HashSet<juce::String>& declaredNames);
+    static juce::Result isPrefixDeclared (const juce::File& root, const jam::String& filePrefix,
+        const jam::HashSet<jam::String>& declaredNames);
 
     /**
      * @brief Checks that the files on disk under a root's own kernel
@@ -932,8 +932,8 @@ private:
      *          naming @p root and the first differing path, in ascending
      *          order.
      */
-    static juce::Result isSubmoduleListed (const juce::File& root, const jam::HashSet<juce::String>& diskPaths,
-        const jam::HashSet<juce::String>& declaredPaths, const jam::HashSet<juce::String>& writablePaths);
+    static juce::Result isSubmoduleListed (const juce::File& root, const jam::HashSet<jam::String>& diskPaths,
+        const jam::HashSet<jam::String>& declaredPaths, const jam::HashSet<jam::String>& writablePaths);
 
     /**
      * @brief Checks that @p sourceKernelNames, each name transformed by
@@ -956,6 +956,6 @@ private:
      *          ascending order.
      */
     static juce::Result isCorresponding (const juce::File& sourceRoot, const juce::File& targetRoot,
-        const jam::HashSet<juce::String>& sourceKernelNames, const jam::HashSet<juce::String>& targetKernelNames,
-        const juce::String& sourceFilePrefix, const juce::String& targetFilePrefix);
+        const jam::HashSet<jam::String>& sourceKernelNames, const jam::HashSet<jam::String>& targetKernelNames,
+        const jam::String& sourceFilePrefix, const jam::String& targetFilePrefix);
 };

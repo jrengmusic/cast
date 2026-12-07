@@ -62,15 +62,15 @@ juce::Result IconWriter::toIconFile (const juce::File& bundle, const juce::File&
             if (setAttribute (bundle, XATTR_FINDERINFO_NAME, getFinderInfo (customIconFlag)))
                 return juce::Result::ok();
 
-            return juce::Result::fail (bundle.getFullPathName() + Id::diagnosticSeparator
-                                       + text::Diagnostics::failOutputWrite);
+            return juce::Result::fail (bundle.getFullPathName() + Id::diagnosticSeparator.toString().toJuceString()
+                                       + jam::String { text::Diagnostics::failOutputWrite }.toJuceString());
         }
 
-        return juce::Result::fail (iconFile.getFullPathName() + Id::diagnosticSeparator
-                                   + text::Diagnostics::failOutputWrite);
+        return juce::Result::fail (iconFile.getFullPathName() + Id::diagnosticSeparator.toString().toJuceString()
+                                   + jam::String { text::Diagnostics::failOutputWrite }.toJuceString());
     }
 
-    return juce::Result::fail (icon.getFullPathName() + Id::diagnosticSeparator
+    return juce::Result::fail (icon.getFullPathName() + Id::diagnosticSeparator.toString().toJuceString()
                                + text::Diagnostics::failNotFound);
 }
 
