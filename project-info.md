@@ -232,15 +232,16 @@ Every field is a complete literal; nothing downstream derives, concatenates, or 
 
 ## binary
 
-+------------+---------------------------------+----------------------------------------------+
-| name       | value                           | description                                  |
-+============+=================================+==============================================+
-| castOutput | Source/resources/cast-output.md | Output document resource                     |
-| styleSheet | Source/style.css                | Stylesheet, embedded as BinaryData           |
-| settings   | Source/settings.md              | Default keybindings, embedded as BinaryData  |
-| theme      | Source/theme.md                 | Default theme header, embedded as BinaryData |
-| parameters | Source/parameters.md            | Model parameters, embedded as BinaryData     |
-+------------+---------------------------------+----------------------------------------------+
++------------+---------------------------------+------------------------------------------------+
+| name       | value                           | description                                    |
++============+=================================+================================================+
+| castOutput | Source/resources/cast-output.md | Output document resource                       |
+| styleSheet | Source/style.css                | Stylesheet, embedded as BinaryData             |
+| settings   | Source/settings.md              | Default keybindings, embedded as BinaryData    |
+| theme      | Source/theme.md                 | Default theme header, embedded as BinaryData   |
+| parameters | Source/parameters.md            | Model parameters, embedded as BinaryData       |
+| scrollbar  | Source/resources/scrollbar.svg  | Default flex scrollbar, embedded as BinaryData |
++------------+---------------------------------+------------------------------------------------+
 
 ## library
 

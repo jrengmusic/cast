@@ -111,6 +111,57 @@
 
 ## SPRINT HISTORY
 
+## Sprint 18: TextEditor Tail-Follow, TUI Flex Scrollbar, EVE-at-END Keys, and Caroline Doxygen Range Support ✅
+
+**Date:** 2026-12-08
+**Duration:** 03:30
+
+### Agents Participated
+- CONDUCTOR: Main session — root-cause analysis, Design by Contract filtering, verification builds, Doxygen review, sprint logging.
+- Engineer: `7882aaf9-2fb9-48e2-aa8d-093a0a616c3b` — implemented `jam`, `cast`, `tit`, and `caroline` fixes and audit refactors.
+- Auditor: `0179e7f1-4ef0-4593-a353-c935ecc19d1e` — wholesale post-verification audit against CONTRACT and PLAN.
+- Housekeeper: `caroline --mcp` (`doxygen` preset) — post-audit Doxygen blocks on modified headers.
+- Instrumentalist: `caroline --mcp` (`instrumentalist` preset) — verification builds of `cast` and `caroline`.
+
+### Files Modified (19 total)
+- `../jam/jam_gui/widgets/jam_TextEditor.cpp:1970,2441-2465` — fixed tail-follow auto-scroll on block append and resize; hoisted duplicated `bounds`/`statusBar` layout above `isReadOnly()`.
+- `../jam/jam_gui/commands/jam_CommandManager.cpp:54` — guarded `key.getTextCharacter() != 0` so NUL never creates a 1-byte string.
+- `../jam/jam_plugin_bootstrap/enax/jam_ENAXClientExtensions.cpp:46` — restored END `Id::keys` rule to `{ normal, prefix }`, fixing `cmd+v` paste in EVE under END.
+- `../jam/jam_plugin_bootstrap/layout/jam_PluginEditorLayout.cpp:122` — replaced duplicated flex scrollbar seeding with `StyleManager::setFlex`.
+- `../jam/jam_style/style_manager/jam_StyleManager.h:309` & `jam_StyleManager.cpp:280-293` — added `StyleManager::setFlex` as the SSOT for `flex/scrollbar.svg` provisioning and ValueTree attachment; added Doxygen.
+- `../jam/jam_style/jam_StyleCustom.h:399,457` & `jam_StyleCustom.cpp:696-726` — extracted `protected` `drawFlexThumb()`, moved `flex` to `private:`, added Doxygen.
+- `../jam/jam_terminal/style/jam_StyleTerminal.h:131,137-141` & `jam_StyleTerminal.cpp:156-220,409-415` — added `setWinsize`, `cellSize`, cell-grid flex thumb rasterization with `g.setOpacity (1.0f)`, preserved top/bottom scrollbar buttons; added Doxygen.
+- `../jam/jam_terminal/graphics/jam_TerminalGraphicsContext.cpp:516-518` — snapped `drawImage` destination with `.toNearestInt()` to prevent 1-ULP float overshoot past clip bounds.
+- `../jam/jam_tui/view/jam_TerminalView.h:88` & `jam_TerminalView.cpp:33-40` — bound `winsizeAttachment` to `Id::terminal`/`Id::winsize` to update `StyleTerminal::setWinsize`; added Doxygen.
+- `Source/resources/scrollbar.svg`, `project-info.md:243`, `Source/CastModel.cpp:122` — embedded `scrollbar.svg` and called `jam::StyleManager::setFlex`.
+- `../tit/Assets/scrollbar.svg`, `../tit/project-info.md:244`, `../tit/Source/ConfigModel.cpp:127` — embedded `scrollbar.svg` and called `jam::StyleManager::setFlex`.
+- `PLAN-texteditor-scroll-and-visual-drag.md` (deleted) — removed completed sprint plan during audit cleanup.
+- `../caroline/Source/LlamaProcessor.cpp:496-509` — injected `reasoningClose` tokens and switched to grammar-constrained JSON decode when `thinkTokens >= thinkingLimit`.
+- `../caroline/Source/Router.h:119`, `../caroline/Source/Router.cpp:470-504,824-825,2316`, `../caroline/Source/Toolchain.cpp:3,108` — added `:A-B` line-range support (`Router::getPathWithoutRange`) for `targetFiles` in the `template` lane; added Doxygen.
+- `~/.config/caroline/presets.md:82` — confirmed `## doxygen` `reasoning budget: 1536` (`max tokens: 4096`).
+
+### Alignment Check
+- [x] BLESSED principles followed
+- [x] NAMES.md adhered
+- [x] MANIFESTO.md principles applied
+
+### Problems Solved
+- Fixed `TextEditor`/`ConsoleView` tail-follow auto-scroll when appending blocks and resizing.
+- Fixed TUI flex scrollbar rendering on terminal graphics: preserved top/bottom buttons, prevented 1-ULP clip overshoot at bottom/right edges, set full opacity before `drawImage`, and shared `StyleManager::setFlex` across `cast`, `tit`, and `PluginEditorLayout`.
+- Fixed `cmd+v` paste regression in EVE hosted under END (`jam_ENAXClientExtensions.cpp:46` and `jam_CommandManager.cpp:54`).
+- Fixed `caroline` `LlamaProcessor` aborting on `thinkingLimit` instead of closing `</think>`, and added `:A-B` line-range slicing for `template` lane `targetFiles` so Doxygen finishes well under the 3m0s MCP timeout.
+
+### State for Continuation
+- None — sprint fully closed, nothing open. Note: `cast/DEBT.md:14-18` holds unrelated pre-existing `DEBT-20260831T021425` (`JFS must build with JAM`); awaiting ARCHITECT ledger disposition.
+
+### Debts Paid
+- None
+
+### Debts Deferred
+- None
+
+---
+
 ## Sprint 17: Console Hanging-Prefix Reflow, Command Mark Mapping, Scrollbar Flex, and Caroline Doxygen Hardening ✅
 
 **Date:** 2026-12-06

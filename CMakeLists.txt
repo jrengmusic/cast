@@ -477,6 +477,7 @@ Source/style.css
 Source/settings.md
 Source/theme.md
 Source/parameters.md
+Source/resources/scrollbar.svg
 )
 
 juce_add_binary_data(${PROJECT_NAME}_BinaryData

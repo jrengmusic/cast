@@ -115,9 +115,12 @@ void CastModel::loadFromPath()
     auto userTree { getOrCreateConfigTree (getConfigFile (files::settings.toString()), userDocument,
                                            [] { return BinaryData::getString (files::settings); },
                                            getUserTree, getUserTree (userDocument)) };
-    const auto theme { getOrCreateConfigTree (getConfigFile (files::theme.toString()), themeDocument,
-                                              getOrCreateDefaultThemeText,
-                                              getStyleTree, getDefaultStyleTree()) };
+    const auto themeFile { getConfigFile (files::theme.toString()) };
+    auto theme { getOrCreateConfigTree (themeFile, themeDocument,
+                                        getOrCreateDefaultThemeText,
+                                        getStyleTree, getDefaultStyleTree()) };
+    jam::StyleManager::setFlex (theme, themeFile.getParentDirectory());
+
     auto keys { userTree.getChildWithName (jam::Identifier::toType (Id::keys).toJuceIdentifier()) };
     const auto preferences { userTree.getChildWithName (jam::Identifier::toType (Id::preferences).toJuceIdentifier()) };
 
