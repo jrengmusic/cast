@@ -131,8 +131,8 @@ Every field is a complete literal; nothing downstream derives, concatenates, or 
 | @user-module | jam_graphics          | Graphics utilities, blur, shadows, colours, fonts, mesh                                          |
 | @user-module | jam_data_structures   | ValueTree management and data model utilities — model, parameters                                |
 | @user-module | jam_web               | HTML authored-subset and CSS Syntax Level 3 subset tokenizers and parsers                        |
-| @user-module | jam_style             | JAM Style — LookAndFeel base + ColourScheme-backed colour registry                               |
-| @user-module | jam_gui               | GUI foundation — Window, Modal, Glass                                                            |
+| @user-module | jam_style             | JAM Style — colour, font, icon and metric ids                                                    |
+| @user-module | jam_gui               | GUI foundation — Component, Window, widgets and style                                            |
 | @user-module | jam_mermaid_diagram   | Clean-room native mermaid diagram parsing over jam::Document producing the semantic Element tree |
 | @user-module | jam_markdown_graphics | Markdown and mermaid materialisation, layout and view component                                  |
 | @user-module | jam_terminal          | VT read-side engine, TTY, protocol vocabulary, keyboard encoding                                 |
@@ -208,6 +208,7 @@ Every field is a complete literal; nothing downstream derives, concatenates, or 
 | juceCoreIncludeComSmartPtr         | `$<$<PLATFORM_ID:Windows>:JUCE_CORE_INCLUDE_COM_SMART_PTR=1>`        | Windows COM smart pointer helpers                             |
 | haveFreetype                       | HAVE_FREETYPE                                                        | FreeType font backend, consumed by juce_graphics_Harfbuzz.cpp |
 | haveUnistdH                        | `$<$<NOT:$<PLATFORM_ID:Windows>>:HAVE_UNISTD_H>`                     | POSIX unistd.h present, non-Windows                           |
+| jamLeakDetector                    | `JAM_LEAK_DETECTOR=$<IF:$<CONFIG:Debug>,1,0>`                        | Deterministic heap leak detector in Debug builds              |
 +------------------------------------+----------------------------------------------------------------------+---------------------------------------------------------------+
 
 ## include
@@ -232,23 +233,25 @@ Every field is a complete literal; nothing downstream derives, concatenates, or 
 
 ## binary
 
-+------------+---------------------------------+------------------------------------------------+
-| name       | value                           | description                                    |
-+============+=================================+================================================+
-| castOutput | Source/resources/cast-output.md | Output document resource                       |
-| styleSheet | Source/style.css                | Stylesheet, embedded as BinaryData             |
-| settings   | Source/settings.md              | Default keybindings, embedded as BinaryData    |
-| theme      | Source/theme.md                 | Default theme header, embedded as BinaryData   |
-| parameters | Source/parameters.md            | Model parameters, embedded as BinaryData       |
-| scrollbar  | Source/resources/scrollbar.svg  | Default flex scrollbar, embedded as BinaryData |
-+------------+---------------------------------+------------------------------------------------+
+| name       | value                           | description                                        |
+| ---------- | ------------------------------- | -------------------------------------------------- |
+| castOutput | Source/resources/cast-output.md | Output document resource                           |
+| styleSheet | Source/style.css                | Stylesheet, embedded as BinaryData                 |
+| settings   | Source/settings.md              | Default keybindings, embedded as BinaryData        |
+| theme      | Source/theme.md                 | Default theme header, embedded as BinaryData       |
+| parameters | Source/parameters.md            | TUI model parameter schema, embedded as BinaryData |
+| scrollbar  | Source/resources/scrollbar.svg  | Default flex scrollbar, embedded as BinaryData     |
 
 ## library
 
-+------+-------+-------------+
-| name | value | description |
-+======+=======+=============+
-+------+-------+-------------+
++---------+------------------------------------------------------------+------------------------------------+
+| name    | value                                                      | description                        |
++=========+============================================================+====================================+
+| dbghelp | `$<$<AND:$<PLATFORM_ID:Windows>,$<CONFIG:Debug>>:DbgHelp>` | Windows symbolization for          |
+|         |                                                            |  jam::debug::LeakDetector in Debug |
++---------+------------------------------------------------------------+------------------------------------+
++---------+------------------------------------------------------------+------------------------------------+
++---------+------------------------------------------------------------+------------------------------------+
 
 ## toolchain
 

@@ -119,7 +119,7 @@ cast --help
   `cast` invocations remain headless, run commands through `jam::TerminalTTY`, and indent echoed
   commands and stdout by one tree-guide unit whose width matches `jam::ConsoleDocument::promptPrefix`).
   Each root command row reserves a 3-cell prefix (`jam::ConsoleDocument::promptPrefix`: 2-cell status
-  icon + 1-cell gap) that animates a Braille spinner (`jam::StyleCustom::drawSpinner`) while running
+  icon + 1-cell gap) that animates a Braille spinner (`jam::Spinner::draw`) while running
   and switches to `map::IconId::checkCircle` or `map::IconId::crossCircle` on completion, with the
   command rendered bold. On clean completion (`exitCode == 0` with zero warnings and zero errors) the
   TUI exits `0` automatically only when `close when finished` is `true` in `settings.md` (default

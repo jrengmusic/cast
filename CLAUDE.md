@@ -83,7 +83,7 @@
 **Key Modules:**
 - `juce_core`, `juce_gui_basics` — JUCE framework modules
 - `jam_core`, `jam_subprocess` (toolchain child processes), `jam_markdown` — user modules
-  (`project-info.md` `## user module`); `jam_style.h` includes `generated/jam_ColourIds.h`
+  (`project-info.md` `## user module`); `jam_style.h` includes `generated/jam_Style.h`
   directly, `jam_core` is no longer the sole includer of the generated umbrella family
 
 **Runtime:**

@@ -119,7 +119,7 @@ void CastModel::loadFromPath()
     auto theme { getOrCreateConfigTree (themeFile, themeDocument,
                                         getOrCreateDefaultThemeText,
                                         getStyleTree, getDefaultStyleTree()) };
-    jam::StyleManager::setFlex (theme, themeFile.getParentDirectory());
+    jam::StyleSheet::setFlex (theme, themeFile.getParentDirectory());
 
     auto keys { userTree.getChildWithName (jam::Identifier::toType (Id::keys).toJuceIdentifier()) };
     const auto preferences { userTree.getChildWithName (jam::Identifier::toType (Id::preferences).toJuceIdentifier()) };

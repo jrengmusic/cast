@@ -48,13 +48,13 @@ public:
     jam::Model& getModel() noexcept override;
 
     /** @brief Creates the root `CastView`. */
-    std::unique_ptr<juce::Component> createView() override;
+    std::unique_ptr<jam::Component> createView() override;
 
     /** @brief Closes active PTY sessions, publishes `Id::exitCode`, and requests application exit. */
     void systemRequestedQuit() override;
 
     /** @brief Returns `console.userInterfaceGetters` for `jam::ConsoleView`. */
-    jam::Registry::Getters& getConsoleGetters() noexcept;
+    jam::TerminalProcessor::Getters& getConsoleGetters() noexcept;
 
     /** @brief Returns `console.chainEvents` for `jam::ConsoleView`. */
     jam::Registry::Events& getConsoleEvents() noexcept;

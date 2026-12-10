@@ -29,19 +29,19 @@ public:
     ~CastView() override = default;
 
     /** @brief Paints the terminal background and minimum-size fallback notice. */
-    void paint (juce::Graphics& g) override;
+    void paint (jam::Graphics& g) override;
 
     /** @brief Lays out `consolePane` at full bounds and `consoleView` within its content bounds. */
     void resized() override;
 
-    /** @brief Re-runs layout when the LookAndFeel or theme metrics change. */
-    void lookAndFeelChanged() override;
+    /** @brief Re-runs layout when the style sheet or theme metrics change. */
+    void styleSheetChanged() override;
 
     /**
      * @brief Forwards keyboard focus into `consoleView`.
      * @param cause  Reason for the focus change.
      */
-    void focusGained (juce::Component::FocusChangeType cause) override;
+    void focusGained (jam::Component::FocusChangeType cause) override;
 
     /**
      * @brief Reloads `~/.config/cast/` configuration and theme when a watched Markdown file changes.

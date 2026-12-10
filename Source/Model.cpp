@@ -524,7 +524,7 @@ std::pair<jam::Array<int>, jam::Array<int>> Model::getExcess (const Element* lis
     if (structureCell != nullptr)
         addListCount (*structureCell, 0, structureCounts, document, row);
 
-    counts.resize (juce::jmax (counts.size(), structureCounts.size()));
+    counts.resize (jam::Math::max (counts.size(), structureCounts.size()));
     structureCounts.resize (counts.size());
     blanks.resize (counts.size());
 
@@ -532,7 +532,7 @@ std::pair<jam::Array<int>, jam::Array<int>> Model::getExcess (const Element* lis
     excess.resize (counts.size());
 
     for (int level { 0 }; level < counts.size(); ++level)
-        excess.set (level, juce::jmax (0, counts.at (level) - structureCounts.at (level)));
+        excess.set (level, jam::Math::max (0, counts.at (level) - structureCounts.at (level)));
 
     return { std::move (excess), std::move (blanks) };
 }

@@ -73,12 +73,12 @@ jam::Model& CastAppProcessor::getModel() noexcept
     return *model;
 }
 
-std::unique_ptr<juce::Component> CastAppProcessor::createView()
+std::unique_ptr<jam::Component> CastAppProcessor::createView()
 {
     return std::make_unique<CastView> (*this);
 }
 
-jam::Registry::Getters& CastAppProcessor::getConsoleGetters() noexcept
+jam::TerminalProcessor::Getters& CastAppProcessor::getConsoleGetters() noexcept
 {
     return console.userInterfaceGetters;
 }
@@ -408,7 +408,7 @@ void CastAppProcessor::valueTreePropertyChanged (juce::ValueTree& tree, const ju
             advanceToolchain();
         else if (changedProperty == Id::winsize and not hasStarted)
         {
-            if (jam::TerminalWinsize::unpack (static_cast<juce::int64> (tree.getProperty (Id::winsize.toJuceIdentifier()))).isValid())
+            if (jam::TerminalWinsize::unpack (static_cast<int64_t> (tree.getProperty (Id::winsize.toJuceIdentifier()))).isValid())
                 triggerAsyncUpdate();
         }
     }

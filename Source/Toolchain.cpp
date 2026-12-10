@@ -93,13 +93,13 @@ juce::Result Toolchain::runProcess (const jam::Strings& arguments, const juce::F
 
 int Toolchain::getDepth() noexcept
 {
-    return juce::jmax (0, juce::SystemStats::getEnvironmentVariable (castDepthVariable, {}).getIntValue());
+    return jam::Math::max (0, juce::SystemStats::getEnvironmentVariable (castDepthVariable, {}).getIntValue());
 }
 
 void Toolchain::setDepth (int depth)
 {
     static constexpr int shouldOverwrite { 1 };
-    const jam::String value { juce::jmax (0, depth) };
+    const jam::String value { jam::Math::max (0, depth) };
 #if JUCE_WINDOWS
     _putenv_s (castDepthVariable, value.c_str());
 #else

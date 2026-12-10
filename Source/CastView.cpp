@@ -3,7 +3,7 @@
 static constexpr int progressBarRows { 1 };
 
 CastView::CastView (CastAppProcessor& processorToUse)
-    : jam::TerminalView (processorToUse, std::make_unique<CastStyle>())
+    : jam::TerminalView (processorToUse)
     , consolePane (processorToUse.getModel(), state.getChildWithName (jam::Identifier::toType (Id::console).toJuceIdentifier()))
     , consoleView (state.getChildWithName (jam::Identifier::toType (Id::console).toJuceIdentifier()),
                    processorToUse.getConsoleGetters(),
@@ -22,18 +22,18 @@ CastView::CastView (CastAppProcessor& processorToUse)
     addAndMakeVisible (consolePane);
 }
 
-void CastView::paint (juce::Graphics& g)
+void CastView::paint (jam::Graphics& g)
 {
     g.fillAll (findColour (map::ColourId::headerViewBackgroundColourId));
 
     if (not isSpaceAvailable())
     {
         g.setColour (findColour (map::ColourId::headerViewTextColourId));
-        g.drawText (jam::String { text::Diagnostics::consoleTooSmall }.toJuceString(), getLocalBounds(), juce::Justification::centred);
+        g.drawText (jam::String { text::Diagnostics::consoleTooSmall }, getLocalBounds(), juce::Justification::centred);
     }
     else if (const auto progress { static_cast<float> (state.getProperty (Id::progress.toJuceIdentifier())) }; progress >= 0.0f)
     {
-        CastStyle::drawProgressBar (g, getLocalBounds().removeFromBottom (progressBarRows), progress, *lookAndFeel);
+        CastStyle::drawProgressBar (getStyle(), g, getLocalBounds().removeFromBottom (progressBarRows), progress);
     }
 }
 
@@ -71,12 +71,12 @@ void CastView::valueTreePropertyChanged (juce::ValueTree& tree, const juce::Iden
         events.get (changedProperty);
 }
 
-void CastView::lookAndFeelChanged()
+void CastView::styleSheetChanged()
 {
     resized();
 }
 
-void CastView::focusGained (juce::Component::FocusChangeType)
+void CastView::focusGained (jam::Component::FocusChangeType)
 {
     if (consoleView.isShowing())
         consoleView.grabKeyboardFocus();
@@ -93,13 +93,13 @@ void CastView::fileChanged (const juce::File& file, jam::File::Watcher::Event ev
 
 bool CastView::isSpaceAvailable() const
 {
-    return getWidth() >= lookAndFeel->getMetric<int> (Id::minColumns)
-           and getHeight() >= lookAndFeel->getMetric<int> (Id::minRows);
+    return getWidth() >= getStyle().getMetric<int> (Id::minColumns)
+           and getHeight() >= getStyle().getMetric<int> (Id::minRows);
 }
 
 juce::ApplicationCommandTarget* CastView::getNextCommandTarget()
 {
-    return findFirstTargetParentComponent();
+    return findParentComponentOfClass<juce::ApplicationCommandTarget>();
 }
 
 void CastView::getAllCommands (juce::Array<juce::CommandID>& commands)
