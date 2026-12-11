@@ -25,53 +25,64 @@ juce::File CastModel::getConfigFile (const jam::String& fileName)
     return fileName.isEmpty() ? directory : directory.getChildFile (fileName.toJuceString());
 }
 
-juce::ValueTree CastModel::getConfigTable (const jam::ConfigDocument& document, const jam::Identifier& tableId)
+jam::Model CastModel::getConfigTable (const jam::ConfigDocument& document, const jam::Identifier& tableId)
 {
     auto tables { document.getValueTree (jam::Identifier::toType (Id::config)) };
-    auto table { tables.getChildWithName (jam::Identifier::toType (tableId).toJuceIdentifier()) };
+    auto table { tables.getChildWithName (jam::Identifier::toType (tableId)) };
     tables.removeChild (table, nullptr);
     return table;
 }
 
-juce::ValueTree CastModel::getUserTree (const jam::ConfigDocument& document)
+jam::Model CastModel::getUserTree (const jam::ConfigDocument& document)
 {
     const auto& defaultDocument { *jam::ConfigDocument::getOrCreate (files::settings) };
     const auto keysTable { getConfigTable (document, Id::keys) };
     const auto defaultKeysTable { getConfigTable (defaultDocument, Id::keys) };
     const jam::SharedInstance<map::CommandId> commandIds { std::in_place };
-    juce::ValueTree keys { jam::Identifier::toType (Id::keys).toJuceIdentifier() };
+    jam::Model keys { jam::Identifier::toType (Id::keys) };
 
     for (const auto& child : jam::TextEditor::getDefaultKeys())
         keys.appendChild (child.createCopy(), nullptr);
 
     for (const auto commandId : { map::CommandId::quit, map::CommandId::rerun, map::CommandId::cancel })
     {
-        const auto keyType { jam::Identifier::toType (commandIds->get (commandId)).toJuceIdentifier() };
+        const auto keyType { jam::Identifier::toType (commandIds->get (commandId)) };
 
         if (keysTable.hasProperty (keyType))
-            keys.appendChild (juce::ValueTree { keyType, { { Id::value.toJuceIdentifier(), keysTable.getProperty (keyType) } } }, nullptr);
+        {
+            jam::Model entry { keyType };
+            entry.setProperty (Id::value, keysTable.getProperty (keyType), nullptr);
+            keys.appendChild (entry, nullptr);
+        }
         else if (defaultKeysTable.hasProperty (keyType))
-            keys.appendChild (juce::ValueTree { keyType, { { Id::value.toJuceIdentifier(), defaultKeysTable.getProperty (keyType) } } }, nullptr);
+        {
+            jam::Model entry { keyType };
+            entry.setProperty (Id::value, defaultKeysTable.getProperty (keyType), nullptr);
+            keys.appendChild (entry, nullptr);
+        }
     }
 
     auto preferences { getConfigTable (document, Id::preferences) };
     const auto defaultPreferences { getConfigTable (defaultDocument, Id::preferences) };
-    const auto closeKey { jam::Identifier::toType (Id::closeWhenFinished).toJuceIdentifier() };
+    const auto closeKey { jam::Identifier::toType (Id::closeWhenFinished) };
 
     if (not preferences.isValid())
         preferences = defaultPreferences;
     else if (not preferences.hasProperty (closeKey) and defaultPreferences.hasProperty (closeKey))
         preferences.setProperty (closeKey, defaultPreferences.getProperty (closeKey), nullptr);
 
-    return juce::ValueTree { jam::Identifier::toType (Id::config).toJuceIdentifier(), {}, { keys, preferences } };
+    jam::Model config { jam::Identifier::toType (Id::config) };
+    config.appendChild (keys, nullptr);
+    config.appendChild (preferences, nullptr);
+    return config;
 }
 
-juce::ValueTree CastModel::getDefaultStyleTree()
+jam::Model CastModel::getDefaultStyleTree()
 {
     return jam::CssDocument::getOrCreate (files::styleSheet)
         ->getValueTree (jam::Identifier::toType (Id::config), jam::CssDocument::getSheetType (files::styleSheet));
 }
-juce::ValueTree CastModel::getStyleTree (const jam::ConfigDocument& document)
+jam::Model CastModel::getStyleTree (const jam::ConfigDocument& document)
 {
     auto merged { getDefaultStyleTree() };
     const auto disk { jam::CssDocument::parse (jam::CssWriter {}.getText (document))
@@ -88,11 +99,11 @@ const jam::String& CastModel::getOrCreateDefaultThemeText()
     return defaultText;
 }
 
-juce::ValueTree CastModel::getOrCreateConfigTree (const juce::File& file,
-                                                  const jam::ConfigDocument& defaultDocument,
-                                                  const std::function<jam::String()>& getDefaultText,
-                                                  const std::function<juce::ValueTree (const jam::ConfigDocument&)>& getTree,
-                                                  juce::ValueTree defaultTree)
+jam::Model CastModel::getOrCreateConfigTree (const juce::File& file,
+                                             const jam::ConfigDocument& defaultDocument,
+                                             const std::function<jam::String()>& getDefaultText,
+                                             const std::function<jam::Model (const jam::ConfigDocument&)>& getTree,
+                                             jam::Model defaultTree)
 {
     if (const auto fileDocument { jam::ConfigDocument::getOrCreateFileDocument (file, defaultDocument, getDefaultText) }; fileDocument != nullptr)
     {
@@ -121,18 +132,18 @@ void CastModel::loadFromPath()
                                         getStyleTree, getDefaultStyleTree()) };
     jam::StyleSheet::setFlex (theme, themeFile.getParentDirectory());
 
-    auto keys { userTree.getChildWithName (jam::Identifier::toType (Id::keys).toJuceIdentifier()) };
-    const auto preferences { userTree.getChildWithName (jam::Identifier::toType (Id::preferences).toJuceIdentifier()) };
+    auto keys { userTree.getChildWithName (jam::Identifier::toType (Id::keys)) };
+    const auto preferences { userTree.getChildWithName (jam::Identifier::toType (Id::preferences)) };
 
     userTree.removeChild (keys, nullptr);
     setChild (keys);
     setChild (theme);
     storeValue (jam::Identifier::toType (Id::cast), Id::closeWhenFinished,
-                static_cast<bool> (preferences.getProperty (jam::Identifier::toType (Id::closeWhenFinished).toJuceIdentifier(), false)) ? 1 : 0);
+                jam::PropertyConvert::toBool (preferences.getProperty (jam::Identifier::toType (Id::closeWhenFinished), false)) ? 1 : 0);
 }
 
-void CastModel::setChild (juce::ValueTree child)
+void CastModel::setChild (jam::Model child)
 {
-    state.removeChild (state.getChildWithName (child.getType()), nullptr);
-    state.appendChild (child, nullptr);
+    removeChild (getChildWithName (child.getType()), nullptr);
+    appendChild (child, nullptr);
 }

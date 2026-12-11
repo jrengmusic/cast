@@ -4,8 +4,8 @@ static constexpr int progressBarRows { 1 };
 
 CastView::CastView (CastAppProcessor& processorToUse)
     : jam::TerminalView (processorToUse)
-    , consolePane (processorToUse.getModel(), state.getChildWithName (jam::Identifier::toType (Id::console).toJuceIdentifier()))
-    , consoleView (state.getChildWithName (jam::Identifier::toType (Id::console).toJuceIdentifier()),
+    , consolePane (processorToUse.getModel(), state.getChildWithName (jam::Identifier::toType (Id::console)))
+    , consoleView (state.getChildWithName (jam::Identifier::toType (Id::console)),
                    processorToUse.getConsoleGetters(),
                    processorToUse.getConsoleEvents())
 {
@@ -15,9 +15,9 @@ CastView::CastView (CastAppProcessor& processorToUse)
     watchDirectory (CastModel::getConfigFile ({}));
 
     consoleView.setMode (map::EditorMode::reader);
-    consolePane.setTopLeftLabel (jam::Strings::getView (state.getProperty (Id::projectName.toJuceIdentifier()).toString()));
-    consolePane.setTopRightLabel (jam::Strings::getView (state.getProperty (Id::status.toJuceIdentifier()).toString()));
-    consolePane.setBottomLabel (jam::Strings::getView (state.getProperty (Id::footer.toJuceIdentifier()).toString()));
+    consolePane.setTopLeftLabel (jam::Strings::getView (jam::PropertyConvert::toString (state.getProperty (Id::projectName))));
+    consolePane.setTopRightLabel (jam::Strings::getView (jam::PropertyConvert::toString (state.getProperty (Id::status))));
+    consolePane.setBottomLabel (jam::Strings::getView (jam::PropertyConvert::toString (state.getProperty (Id::footer))));
     consolePane.addAndMakeVisible (consoleView);
     addAndMakeVisible (consolePane);
 }
@@ -31,7 +31,7 @@ void CastView::paint (jam::Graphics& g)
         g.setColour (findColour (map::ColourId::headerViewTextColourId));
         g.drawText (jam::String { text::Diagnostics::consoleTooSmall }, getLocalBounds(), juce::Justification::centred);
     }
-    else if (const auto progress { static_cast<float> (state.getProperty (Id::progress.toJuceIdentifier())) }; progress >= 0.0f)
+    else if (const auto progress { static_cast<float> (jam::PropertyConvert::toDouble (state.getProperty (Id::progress))) }; progress >= 0.0f)
     {
         CastStyle::drawProgressBar (getStyle(), g, getLocalBounds().removeFromBottom (progressBarRows), progress);
     }
@@ -42,7 +42,7 @@ void CastView::resized()
     const auto visible { isSpaceAvailable() };
     auto bounds { getLocalBounds() };
 
-    if (static_cast<float> (state.getProperty (Id::progress.toJuceIdentifier())) >= 0.0f)
+    if (static_cast<float> (jam::PropertyConvert::toDouble (state.getProperty (Id::progress))) >= 0.0f)
         bounds.removeFromBottom (progressBarRows);
 
     consolePane.setVisible (visible);
@@ -56,13 +56,13 @@ void CastView::resized()
 
 void CastView::registerEvents()
 {
-    events.add (Id::projectName, [this] (const jam::Identifier&) { consolePane.setTopLeftLabel (jam::Strings::getView (state.getProperty (Id::projectName.toJuceIdentifier()).toString())); });
-    events.add (Id::status, [this] (const jam::Identifier&) { consolePane.setTopRightLabel (jam::Strings::getView (state.getProperty (Id::status.toJuceIdentifier()).toString())); });
-    events.add (Id::footer, [this] (const jam::Identifier&) { consolePane.setBottomLabel (jam::Strings::getView (state.getProperty (Id::footer.toJuceIdentifier()).toString())); });
+    events.add (Id::projectName, [this] (const jam::Identifier&) { consolePane.setTopLeftLabel (jam::Strings::getView (jam::PropertyConvert::toString (state.getProperty (Id::projectName)))); });
+    events.add (Id::status, [this] (const jam::Identifier&) { consolePane.setTopRightLabel (jam::Strings::getView (jam::PropertyConvert::toString (state.getProperty (Id::status)))); });
+    events.add (Id::footer, [this] (const jam::Identifier&) { consolePane.setBottomLabel (jam::Strings::getView (jam::PropertyConvert::toString (state.getProperty (Id::footer)))); });
     events.add (Id::progress, [this] (const jam::Identifier&) { resized(); });
 }
 
-void CastView::valueTreePropertyChanged (juce::ValueTree& tree, const juce::Identifier& property)
+void CastView::valueTreePropertyChanged (jam::Model& tree, const jam::Identifier& property)
 {
     jam::TerminalView::valueTreePropertyChanged (tree, property);
     const jam::Identifier changedProperty { property };

@@ -65,7 +65,7 @@ public:
 private:
     bool isSpaceAvailable() const;
     void registerEvents();
-    void valueTreePropertyChanged (juce::ValueTree& tree, const juce::Identifier& property) override;
+    void valueTreePropertyChanged (jam::Model& tree, const jam::Identifier& property) override;
 
     jam::SharedInstance<map::CommandId> commandIds { std::in_place };
     jam::Function::Map<jam::Identifier, jam::Function::pointerCapacity, void ()> events;

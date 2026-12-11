@@ -17,7 +17,7 @@
  */
 class CastAppProcessor
     : public jam::TerminalAppProcessor
-    , private juce::ValueTree::Listener
+    , private jam::Model::Listener
     , private juce::AsyncUpdater
 {
 public:
@@ -87,7 +87,7 @@ private:
     void setHeaderAndFooter();
     void registerCommands();
     void handleAsyncUpdate() override;
-    void valueTreePropertyChanged (juce::ValueTree& tree, const juce::Identifier& property) override;
+    void valueTreePropertyChanged (jam::Model& tree, const jam::Identifier& property) override;
     static jam::String getDisplayPath (const juce::File& directory);
 
     static constexpr int numWorkerThreads { 1 };

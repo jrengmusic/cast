@@ -23,7 +23,7 @@ public:
     CastModel();
 
     /** @brief Default destructor. */
-    ~CastModel() override = default;
+    ~CastModel() = default;
 
     /**
      * @brief Resolves a file inside `~/.config/cast/` (or returns the directory itself when @p fileName is empty).
@@ -36,17 +36,18 @@ public:
     void loadFromPath();
 
 private:
-    static juce::ValueTree getConfigTable (const jam::ConfigDocument& document, const jam::Identifier& tableId);
-    static juce::ValueTree getUserTree (const jam::ConfigDocument& document);
-    static juce::ValueTree getDefaultStyleTree();
-    static juce::ValueTree getStyleTree (const jam::ConfigDocument& document);
+    static jam::Model getConfigTable (const jam::ConfigDocument& document, const jam::Identifier& tableId);
+    static jam::Model getUserTree (const jam::ConfigDocument& document);
+    static jam::Model getDefaultStyleTree();
+    static jam::Model getStyleTree (const jam::ConfigDocument& document);
     static const jam::String& getOrCreateDefaultThemeText();
-    static juce::ValueTree getOrCreateConfigTree (const juce::File& file,
-                                                  const jam::ConfigDocument& defaultDocument,
-                                                  const std::function<jam::String()>& getDefaultText,
-                                                  const std::function<juce::ValueTree (const jam::ConfigDocument&)>& getTree,
-                                                  juce::ValueTree defaultTree);
-    void setChild (juce::ValueTree child);
+
+    static jam::Model getOrCreateConfigTree (const juce::File& file,
+                                             const jam::ConfigDocument& defaultDocument,
+                                             const std::function<jam::String()>& getDefaultText,
+                                             const std::function<jam::Model (const jam::ConfigDocument&)>& getTree,
+                                             jam::Model defaultTree);
+    void setChild (jam::Model child);
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (CastModel)
 };

@@ -38,7 +38,7 @@ void CastAppProcessor::prepare()
 {
     jam::TerminalAppProcessor::prepare();
     model->loadFromPath();
-    model->state.addListener (this);
+    model->addListener (this);
 
     const jam::String initialName { jam::String { text::Diagnostics::directoryMark }
                                     + static_cast<char> (Chars::space)
@@ -63,7 +63,7 @@ void CastAppProcessor::releaseResources()
     isCancelled.store (true, std::memory_order_release);
     pool.removeAllJobs (true, jobStopTimeoutMs);
     cancelPendingUpdate();
-    model->state.removeListener (this);
+    model->removeListener (this);
     console.releaseResources();
     jam::TerminalAppProcessor::releaseResources();
 }
@@ -398,9 +398,9 @@ void CastAppProcessor::handleAsyncUpdate()
     }
 }
 
-void CastAppProcessor::valueTreePropertyChanged (juce::ValueTree& tree, const juce::Identifier& property)
+void CastAppProcessor::valueTreePropertyChanged (jam::Model& tree, const jam::Identifier& property)
 {
-    if (tree.hasType (consoleTag.toJuceIdentifier()))
+    if (tree.hasType (consoleTag))
     {
         const jam::Identifier changedProperty { property };
 
@@ -408,7 +408,7 @@ void CastAppProcessor::valueTreePropertyChanged (juce::ValueTree& tree, const ju
             advanceToolchain();
         else if (changedProperty == Id::winsize and not hasStarted)
         {
-            if (jam::TerminalWinsize::unpack (static_cast<int64_t> (tree.getProperty (Id::winsize.toJuceIdentifier()))).isValid())
+            if (jam::TerminalWinsize::unpack (jam::PropertyConvert::toInt64 (tree.getProperty (Id::winsize))).isValid())
                 triggerAsyncUpdate();
         }
     }
