@@ -213,11 +213,18 @@ file(GLOB CAST_HELP_FILES CONFIGURE_DEPENDS
 :::[list]:::
 )
 
-juce_add_binary_data(${PROJECT_NAME}_HelpDocuments
-    NAMESPACE ":::binaryDataNamespace:::"
-    SOURCES
-        ${CAST_HELP_FILES}
+find_program(CAST_EXECUTABLE cast REQUIRED)
+set(CAST_HELP_DATA_DIR "${CMAKE_CURRENT_BINARY_DIR}/jam_binarydata_${PROJECT_NAME}_HelpDocuments")
+add_custom_command(
+    OUTPUT "${CAST_HELP_DATA_DIR}/BinaryData.h" "${CAST_HELP_DATA_DIR}/BinaryData.cpp"
+    COMMAND "${CAST_EXECUTABLE}" --binary "${CAST_HELP_DATA_DIR}" --namespace=:::binaryDataNamespace::: ${CAST_HELP_FILES}
+    DEPENDS ${CAST_HELP_FILES}
+    COMMENT "CAST: binary data (HelpDocuments)"
+    VERBATIM
 )
+add_library(${PROJECT_NAME}_HelpDocuments STATIC "${CAST_HELP_DATA_DIR}/BinaryData.cpp" "${CAST_HELP_DATA_DIR}/BinaryData.h")
+target_include_directories(${PROJECT_NAME}_HelpDocuments PUBLIC "${CAST_HELP_DATA_DIR}")
+target_compile_definitions(${PROJECT_NAME}_HelpDocuments INTERFACE JUCE_TARGET_HAS_BINARY_DATA=1)
 
 :::juceTargetFunction:::(${PROJECT_NAME}_HelpFrames
     PRODUCT_NAME "${PROJECT_NAME}_HelpFrames"
@@ -273,12 +280,17 @@ file(GLOB CAST_BINARY_FILES CONFIGURE_DEPENDS
 :::[list]:::
 )
 
-juce_add_binary_data(${PROJECT_NAME}_BinaryData
-    NAMESPACE ":::binaryDataNamespace:::"
-    SOURCES
-        ${CAST_FRAME_FILES}
-        ${CAST_BINARY_FILES}
+set(CAST_BINARY_DATA_DIR "${CMAKE_CURRENT_BINARY_DIR}/jam_binarydata_${PROJECT_NAME}_BinaryData")
+add_custom_command(
+    OUTPUT "${CAST_BINARY_DATA_DIR}/BinaryData.h" "${CAST_BINARY_DATA_DIR}/BinaryData.cpp"
+    COMMAND "${CAST_EXECUTABLE}" --binary "${CAST_BINARY_DATA_DIR}" --namespace=:::binaryDataNamespace::: ${CAST_FRAME_FILES} ${CAST_BINARY_FILES}
+    DEPENDS ${CAST_FRAME_FILES} ${CAST_BINARY_FILES}
+    COMMENT "CAST: binary data (BinaryData)"
+    VERBATIM
 )
+add_library(${PROJECT_NAME}_BinaryData STATIC "${CAST_BINARY_DATA_DIR}/BinaryData.cpp" "${CAST_BINARY_DATA_DIR}/BinaryData.h")
+target_include_directories(${PROJECT_NAME}_BinaryData PUBLIC "${CAST_BINARY_DATA_DIR}")
+target_compile_definitions(${PROJECT_NAME}_BinaryData INTERFACE JUCE_TARGET_HAS_BINARY_DATA=1)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE ${PROJECT_NAME}_BinaryData)
 

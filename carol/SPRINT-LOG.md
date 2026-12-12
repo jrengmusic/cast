@@ -111,6 +111,79 @@
 
 ## SPRINT HISTORY
 
+## Sprint 20: Add `cast --binary` and Replace `juce_add_binary_data` ✅
+
+**Date:** 2026-12-12
+**Duration:** 01:45 (`jam/carol/SPRINT-LOG.md` Sprint 210 is the primary record)
+
+### Agents Participated
+- CONDUCTOR: planned and validated `cast --binary` implementation, ran sandbox ABI parity and regression verification against `juceaide`, validated `@Auditor` Slice 1 and Slice 3 findings under the Design by Contract Filter, completed post-audit Doxygen pass on `BinaryDataWriter.h`, and logged Sprint 20.
+- Engineer (`claude` headless worker, `haiku`): implemented `BinaryDataWriter.{h,cpp}`, wired CLI flags in `main.cpp`, updated `SPEC.md`, `cast/identifiers.md`, `cast/text.md`, `CastModel.cpp`, `project-info.md`, and `cast/cmake.cast`, and resolved all confirmed audit findings.
+- Auditor (`claude` headless worker, `opus`): audited `BinaryDataWriter.{h,cpp}`, `main.cpp`, and `cast/cmake.cast` cutover.
+- Housekeeper (`caroline`): ran post-audit Doxygen pass on `Source/BinaryDataWriter.h`.
+- Instrumentalist (`caroline`): ran post-audit Release verification build (`cast cast/spell.md --no-sign`, 124.4s, 0 errors, 0 warnings), self-hosting `HelpDocuments` and `BinaryData` via `cast --binary`.
+
+### Files Modified (8 modified, 2 added)
+- `SPEC.md:34,98,131,146,1123-1139` — specified `--binary`, `--namespace`, `--header`, fixed `--sync` section reference, and added `### 6.13 Binary Data`.
+- `cast/identifiers.md:33-35` — added `binary`, `header`, and `namespaceName`.
+- `cast/text.md:37` — added `failBinaryArguments`.
+- `Source/BinaryDataWriter.{h,cpp}` — added stateless binary resource writer using `jam::Codec::Utf8::getDecoded`, `jam::Codec::Hex::lowerDigits`, `jam::MemoryOutputStream`, single-pass `getPayloads`, write-if-different LF output, and Doxygen.
+- `Source/main.cpp` — added `getBinaryFlag`, `getNamespaceFlag`, `getHeaderFlag`, `isBinaryFlag`, `runBinary`, `runBinaryArguments`, `printResult`, and renamed `getPackPaths` to `getPositionalPaths`.
+- `Source/CastModel.cpp:108` — converted `juce::File` to `jam::File` at `jam::ConfigDocument::getOrCreateFileDocument` boundary.
+- `project-info.md:128,154` — added `jam_events` to `## user module` and `## program module`.
+- `cast/cmake.cast:216-227,283-293` — replaced `juce_add_binary_data` for `HelpDocuments` and `BinaryData` with `cast --binary`.
+
+### Alignment Check
+- [x] BLESSED principles followed
+- [x] NAMES.md adhered
+- [x] MANIFESTO.md principles applied
+
+### Problems Solved
+- Added clean-room `cast --binary` replacing `juceaide` (`BinaryData`) with 100% ABI parity, zero magic literals, and write-if-different output.
+- Self-hosted `cast`'s own `HelpDocuments` and `BinaryData` targets via `cast --binary` with 0 errors and 0 warnings.
+
+### State for Continuation
+- None — sprint fully closed, nothing open.
+
+### Debts Paid
+- None
+
+### Debts Deferred
+- None
+
+---
+
+## Sprint 19: Migrate Cast Model, Processor, and Views to `jam::Model` ✅
+
+**Date:** 2026-12-11
+**Duration:** one session
+
+### Agents Participated
+- CONDUCTOR: diagnosed post-migration TUI hang after `cast: Fine.`, dead `Ctrl+C`, and frozen `winsize` (traced to missing off-thread `jam::Model` flush timer), verified zero `juce::ValueTree` leftovers in `Source/`, verified `jam_data_structures.cpp.o` and `cast_HelpFrames` build/run with zero errors/warnings, and logged the sprint.
+
+### Files Modified (8 total — commit `1926a2e`)
+- `Source/CastModel.{h,cpp}`, `Source/CastAppProcessor.{h,cpp}`, `Source/CastView.{h,cpp}` — migrated build pipeline state, processor events, and console view listeners from `juce::ValueTree` to `jam::Model`.
+- `CMakeLists.txt`, `project-info.md` — aligned build configuration with clean-room `jam_data_structures`.
+
+### Alignment Check
+- [x] BLESSED principles followed
+- [x] NAMES.md adhered
+- [x] MANIFESTO.md principles applied
+
+### Problems Solved
+- Completed Cast cutover to `jam::Model` and restored reactive message-thread delivery for `numShellExits`, `input` (`Ctrl+C`), and `winsize` resize events.
+- Diagnosed persistent SDK `26.2` vs `27.2` LTO linker warnings to stale `ccache` entries keyed on `/usr/bin/c++` shim mtime.
+
+### State for Continuation
+- None — sprint fully closed, nothing open.
+
+### Debts Paid
+- None
+
+### Debts Deferred
+- None
+
+---
 ## Sprint 18: TextEditor Tail-Follow, TUI Flex Scrollbar, EVE-at-END Keys, and Caroline Doxygen Range Support ✅
 
 **Date:** 2026-12-08

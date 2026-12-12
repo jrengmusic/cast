@@ -105,7 +105,7 @@ jam::Model CastModel::getOrCreateConfigTree (const juce::File& file,
                                              const std::function<jam::Model (const jam::ConfigDocument&)>& getTree,
                                              jam::Model defaultTree)
 {
-    if (const auto fileDocument { jam::ConfigDocument::getOrCreateFileDocument (file, defaultDocument, getDefaultText) }; fileDocument != nullptr)
+    if (const auto fileDocument { jam::ConfigDocument::getOrCreateFileDocument (jam::File { file.getFullPathName().toRawUTF8() }, defaultDocument, getDefaultText) }; fileDocument != nullptr)
     {
         jam::Document::Validator::Rules rules {};
         jam::ConfigValidator::addRules (rules, defaultDocument);

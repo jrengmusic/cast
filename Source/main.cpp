@@ -8,6 +8,7 @@
 #include "Processor.h"
 #include "Sync.h"
 #include "Pack.h"
+#include "BinaryDataWriter.h"
 #include "CastApplication.h"
 
 #ifdef _WIN32
@@ -111,6 +112,24 @@ static const jam::String& getPackFlag()
 {
     static const jam::String packFlag { jam::String { Id::doubleDash.toStringView() } + Id::pack.toStringView() };
     return packFlag;
+}
+
+static const jam::String& getBinaryFlag()
+{
+    static const jam::String binaryFlag { jam::String { Id::doubleDash.toStringView() } + Id::binary.toStringView() };
+    return binaryFlag;
+}
+
+static const jam::String& getNamespaceFlag()
+{
+    static const jam::String namespaceFlag { jam::String { Id::doubleDash.toStringView() } + Id::namespaceName.toStringView() };
+    return namespaceFlag;
+}
+
+static const jam::String& getHeaderFlag()
+{
+    static const jam::String headerFlag { jam::String { Id::doubleDash.toStringView() } + Id::header.toStringView() };
+    return headerFlag;
 }
 
 /**
@@ -365,7 +384,7 @@ static jam::String getManifestArgument (int argc, char* argv[])
  */
 static bool isToolchainArgument (const jam::String& manifestArgument)
 {
-    static const jam::Strings reservedFlags { getFormatFlag(), getNoFormatFlag(), getVersionFlag(), getHelpFlag(), getSyncFlag(), getPackFlag() };
+    static const jam::Strings reservedFlags { getFormatFlag(), getNoFormatFlag(), getVersionFlag(), getHelpFlag(), getSyncFlag(), getPackFlag(), getBinaryFlag() };
 
     return manifestArgument.startsWith (Id::doubleDash.toStringView())
            and not reservedFlags.contains (manifestArgument, false);
@@ -514,6 +533,18 @@ static void printDone()
         const auto doneLine { jam::String { ProjectInfo::projectName } + Id::diagnosticSeparator + text::Diagnostics::done };
         printf ("%s%s\n", Toolchain::getTreeGuide (Toolchain::getDepth() > 0 ? 1 : 0).c_str(), doneLine.c_str());
     }
+}
+
+static int printResult (const juce::Result& result)
+{
+    if (result.wasOk())
+    {
+        printDone();
+        return 0;
+    }
+
+    printError (jam::String { result.getErrorMessage() });
+    return 1;
 }
 
 /**
@@ -876,14 +907,7 @@ static int runDocument (int lineWrap, const juce::File& documentFile, bool skipF
             return formatResult.wasOk() ? processor.generate (outputDirectory, toolchainArgument) : formatResult;
         }) };
 
-    if (result.wasOk())
-    {
-        printDone();
-        return 0;
-    }
-
-    printError (jam::String { result.getErrorMessage() });
-    return 1;
+    return printResult (result);
 }
 
 /**
@@ -924,6 +948,11 @@ static bool isSyncFlag (int argc, char* argv[])
 static bool isPackFlag (int argc, char* argv[])
 {
     return getFlagArgument (argc, argv).compare (getPackFlag()) == 0;
+}
+
+static bool isBinaryFlag (int argc, char* argv[])
+{
+    return getFlagArgument (argc, argv).compare (getBinaryFlag()) == 0;
 }
 
 /**
@@ -1337,14 +1366,7 @@ static int runSync (int lineWrap, const juce::File& sourceRoot, const juce::File
             [&sourceRoot, &targetRoot] (const jam::MarkdownWriter& formatter, const jam::HashMap<jam::Identifier, int>&)
             { return Sync::run (sourceRoot, targetRoot, formatter); }) };
 
-        if (result.wasOk())
-        {
-            printDone();
-            return 0;
-        }
-
-        printError (jam::String { result.getErrorMessage() });
-        return 1;
+        return printResult (result);
     }
 
     printError (jam::String { found.getErrorMessage() });
@@ -1392,7 +1414,7 @@ static constexpr int packArchiveCount { 1 };///< The number of leading positiona
  * @param arguments The parsed command-line arguments.
  * @returns The arguments without a leading dash, program name excluded.
  */
-static jam::Strings getPackPaths (const juce::ArgumentList& arguments)
+static jam::Strings getPositionalPaths (const juce::ArgumentList& arguments)
 {
     jam::Strings paths;
 
@@ -1504,14 +1526,7 @@ static int runPack (const juce::ArgumentList& arguments, const juce::File& archi
 
     const auto result { Pack::toArchive (arguments, archive, triples) };
 
-    if (result.wasOk())
-    {
-        printDone();
-        return 0;
-    }
-
-    printError (jam::String { result.getErrorMessage() });
-    return 1;
+    return printResult (result);
 }
 
 /**
@@ -1533,7 +1548,7 @@ static int runPack (const juce::ArgumentList& arguments, const juce::File& archi
 static int runPackArguments (int argc, char* argv[])
 {
     const juce::ArgumentList arguments { argc, argv };
-    const auto paths { getPackPaths (arguments) };
+    const auto paths { getPositionalPaths (arguments) };
 
     if (paths.size() > packArchiveCount and isLinkValid (arguments))
     {
@@ -1549,6 +1564,40 @@ static int runPackArguments (int argc, char* argv[])
     }
 
     printError (getPackFlag() + Id::diagnosticSeparator + text::Diagnostics::failPackArguments);
+    return 1;
+}
+
+static int runBinary (const juce::File& outputDirectory, const jam::String& namespaceName, const jam::String& headerName, const juce::Array<juce::File>& inputFiles)
+{
+    const auto result { BinaryDataWriter::toDirectory (outputDirectory, namespaceName, headerName, inputFiles) };
+
+    return printResult (result);
+}
+
+static int runBinaryArguments (int argc, char* argv[])
+{
+    static constexpr int binaryOutputDirectoryCount { 1 };
+    const juce::ArgumentList arguments { argc, argv };
+    const auto paths (getPositionalPaths (arguments));
+
+    if (paths.size() > binaryOutputDirectoryCount)
+    {
+        const auto cwd { juce::File::getCurrentWorkingDirectory() };
+        const auto outputDirectory { cwd.getChildFile (paths.at (0).toJuceString()) };
+        juce::Array<juce::File> inputFiles;
+
+        for (int index { binaryOutputDirectoryCount }; index < paths.size(); ++index)
+            inputFiles.add (cwd.getChildFile (paths.at (index).toJuceString()));
+
+        const jam::String namespaceOption { arguments.getValueForOption (getNamespaceFlag().toJuceString()) };
+        const jam::String headerOption { arguments.getValueForOption (getHeaderFlag().toJuceString()) };
+        const jam::String namespaceName { namespaceOption.isEmpty() ? jam::String { BinaryDataWriter::defaultNamespace } : namespaceOption };
+        const jam::String headerName { headerOption.isEmpty() ? jam::String { BinaryDataWriter::defaultHeader } : headerOption };
+
+        return runBinary (outputDirectory, namespaceName, headerName, inputFiles);
+    }
+
+    printError (getBinaryFlag() + Id::diagnosticSeparator + text::Diagnostics::failBinaryArguments);
     return 1;
 }
 
@@ -1632,6 +1681,9 @@ int main (int argc, char* argv[])
 
     if (isPackFlag (argc, argv))
         return runPackArguments (argc, argv);
+
+    if (isBinaryFlag (argc, argv))
+        return runBinaryArguments (argc, argv);
 
     if (isSyncFlag (argc, argv))
         return runSyncArguments (argc, argv, lineWrap);

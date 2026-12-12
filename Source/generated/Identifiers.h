@@ -50,6 +50,9 @@ extern const jam::Identifier iconSize;         ///< --pack layout option word.
 extern const jam::Identifier linkColumn;       ///< --pack layout option word.
 extern const jam::Identifier p;
 extern const jam::Identifier pack;             ///< --pack CLI flag word.
+extern const jam::Identifier binary;           ///< --binary CLI flag word.
+extern const jam::Identifier header;           ///< --header CLI option word for --binary.
+extern const jam::Identifier namespaceName;    ///< --namespace CLI option word for --binary.
 extern const jam::Identifier rowSpacing;       ///< --pack layout option word.
 extern const jam::Identifier syncBoundary;     ///< Sync identity-row boundary column key.
 extern const jam::Identifier brief;            ///< Brief documentation key.

@@ -31,6 +31,7 @@ The engine hardcodes these items and no other items:
   `--row-spacing`, `--window-left`, `--window-top` and `--background`, the archive extensions `.zip`
   and `.dmg`, the `hdiutil` command, the file name `.DS_Store` and its record set, and the file name
   `.background.<ext>` (§2.1, §6.12)
+- the `--binary` flag word, the `--namespace` and `--header` option words, the default namespace `BinaryData`, the default header `BinaryData.h`, and the source file name `BinaryData.cpp` (§2.1, §6.13)
 - the style file names `.cast-format` and `_cast-format`, its `## format` table name, its columns
   `name` and `width`, the reserved row name `line-wrap`, and the sync style directory `cast` (§6.11,
   §2.2)
@@ -94,6 +95,7 @@ cast --tables [--style=file:<path>] [--assume-filename=<path>] [<file> ...]
 cast <manifest> [<directory> | --no-format | --<word>] [--line-wrap n]
 cast --sync [--style=file:<path>] <source-root> <target-root>
 cast --pack <archive> [--<layout-key>=<n> ...] [--background=<path>] <item> [--link=<name>=<target>] [...]
+cast --binary <output-dir> [--namespace=<ns>] [--header=<name>] <file> [...]
 cast --version
 cast --help
 ```
@@ -126,7 +128,7 @@ cast --help
   `false`); otherwise it stays open until explicit quit (`q` / `Ctrl+C`). When piped, redirected, or
   launched with `CAST_HEADLESS` set, the run stays headless CLI and sets `CAST_HEADLESS=1` for child
   invocations.
-- `--sync`: no manifest. Synchronises two framework roots (§6.13); a `--sync` line
+- `--sync`: no manifest. Synchronises two framework roots (§2.2); a `--sync` line
   without exactly two roots is fatal (§10.1).
 - `--pack`: no manifest. The run packs one archive (§6.12) and follows §6.12 alone. The build system
   calls it, with the values that the build system knows. The first argument that is not an option is
@@ -141,6 +143,7 @@ cast --help
   `--link` on one item; a `--link` whose name or target is empty. A layout value that is not an
   integer is fatal (§10.1). A layout option or `--background` with a `.zip` archive is fatal
   (§10.1).
+- `--binary`: no manifest. The run encodes one or more input files into one C++ header and one C++ source file in `<output-dir>` (§6.13). `--namespace=<ns>` names the namespace (default `BinaryData`). `--header=<name>` names the header file (default `BinaryData.h`). A line with no `<output-dir>` or no input file is fatal (§10.1).
 - `--version`: the version and the source commit — the same stamp that the banners embed.
 - `--help`: the guide. HELP.md is derived from this specification and has no authority of its own
   (§1).
@@ -1116,6 +1119,23 @@ and each link. The records sort by name, folded to lower case, then by record co
 one node of 2048 bytes. Records that do not fit are fatal (§10.1).
 
 The pack signs nothing. The build system signs, notarizes and staples the archive after the pack.
+
+### 6.13 Binary Data
+
+`--binary` writes one C++ header and one C++ source file into `<output-dir>`. The engine creates `<output-dir>` when it is absent.
+
+- Each input file resolves against the working directory. Each input file must exist (§10.1).
+- Each original filename is unique, byte for byte. A duplicate filename is fatal (§10.1).
+- Identifier mangling: each ASCII alphanumeric character stays unchanged. Each other character becomes `_`. A leading digit gets a leading `_`. A mangled name that collides with an earlier name gets the suffix `_2`, `_3`, and so on, in input order.
+- The header `<output-dir>/<header>` declares, in `namespace <ns>`:
+  - `extern const char* <sym>;` and `const int <sym>Size = <N>;` for each input file, where `<N>` is the byte count of that file;
+  - `const int namedResourceListSize = <M>;`, where `<M>` is the input file count;
+  - `extern const char* namedResourceList[];`;
+  - `extern const char* originalFilenames[];`;
+  - `const char* getNamedResource (const char* resourceNameUTF8, int& dataSizeInBytes);`;
+  - `const char* getNamedResourceOriginalFilename (const char* resourceNameUTF8);`.
+- The source `<output-dir>/BinaryData.cpp` defines each byte array with a trailing NUL byte. It exports `namedResourceList` and `originalFilenames`. It implements `getNamedResource` and `getNamedResourceOriginalFilename`.
+- Both files use LF line ends. A file is written only when its content differs from the file on disk.
 
 ---
 

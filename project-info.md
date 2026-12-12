@@ -125,6 +125,7 @@ Every field is a complete literal; nothing downstream derives, concatenates, or 
 | root         | name                  | description                                                                                      |
 +==============+=======================+==================================================================================================+
 | @user-module | jam_core              | JAM Core                                                                                         |
+| @user-module | jam_events            | Clean-room MessageManager, Timer, MessageUpdater, ChangeBroadcaster, and IPC                     |
 | @user-module | jam_json              | Clean-room RFC 8259 JSON parser, validator, writer, and optional jq filter                       |
 | @user-module | jam_document          | Universal line break and reflow (UAX #14)                                                        |
 | @user-module | jam_markdown          | Clean-room native CommonMark + GFM markdown parsing/rendering                                    |
@@ -150,6 +151,7 @@ Every field is a complete literal; nothing downstream derives, concatenates, or 
 | core                | juce_core             |
 | events              | juce_events           |
 | jamCore             | jam_core              |
+| jamEvents           | jam_events            |
 | jamJson             | jam_json              |
 | jamDocument         | jam_document          |
 | jamMarkdown         | jam_markdown          |

@@ -46,6 +46,9 @@ namespace Id
     const jam::Identifier linkColumn        { "link-column" };
     const jam::Identifier p                 { "p" };
     const jam::Identifier pack              { "pack" };
+    const jam::Identifier binary            { "binary" };
+    const jam::Identifier header            { "header" };
+    const jam::Identifier namespaceName     { "namespace" };
     const jam::Identifier rowSpacing        { "row-spacing" };
     const jam::Identifier syncBoundary      { "boundary" };
     const jam::Identifier brief             { "brief" };

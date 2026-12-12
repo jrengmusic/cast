@@ -30,6 +30,9 @@
 | linkColumn        | `link-column`        | --pack layout option word.                                  |
 | p                 | `p`                  |                                                             |
 | pack              | `pack`               | --pack CLI flag word.                                       |
+| binary            | `binary`             | --binary CLI flag word.                                     |
+| header            | `header`             | --header CLI option word for --binary.                      |
+| namespaceName     | `namespace`          | --namespace CLI option word for --binary.                   |
 | rowSpacing        | `row-spacing`        | --pack layout option word.                                  |
 | syncBoundary      | `boundary`           | Sync identity-row boundary column key.                      |
 | brief             | `brief`              | Brief documentation key.                                    |
