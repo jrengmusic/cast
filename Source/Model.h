@@ -44,11 +44,12 @@ public:
      * @param documentFile The file @p text belongs to. Its parent directory
      *                     resolves every relative path, and its file name is
      *                     the manifest origin.
-     * @param reflowWidths The column widths set on the returned Model
-     *                     before parsing.
+     * @param reflowWidths Column width fractions in @c (0, 1] (or positive
+     *                     column counts) set on the returned Model before
+     *                     parsing.
      * @returns The Model built from @p text.
      */
-    static std::unique_ptr<Model> fromString (const jam::String& text, const juce::File& documentFile, jam::HashMap<jam::Identifier, int> reflowWidths);
+    static std::unique_ptr<Model> fromString (const jam::String& text, const juce::File& documentFile, jam::HashMap<jam::Identifier, double> reflowWidths);
 
     /**
      * @brief Parses @p text as the manifest of @p newDocumentFile, then splices in
@@ -63,17 +64,19 @@ public:
      * @param text            The manifest source text to parse.
      * @param newDocumentFile The manifest file. Its parent directory resolves the
      *                        data files.
-     * @param newReflowWidths The column widths set on the Model before parsing.
+     * @param newReflowWidths Column width fractions in @c (0, 1] (or positive
+     *                        column counts) set on the Model before parsing.
      */
-    Model (const jam::String& text, const juce::File& newDocumentFile, jam::HashMap<jam::Identifier, int> newReflowWidths);
+    Model (const jam::String& text, const juce::File& newDocumentFile, jam::HashMap<jam::Identifier, double> newReflowWidths);
 
     /**
      * @brief Returns every @c ## format row's own resolved @c name mapped
-     *        to its @c width, excluding the @c line-wrap row.
+     *        to its @c width (a @c (0, 1] fraction or positive column count),
+     *        excluding the @c line-wrap row.
      *
-     * @returns Every reflowed column's own identifier mapped to its width.
+     * @returns Every reflowed column's own identifier mapped to its width or fraction.
      */
-    jam::HashMap<jam::Identifier, int> getReflowWidths() const;
+    jam::HashMap<jam::Identifier, double> getReflowWidths() const;
 
     /**
      * @brief Returns the @c line-wrap row's own resolved @c width, among
@@ -1186,9 +1189,9 @@ private:
     const juce::File documentFile;
 
     /**
-     * The column widths the reader joins by, set at creation.
+     * The column width fractions in @c (0, 1] (or positive column counts) the reader joins by, set at creation.
      */
-    const jam::HashMap<jam::Identifier, int> reflowWidths;
+    const jam::HashMap<jam::Identifier, double> reflowWidths;
 
     //==============================================================================
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Model)

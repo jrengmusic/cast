@@ -31,12 +31,12 @@ extern const jam::Identifier argument;         ///< Toolchain table argument col
 extern const jam::Identifier assumeFilename;   ///< --assume-filename CLI flag word — stdin style search start.
 extern const jam::Identifier backgroundPrefix; ///< Dmg background image file-name prefix.
 extern const jam::Identifier banner;           ///< Banner artwork key.
-extern const jam::Identifier bannerClose;
-extern const jam::Identifier bannerOpen;
-extern const jam::Identifier begin;
-extern const jam::Identifier blockClose;
+extern const jam::Identifier bannerClose;      ///< Banner closing delimiter key.
+extern const jam::Identifier bannerOpen;       ///< Banner opening delimiter key.
+extern const jam::Identifier begin;            ///< Block or range opening marker key.
+extern const jam::Identifier blockClose;       ///< Block-comment closing delimiter key.
 extern const jam::Identifier blockLine;        ///< Block-comment continuation-line glyph key.
-extern const jam::Identifier blockOpen;
+extern const jam::Identifier blockOpen;        ///< Block-comment opening delimiter key.
 extern const jam::Identifier bundleColumn;     ///< --pack layout option word.
 extern const jam::Identifier chain;            ///< Owning wrapper's shape ordinal of a private element.
 extern const jam::Identifier date;             ///< Reserved date token name.
@@ -45,10 +45,10 @@ extern const jam::Identifier doubleDash;       ///< Double-dash delimiter.
 extern const jam::Identifier dsStore;          ///< Finder layout file name.
 extern const jam::Identifier firstRow;         ///< --pack layout option word.
 extern const jam::Identifier hdiutil;          ///< Dmg image tool command.
-extern const jam::Identifier help;
+extern const jam::Identifier help;             ///< --help CLI flag word.
 extern const jam::Identifier iconSize;         ///< --pack layout option word.
 extern const jam::Identifier linkColumn;       ///< --pack layout option word.
-extern const jam::Identifier p;
+extern const jam::Identifier p;                ///< -p CLI short flag word.
 extern const jam::Identifier pack;             ///< --pack CLI flag word.
 extern const jam::Identifier binary;           ///< --binary CLI flag word.
 extern const jam::Identifier header;           ///< --header CLI option word for --binary.
@@ -65,7 +65,6 @@ extern const jam::Identifier ignore;           ///< Sync info-file ignore table 
 extern const jam::Identifier inPlace;          ///< -i CLI flag word — format in place.
 extern const jam::Identifier join;             ///< Join text operation.
 extern const jam::Identifier kernel;           ///< Sync module-row class keyword — a walked directory.
-extern const jam::Identifier lineWrap;         ///< Prose reflow width CLI flag word.
 extern const jam::Identifier list;             ///< Reserved expansion token name.
 extern const jam::Identifier macroPrefix;      ///< Sync composed identity key — macro-name prefix.
 extern const jam::Identifier noBanner;         ///< Banner-suppressing fence-prefix marker.
@@ -84,14 +83,14 @@ extern const jam::Identifier tables;           ///< --tables CLI flag word and J
 extern const jam::Identifier templatePath;     ///< Template file path stamp.
 extern const jam::Identifier toCamel;          ///< camelCase operation.
 extern const jam::Identifier toCodepoint;      ///< Codepoint encode operation.
-extern const jam::Identifier toComment;
-extern const jam::Identifier toCommentBlock;
+extern const jam::Identifier toComment;        ///< Line-comment formatting operation.
+extern const jam::Identifier toCommentBlock;   ///< Block-comment formatting operation.
 extern const jam::Identifier toFileName;       ///< File-name transform operation.
 extern const jam::Identifier toHex;            ///< Hex encode operation.
 extern const jam::Identifier toKebab;          ///< kebab-case operation.
-extern const jam::Identifier tokenModule;
+extern const jam::Identifier tokenModule;      ///< Reserved module token name.
+extern const jam::Identifier toolchain;        ///< Toolchain command table key.
 extern const jam::Identifier toLiteral;        ///< Literal delimiting/escaping operation.
-extern const jam::Identifier toolchain;        ///< Reserved toolchain manifest table.
 extern const jam::Identifier toPascal;         ///< PascalCase operation.
 extern const jam::Identifier toScreamingSnake; ///< SCREAMING_SNAKE_CASE operation.
 extern const jam::Identifier toSnake;          ///< snake_case operation.

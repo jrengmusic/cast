@@ -4,7 +4,7 @@
 /**
  * @struct Jobs
  * @brief Static utility that dispatches a fixed count of indexed units of
- *        work across a transient juce::ThreadPool and blocks until every
+ *        work across a transient jam::ThreadPool and blocks until every
  *        unit has completed.
  *
  * Jobs owns no state of its own -- the pool it creates lives for the
@@ -12,10 +12,6 @@
  */
 struct Jobs
 {
-    /** Poll interval, in milliseconds, while waiting for queued jobs to
-     *  drain from the pool. */
-    static constexpr int drainPollMs { 1 };
-
     /**
      * @brief Runs @p function once per index in [0, @p count), each
      *        invocation dispatched to its own job on a transient thread
@@ -28,12 +24,11 @@ struct Jobs
     template <typename Function>
     static void run (int count, Function&& function)
     {
-        juce::ThreadPool pool;
+        jam::ThreadPool pool;
 
         for (int index { 0 }; index < count; ++index)
             pool.addJob ([&function, index] { function (index); });
 
-        while (pool.getNumJobs() > 0)
-            juce::Thread::sleep (drainPollMs);
+        pool.waitForAllJobs();
     }
 };

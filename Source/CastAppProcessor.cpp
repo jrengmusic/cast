@@ -38,7 +38,7 @@ void CastAppProcessor::prepare()
 {
     jam::TerminalAppProcessor::prepare();
     model->loadFromPath();
-    model->addListener (this);
+    model->getProperties().addListener (this);
 
     const jam::String initialName { jam::String { text::Diagnostics::directoryMark }
                                     + static_cast<char> (Chars::space)
@@ -63,7 +63,7 @@ void CastAppProcessor::releaseResources()
     isCancelled.store (true, std::memory_order_release);
     pool.removeAllJobs (true, jobStopTimeoutMs);
     cancelPendingUpdate();
-    model->removeListener (this);
+    model->getProperties().removeListener (this);
     console.releaseResources();
     jam::TerminalAppProcessor::releaseResources();
 }
@@ -95,7 +95,7 @@ void CastAppProcessor::reloadConfig()
 
 bool CastAppProcessor::isCommandActive (juce::CommandID commandId) const
 {
-    const auto isRunning { model->getParameter<jam::Parameter<int>> (castTag, Id::isRunning)->getValue() != 0 };
+    const auto isRunning { model->getParameters().load<int> (castTag, Id::isRunning) != 0 };
 
     if (commandId == map::CommandId::rerun)
         return not isRunning;
@@ -111,12 +111,12 @@ void CastAppProcessor::perform (juce::CommandID commandId)
 
 void CastAppProcessor::systemRequestedQuit()
 {
-    if (model->getParameter<jam::Parameter<int>> (castTag, Id::isRunning)->getValue() != 0)
+    if (model->getParameters().load<int> (castTag, Id::isRunning) != 0)
         console.close();
 
-    const auto exitCode { model->getParameter<jam::Parameter<int>> (castTag, Id::exitCode)->getValue() };
+    const auto exitCode { model->getParameters().load<int> (castTag, Id::exitCode) };
 
-    if (auto* app { juce::JUCEApplicationBase::getInstance() }; app != nullptr)
+    if (auto* app { jam::ApplicationBase::getInstance() }; app != nullptr)
         app->setApplicationReturnValue (exitCode);
 
     jam::TerminalAppProcessor::systemRequestedQuit();
@@ -127,14 +127,14 @@ void CastAppProcessor::registerCommands()
     commands.add (map::CommandId::quit, [this] (const juce::CommandID&) { systemRequestedQuit(); });
     commands.add (map::CommandId::cancel, [this] (const juce::CommandID&)
     {
-        if (model->getParameter<jam::Parameter<int>> (castTag, Id::isRunning)->getValue() != 0)
+        if (model->getParameters().load<int> (castTag, Id::isRunning) != 0)
             cancelRun();
         else
             systemRequestedQuit();
     });
     commands.add (map::CommandId::rerun, [this] (const juce::CommandID&)
     {
-        if (model->getParameter<jam::Parameter<int>> (castTag, Id::isRunning)->getValue() == 0)
+        if (model->getParameters().load<int> (castTag, Id::isRunning) == 0)
             startRun();
     });
 }
@@ -171,7 +171,8 @@ void CastAppProcessor::prepareManifest()
 
     if (result.wasOk())
     {
-        const jam::MarkdownWriter formatter { lineWrap > 0 ? lineWrap : style->getLineWrap(), style->getReflowWidths() };
+        const jam::MarkdownWriter formatter { style->getLineWrap(), style->getReflowWidths(), {},
+                                              lineWrap > 0 ? std::optional<int> { lineWrap } : std::nullopt };
         Processor processor { jam::String { documentFile.loadFileAsString() }, documentFile, style->getReflowWidths() };
 
         preparedProjectName = processor.getProjectName();
@@ -251,13 +252,24 @@ void CastAppProcessor::runNextRow()
         model->flush();
         activeCommandLine = console.addOutput (echoLine);
         console.setCommandStatus (activeCommandLine, static_cast<int> (jam::ConsoleView::CommandStatus::running));
+        auto winsize { jam::TerminalWinsize::unpack (model->getParameters().load<int64_t> (consoleTag, Id::winsize)) };
+
+        if (not winsize.isValid())
+        {
+            if (const int slotIndex { model->getParameters().findSlot (jam::Identifier::toType (Id::terminal), Id::winsize) }; slotIndex >= 0)
+                winsize = jam::TerminalWinsize::unpack (model->getParameters().load<int64_t> (slotIndex));
+        }
+
+        if (winsize.isValid())
+            Toolchain::setCols (winsize.cols);
+
         console.run (program, flag, workingDirectory);
     }
 }
 
 void CastAppProcessor::advanceToolchain()
 {
-    if (model->getParameter<jam::Parameter<int>> (castTag, Id::isRunning)->getValue() != 0)
+    if (model->getParameters().load<int> (castTag, Id::isRunning) != 0)
     {
         const auto exitCode { console.close() };
         model->storeValue (castTag, Id::exitCode, exitCode);
@@ -292,7 +304,7 @@ void CastAppProcessor::finishRun()
         totalErrors += errors;
     });
 
-    const auto exitCode { model->getParameter<jam::Parameter<int>> (castTag, Id::exitCode)->getValue() };
+    const auto exitCode { model->getParameters().load<int> (castTag, Id::exitCode) };
 
     model->storeValue (castTag, Id::warningCount, totalWarnings);
     model->storeValue (castTag, Id::errorCount, totalErrors);
@@ -304,11 +316,11 @@ void CastAppProcessor::finishRun()
 void CastAppProcessor::presentFinishResult (int exitCode, int32_t totalWarnings, int32_t totalErrors)
 {
     static constexpr const char* formatPlaceholder { "%s" };
-    const auto shouldClose { model->getParameter<jam::Parameter<int>> (castTag, Id::closeWhenFinished)->getValue() != 0 };
+    const auto shouldClose { model->getParameters().load<int> (castTag, Id::closeWhenFinished) != 0 };
 
     if (shouldClose and exitCode == 0 and totalWarnings == 0 and totalErrors == 0)
     {
-        if (auto* app { juce::JUCEApplicationBase::getInstance() }; app != nullptr)
+        if (auto* app { jam::ApplicationBase::getInstance() }; app != nullptr)
             app->setApplicationReturnValue (0);
 
         jam::TerminalAppProcessor::systemRequestedQuit();
@@ -354,10 +366,10 @@ void CastAppProcessor::cancelRun()
 
 void CastAppProcessor::setHeaderAndFooter()
 {
-    const auto isRunning { model->getParameter<jam::Parameter<int>> (castTag, Id::isRunning)->getValue() != 0 };
-    const auto exitCode { model->getParameter<jam::Parameter<int>> (castTag, Id::exitCode)->getValue() };
-    const auto warnings { model->getParameter<jam::Parameter<int>> (castTag, Id::warningCount)->getValue() };
-    const auto errors { model->getParameter<jam::Parameter<int>> (castTag, Id::errorCount)->getValue() };
+    const auto isRunning { model->getParameters().load<int> (castTag, Id::isRunning) != 0 };
+    const auto exitCode { model->getParameters().load<int> (castTag, Id::exitCode) };
+    const auto warnings { model->getParameters().load<int> (castTag, Id::warningCount) };
+    const auto errors { model->getParameters().load<int> (castTag, Id::errorCount) };
     auto statusText { getDisplayPath (juce::File::getCurrentWorkingDirectory()) };
 
     if (not isRunning)
@@ -398,7 +410,7 @@ void CastAppProcessor::handleAsyncUpdate()
     }
 }
 
-void CastAppProcessor::valueTreePropertyChanged (jam::Model& tree, const jam::Identifier& property)
+void CastAppProcessor::propertyChanged (jam::Properties& tree, const jam::Identifier& property)
 {
     if (tree.hasType (consoleTag))
     {

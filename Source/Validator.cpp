@@ -18,6 +18,9 @@ juce::Result Validator::isValid (const Model& model, const TemplateDocument& tem
 
 juce::Result Validator::isValid (const Model& model)
 {
+    if (const auto result { isFrontmatterFormat (model) }; not result.wasOk())
+        return result;
+
     if (const auto result { isIndex (model) }; not result.wasOk())
         return result;
 
@@ -928,6 +931,30 @@ juce::Result Validator::isToolchain (const Model& model)
     return juce::Result::ok();
 }
 
+bool Validator::isPositiveInteger (const jam::String& text) noexcept
+{
+    const auto value { text.getIntValue() };
+
+    return jam::String { value }.compare (text) == 0 and value > 0;
+}
+
+bool Validator::isWidthFraction (const jam::String& text) noexcept
+{
+    static constexpr double minimumFraction { 0.0 };
+    static constexpr double maximumFraction { 1.0 };
+
+    if (text.isEmpty() or text.trim().compare (text) != 0)
+        return false;
+
+    char* end { nullptr };
+    const double value { std::strtod (text.c_str(), &end) };
+
+    return end == text.data() + text.size()
+       and jam::isFinite (value)
+       and value > minimumFraction
+       and value <= maximumFraction;
+}
+
 juce::Result Validator::isFormat (const Model& model)
 {
     for (auto* table : model.getTables (Id::format))
@@ -936,9 +963,9 @@ juce::Result Validator::isFormat (const Model& model)
 
         if (model.getTableCell (*headerRow, Id::name) == nullptr
             or model.getTableCell (*headerRow, Id::width) == nullptr)
-                return juce::Result::fail ((getLocation (*table, *headerRow, Id::format.toStringView())
-                                            + Id::diagnosticSeparator
-                                            + text::Diagnostics::failFormatColumn).toJuceString());
+            return juce::Result::fail ((getLocation (*table, *headerRow, Id::format.toStringView())
+                                        + Id::diagnosticSeparator
+                                        + text::Diagnostics::failFormatColumn).toJuceString());
 
         if (const auto result { isUniqueTable (model, *table) }; not result.wasOk())
             return result;
@@ -946,8 +973,9 @@ juce::Result Validator::isFormat (const Model& model)
         for (auto* row : model.getTableRows (*table))
         {
             const auto width { model.getValue (*row, Id::width) };
+            const auto isValidWidth { row->id == Id::lineWrap ? isPositiveInteger (width) : isWidthFraction (width) };
 
-            if (jam::String { width.getIntValue() }.compare (width) != 0 or width.getIntValue() <= 0)
+            if (not isValidWidth)
                 return juce::Result::fail ((getLocation (*table, *row, Id::width.toStringView())
                                             + Id::diagnosticSeparator
                                             + text::Diagnostics::failFormatWidth).toJuceString());
@@ -957,8 +985,67 @@ juce::Result Validator::isFormat (const Model& model)
     return juce::Result::ok();
 }
 
+juce::Result Validator::isFrontmatterFormat (const Model& model)
+{
+    static const jam::String colon { jam::String::charToString (Chars::colon) };
+
+    for (const auto* block : *model.getRoot())
+    {
+        if (block->get<int> (Id::type, map::BlockType::paragraph) == map::BlockType::metadataBlock)
+        {
+            if (const auto* lineWrap { block->getChildByID (Id::lineWrap) }; lineWrap != nullptr)
+            {
+                const auto* value { lineWrap->get<jam::String> (Id::value) };
+
+                if (value == nullptr or not isPositiveInteger (*value))
+                    return juce::Result::fail ((getLocation (*block, *block, Id::lineWrap.toStringView())
+                                                + Id::diagnosticSeparator
+                                                + text::Diagnostics::failFormatWidth).toJuceString());
+            }
+
+            if (const auto* columnWidths { block->getChildByID (Id::columnWidths) }; columnWidths != nullptr)
+            {
+                if (const auto* value { columnWidths->get<jam::String> (Id::value) };
+                    value != nullptr and value->isNotEmpty())
+                    return juce::Result::fail ((getLocation (*block, *block, Id::columnWidths.toStringView())
+                                                + Id::diagnosticSeparator
+                                                + text::Diagnostics::failFormatWidth).toJuceString());
+
+                jam::HashSet<jam::Identifier> seenKeys;
+
+                for (const auto* item : *columnWidths)
+                {
+                    const auto* value { item->get<jam::String> (Id::value) };
+                    const auto hasColon { value != nullptr and value->contains (colon) };
+                    const auto key { hasColon ? jam::String::toValidId (value->upTo (colon).trim()) : jam::String {} };
+                    const auto fractionText { hasColon ? value->from (colon).trim() : jam::String {} };
+
+                    if (not hasColon or key.isEmpty() or not isWidthFraction (fractionText))
+                        return juce::Result::fail ((getLocation (*block, *block, Id::columnWidths.toStringView())
+                                                    + Id::diagnosticSeparator
+                                                    + text::Diagnostics::failFormatWidth).toJuceString());
+
+                    const jam::Identifier columnId { key.c_str() };
+
+                    if (seenKeys.contains (columnId))
+                        return juce::Result::fail ((getLocation (*block, *block, Id::columnWidths.toStringView())
+                                                    + Id::diagnosticSeparator
+                                                    + text::Diagnostics::failDuplicate).toJuceString());
+
+                    seenKeys.insert (columnId);
+                }
+            }
+        }
+    }
+
+    return juce::Result::ok();
+}
+
 juce::Result Validator::isManifest (const Model& model, const TemplateDocument& templateDocument)
 {
+    if (const auto result { isFrontmatterFormat (model) }; not result.wasOk())
+        return result;
+
     if (const auto result { isIndex (model) }; not result.wasOk())
         return result;
 

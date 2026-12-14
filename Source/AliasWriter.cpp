@@ -55,10 +55,10 @@ juce::MemoryBlock AliasWriter::getFixedRecord (const jam::String& volumeName, co
 
 juce::MemoryBlock AliasWriter::getTags (const jam::String& volumeName, const jam::String& fileName)
 {
-    const auto getBytes = [] (std::string_view text)
+    const auto getBytes { [] (std::string_view text)
     {
-        return juce::MemoryBlock (text.data(), text.size());
-    };
+        return juce::MemoryBlock { text.data(), text.size() };
+    } };
     const juce::MemoryBlock zeroDate { dateSize, true };
 
     juce::MemoryOutputStream tags;
@@ -78,7 +78,7 @@ juce::MemoryBlock AliasWriter::getTags (const jam::String& volumeName, const jam
 juce::MemoryBlock AliasWriter::getPascalString (const jam::String& text, int size)
 {
     const auto carbonName { getCarbonName (text) };
-    const auto length { jam::Math::min (carbonName.size(), static_cast<size_t> (size - lengthByteSize)) };
+    const auto length { jam::findMinimum (carbonName.size(), static_cast<size_t> (size - lengthByteSize)) };
     const auto lengthByte { static_cast<char> (length) };
 
     juce::MemoryBlock pascalString { static_cast<size_t> (size), true };

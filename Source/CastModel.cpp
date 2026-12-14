@@ -6,14 +6,14 @@ CastModel* CastModel::getInstance() noexcept
 }
 
 CastModel::CastModel()
-    : jam::Model (jam::Identifier::toType (Id::cast))
+    : jam::Model { jam::Identifier::toType (Id::cast) }
 {
     jam::ModelLayout::addParameters (*this, *jam::MarkdownDocument::getOrCreate (files::parameters));
 
-    auto consoleRow { getOrCreateChildWithName (jam::Identifier::toType (Id::console)) };
-    createAndAddParameter<jam::Parameter<int>> (consoleRow, Id::shellExited, 1);
-    createAndAddParameter<jam::Parameter<int>> (consoleRow, Id::numShellExits, 0);
-    createAndAddParameter<jam::Parameter<int64_t>> (consoleRow, Id::winsize, int64_t { 0 });
+    const auto consoleTag { jam::Identifier::toType (Id::console) };
+    addInt (consoleTag, Id::shellExited, 1);
+    addInt (consoleTag, Id::numShellExits, 0);
+    addInt64 (consoleTag, Id::winsize, int64_t { 0 });
 }
 
 juce::File CastModel::getConfigFile (const jam::String& fileName)
@@ -25,21 +25,21 @@ juce::File CastModel::getConfigFile (const jam::String& fileName)
     return fileName.isEmpty() ? directory : directory.getChildFile (fileName.toJuceString());
 }
 
-jam::Model CastModel::getConfigTable (const jam::ConfigDocument& document, const jam::Identifier& tableId)
+jam::Properties CastModel::getConfigTable (const jam::ConfigDocument& document, const jam::Identifier& tableId)
 {
-    auto tables { document.getValueTree (jam::Identifier::toType (Id::config)) };
+    auto tables { document.getProperties (jam::Identifier::toType (Id::config)) };
     auto table { tables.getChildWithName (jam::Identifier::toType (tableId)) };
     tables.removeChild (table, nullptr);
     return table;
 }
 
-jam::Model CastModel::getUserTree (const jam::ConfigDocument& document)
+jam::Properties CastModel::getUserTree (const jam::ConfigDocument& document)
 {
     const auto& defaultDocument { *jam::ConfigDocument::getOrCreate (files::settings) };
     const auto keysTable { getConfigTable (document, Id::keys) };
     const auto defaultKeysTable { getConfigTable (defaultDocument, Id::keys) };
     const jam::SharedInstance<map::CommandId> commandIds { std::in_place };
-    jam::Model keys { jam::Identifier::toType (Id::keys) };
+    jam::Properties keys { jam::Identifier::toType (Id::keys) };
 
     for (const auto& child : jam::TextEditor::getDefaultKeys())
         keys.appendChild (child.createCopy(), nullptr);
@@ -50,13 +50,13 @@ jam::Model CastModel::getUserTree (const jam::ConfigDocument& document)
 
         if (keysTable.hasProperty (keyType))
         {
-            jam::Model entry { keyType };
+            jam::Properties entry { keyType };
             entry.setProperty (Id::value, keysTable.getProperty (keyType), nullptr);
             keys.appendChild (entry, nullptr);
         }
         else if (defaultKeysTable.hasProperty (keyType))
         {
-            jam::Model entry { keyType };
+            jam::Properties entry { keyType };
             entry.setProperty (Id::value, defaultKeysTable.getProperty (keyType), nullptr);
             keys.appendChild (entry, nullptr);
         }
@@ -71,24 +71,25 @@ jam::Model CastModel::getUserTree (const jam::ConfigDocument& document)
     else if (not preferences.hasProperty (closeKey) and defaultPreferences.hasProperty (closeKey))
         preferences.setProperty (closeKey, defaultPreferences.getProperty (closeKey), nullptr);
 
-    jam::Model config { jam::Identifier::toType (Id::config) };
+    jam::Properties config { jam::Identifier::toType (Id::config) };
     config.appendChild (keys, nullptr);
     config.appendChild (preferences, nullptr);
     return config;
 }
 
-jam::Model CastModel::getDefaultStyleTree()
+jam::Properties CastModel::getDefaultStyleTree()
 {
     return jam::CssDocument::getOrCreate (files::styleSheet)
-        ->getValueTree (jam::Identifier::toType (Id::config), jam::CssDocument::getSheetType (files::styleSheet));
+        ->getProperties (jam::Identifier::toType (Id::config), jam::CssDocument::getSheetType (files::styleSheet));
 }
-jam::Model CastModel::getStyleTree (const jam::ConfigDocument& document)
+
+jam::Properties CastModel::getStyleTree (const jam::ConfigDocument& document)
 {
     auto merged { getDefaultStyleTree() };
     const auto disk { jam::CssDocument::parse (jam::CssWriter {}.getText (document))
-                          ->getValueTree (jam::Identifier::toType (Id::config), jam::CssDocument::getSheetType (files::styleSheet)) };
-    jam::Model::setValuesFrom (merged, disk);
-    jam::Model::addChildrenFrom (merged, disk);
+                          ->getProperties (jam::Identifier::toType (Id::config), jam::CssDocument::getSheetType (files::styleSheet)) };
+    jam::Properties::setValuesFrom (merged, disk);
+    jam::Properties::addChildrenFrom (merged, disk);
     return merged;
 }
 
@@ -99,11 +100,11 @@ const jam::String& CastModel::getOrCreateDefaultThemeText()
     return defaultText;
 }
 
-jam::Model CastModel::getOrCreateConfigTree (const juce::File& file,
-                                             const jam::ConfigDocument& defaultDocument,
-                                             const std::function<jam::String()>& getDefaultText,
-                                             const std::function<jam::Model (const jam::ConfigDocument&)>& getTree,
-                                             jam::Model defaultTree)
+jam::Properties CastModel::getOrCreateConfigTree (const juce::File& file,
+                                                  const jam::ConfigDocument& defaultDocument,
+                                                  const std::function<jam::String()>& getDefaultText,
+                                                  const std::function<jam::Properties (const jam::ConfigDocument&)>& getTree,
+                                                  jam::Properties defaultTree)
 {
     if (const auto fileDocument { jam::ConfigDocument::getOrCreateFileDocument (jam::File { file.getFullPathName().toRawUTF8() }, defaultDocument, getDefaultText) }; fileDocument != nullptr)
     {
@@ -142,8 +143,9 @@ void CastModel::loadFromPath()
                 jam::PropertyConvert::toBool (preferences.getProperty (jam::Identifier::toType (Id::closeWhenFinished), false)) ? 1 : 0);
 }
 
-void CastModel::setChild (jam::Model child)
+void CastModel::setChild (jam::Properties child)
 {
-    removeChild (getChildWithName (child.getType()), nullptr);
-    appendChild (child, nullptr);
+    auto& root { getProperties() };
+    root.removeChild (root.getChildWithName (child.getType()), nullptr);
+    root.appendChild (child, nullptr);
 }

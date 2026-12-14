@@ -11,14 +11,14 @@
 
 /**
  * @class CastAppProcessor
- * @brief Runs CAST manifest preparation on a single-thread `juce::ThreadPool`, executes matched
+ * @brief Runs CAST manifest preparation on a single-thread `jam::ThreadPool`, executes matched
  *        `## toolchain` rows sequentially inside `jam::RunProcessor`, tracks `[n/N]` build progress
  *        and diagnostic counts, and auto-exits on clean success or holds open on warnings/errors.
  */
 class CastAppProcessor
     : public jam::TerminalAppProcessor
-    , private jam::Model::Listener
-    , private juce::AsyncUpdater
+    , private jam::Properties::Listener
+    , private jam::AsyncUpdater
 {
 public:
     /**
@@ -87,7 +87,7 @@ private:
     void setHeaderAndFooter();
     void registerCommands();
     void handleAsyncUpdate() override;
-    void valueTreePropertyChanged (jam::Model& tree, const jam::Identifier& property) override;
+    void propertyChanged (jam::Properties& tree, const jam::Identifier& property) override;
     static jam::String getDisplayPath (const juce::File& directory);
 
     static constexpr int numWorkerThreads { 1 };
@@ -103,7 +103,7 @@ private:
     const jam::Identifier consoleTag { jam::Identifier::toType (Id::console) };
     jam::SharedInstance<CastModel> model { std::in_place };
     jam::RunProcessor console { *model, Id::console };
-    juce::ThreadPool pool { numWorkerThreads };
+    jam::ThreadPool pool { numWorkerThreads };
     juce::Result preparedResult { juce::Result::ok() };
     jam::String preparedProjectName;
     jam::Strings pendingPrograms;

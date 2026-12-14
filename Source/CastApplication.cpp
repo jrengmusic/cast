@@ -1,7 +1,7 @@
 #include "CastApplication.h"
+#include "Toolchain.h"
 
 static constexpr const char* castHeadlessVariable { "CAST_HEADLESS" };
-static constexpr const char* castHeadlessValue { "1" };
 
 static CastApplication::LaunchOptions& getPendingLaunchOptions() noexcept
 {
@@ -9,14 +9,14 @@ static CastApplication::LaunchOptions& getPendingLaunchOptions() noexcept
     return pendingOptions;
 }
 
-static juce::JUCEApplicationBase* createCastApplicationInstance()
+static std::unique_ptr<jam::ApplicationBase> createCastApplicationInstance()
 {
-    return new CastApplication (getPendingLaunchOptions());
+    return std::make_unique<CastApplication> (getPendingLaunchOptions());
 }
 
 CastApplication::CastApplication (LaunchOptions optionsToUse)
-    : jam::TerminalApp (BinaryData::fetcher)
-    , options (std::move (optionsToUse))
+    : jam::TerminalApp { BinaryData::fetcher }
+    , options { std::move (optionsToUse) }
 {
 }
 
@@ -33,18 +33,18 @@ bool CastApplication::isInteractiveInput() noexcept
 int CastApplication::run (int argc, char* argv[], LaunchOptions launchOptions)
 {
     getPendingLaunchOptions() = std::move (launchOptions);
-    juce::JUCEApplicationBase::createInstance = &createCastApplicationInstance;
-    return juce::JUCEApplicationBase::main (argc, const_cast<const char**> (argv));
+    jam::ApplicationBase::createInstance = &createCastApplicationInstance;
+    return jam::ApplicationBase::main (argc, const_cast<const char**> (argv));
 }
 
-const juce::String CastApplication::getApplicationName()
+const jam::String CastApplication::getApplicationName()
 {
-    return ProjectInfo::projectName;
+    return jam::String { ProjectInfo::projectName };
 }
 
-const juce::String CastApplication::getApplicationVersion()
+const jam::String CastApplication::getApplicationVersion()
 {
-    return ProjectInfo::versionString;
+    return jam::String { ProjectInfo::versionString };
 }
 
 bool CastApplication::shouldRunWindow (const jam::Strings&) const
@@ -54,14 +54,8 @@ bool CastApplication::shouldRunWindow (const jam::Strings&) const
 
 void CastApplication::prepareEnvironment()
 {
-    static constexpr int shouldOverwrite { 1 };
-#if JUCE_WINDOWS
-    _putenv_s (castHeadlessVariable, castHeadlessValue);
-#else
-    setenv (castHeadlessVariable, castHeadlessValue, shouldOverwrite);
-#endif
+    Toolchain::setHeadless();
 }
-
 std::unique_ptr<jam::TerminalAppProcessor> CastApplication::createProcessor()
 {
     return std::make_unique<CastAppProcessor> (options.documentFile,

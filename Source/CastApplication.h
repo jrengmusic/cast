@@ -41,7 +41,7 @@ public:
     static bool isInteractiveInput() noexcept;
 
     /**
-     * @brief Enters the JUCE application loop for one interactive CAST TUI run.
+     * @brief Enters `jam::ApplicationBase::main` for one interactive CAST TUI run.
      * @param argc     CLI argument count.
      * @param argv     CLI argument vector.
      * @param options  Validated launch options for `CastAppProcessor`.
@@ -50,10 +50,10 @@ public:
     static int run (int argc, char* argv[], LaunchOptions options);
 
     /** @brief Returns `ProjectInfo::projectName`. */
-    const juce::String getApplicationName() override;
+    const jam::String getApplicationName() override;
 
     /** @brief Returns `ProjectInfo::versionString`. */
-    const juce::String getApplicationVersion() override;
+    const jam::String getApplicationVersion() override;
 
 protected:
     bool shouldRunWindow (const jam::Strings& arguments) const override;

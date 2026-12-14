@@ -36,7 +36,7 @@ struct Processor
      * @param reflowWidths The style's own @c name/@c width pairs, stamped
      *                     onto the parsed Model at creation.
      */
-    Processor (const jam::String& text, const juce::File& documentFile, jam::HashMap<jam::Identifier, int> reflowWidths);
+    Processor (const jam::String& text, const juce::File& documentFile, jam::HashMap<jam::Identifier, double> reflowWidths);
 
     /**
      * @brief Validates the parsed manifest's full structure through
@@ -181,24 +181,6 @@ private:
      *          naming every file that failed to write.
      */
     juce::Result getWriteResult (const jam::Array<jam::String>& formatFailures) const;
-
-    /**
-     * @brief Runs @p row's own @c command, followed by its @c flag when it
-     *        declares one, through Toolchain::runProcess().
-     *
-     * The process runs in the folder of the file that holds the table of
-     * @p row, given by @c Model::getFile (row). A row of the manifest file
-     * runs in the folder of the manifest. A row of a data file runs in the
-     * folder of that file.
-     *
-     * The command line in a failure is the @c command, followed by the
-     * @c flag when the row declares one.
-     *
-     * @param row The @c ## toolchain row whose @c command and @c flag are
-     *            run.
-     * @returns juce::Result::ok() when the process of @p row starts and
-     *          exits zero, or a failure naming its command line.
-     */
 
 
     //==============================================================================

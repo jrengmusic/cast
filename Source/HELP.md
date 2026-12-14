@@ -28,10 +28,11 @@ Arguments select what runs. They never carry generation rules.
 - `cast --help` — this guide
 - `--line-wrap n` — a value pair, in any position on the line; it composes with
   `--format`, `--no-format` and the manifest argument. It must be a positive integer —
-  any other value is fatal. It overrides the style file's `line-wrap` row, and the
-  default is 100. It breaks a paragraph at UAX #14 line-break opportunities only: a
-  token wider than the wrap stands whole on its own line. Grid cells wrap only where
-  the style file's `## format` names a column
+  any other value is fatal. It overrides YAML frontmatter `line-wrap` and the style
+  file's `line-wrap` row, and the default is 100. It breaks a paragraph at UAX #14
+  line-break opportunities only: a token wider than the wrap stands whole on its own
+  line. Grid cells wrap only where YAML frontmatter `column-widths` or the style
+  file's `## format` names a column
 
 The default order is format, then generate, then the default-flow toolchain rows. A manifest run finds its style file before it reads anything, with or without `--no-format` (see Style File). `--format` and `--no-format` exclude each other. `--no-format` takes one manifest, one flag, nothing else on the line.
 
@@ -649,22 +650,22 @@ The first match wins:
 1. `--style=file:<path>` on the line.
 2. For a manifest run (`cast spell.md`, `cast --format -i spell.md`): the style file beside the manifest.
 3. The directory of the formatted file, then each parent directory. For stdin: the `--assume-filename` path, else the working directory.
-4. None: no column reflows, and the wrap is 100 or `--line-wrap n`.
+4. None: no style-file column reflows, and the fallback wrap is 100 (overridden by frontmatter `line-wrap` or `--line-wrap n`).
 
-Each input uses one style file, or none; two style files never merge. A manifest run is one input — its style covers every file its index declares. Several files on one `--format` line each find their own.
+Each input uses at most one style file; two style files never merge. A manifest run is one input — its style covers every file its index declares. Several files on one `--format` line each find their own.
 
-The style file holds one `## format` table, `| name | width |`. A `## format` table in any other file is an ordinary data table: no formatter meaning, no error. One reserved row, `line-wrap`, sets the paragraph wrap; `--line-wrap n` overrides it. It is not a column. `name` is a column name and an identity column: a column named two times is the duplicate fatal. `width` is that column's wrap width, a positive integer. Every grid table that carries a column of that name reflows its body cells at that width. A named cell is one line of value: its rows join with nothing first, then the text wraps, and each break moves the space it consumed to the start of the next row. A column the table does not name keeps its natural width and its lines. No style file means no column reflows. A split is layout only. The reader joins a named cell's rows with nothing between, so the value reads the same at every width. Nothing is added. A fenced cell is verbatim and never rewraps. The table is data the reader depends on: to unname a column whose cells are wrapped, first format at a width that holds every value on one row, then remove the row — otherwise the wrapped rows read as your lines. A grid table whose body has no border between rows never splits.
+The style file holds one `## format` table, `| name | width |`. A `## format` table in any other file is an ordinary data table: no formatter meaning, no error. One reserved row, `line-wrap`, sets the paragraph wrap as a positive integer; effective precedence is `--line-wrap` > YAML frontmatter `line-wrap` > `.cast-format` `line-wrap` > `100`. It is not a column. `name` is a column name and an identity column: a column named two times is the duplicate fatal. `width` is that column's wrap fraction strictly in `(0, 1]`, converted to character columns via `max (1, round (fraction * lineWrap))`. YAML frontmatter `column-widths` uses the same `(0, 1]` fraction contract and merges onto `.cast-format` per column: matching columns take the frontmatter fraction while all other `.cast-format` columns stay active. Every grid table that carries a named column reflows its body cells at that column's effective width. A named cell is one line of value: its rows join with nothing first, then the text wraps, and each break moves the space it consumed to the start of the next row. A column neither frontmatter nor `.cast-format` names keeps its natural width and its lines. A split is layout only. The reader joins a named cell's rows with nothing between, so the value reads the same at every width. Nothing is added. A fenced cell is verbatim and never rewraps. The column map is data the reader depends on: to unname a column whose cells are wrapped, first format at a width that holds every value on one row, then remove the entry — otherwise the wrapped rows read as your lines. A grid table whose body has no border between rows never splits.
 
 ```
 +-------------+-------+
 | name        | width |
 +=============+=======+
-| description | 40    |
+| description | 0.4   |
 | line-wrap   | 100   |
 +-------------+-------+
 ```
 
-A style-file header row without `name` or `width`, or a `width` cell that is not a positive integer, is fatal. CAST checks the style file before it reads any input.
+A style-file header row without `name` or `width`, a `line-wrap` value that is not a positive integer, or a column `width` outside `(0, 1]` is fatal — in `.cast-format` or YAML frontmatter. CAST checks the style file before it reads any input.
 
 ### Regions — patching an existing file
 
@@ -903,29 +904,28 @@ CAST rewrites each declared markdown file to canonical form, write-if-different,
 - a value reads the same before and after `--format`, at every width — a split is layout, never a change of value
 - a malformed table is reported with its `path:line`, and the file is never rewritten
 
-A grid-table body cell in a column that the style file's `## format` names (see Style File)
-reflows at that width. A named cell is one line of value. Its rows join with nothing
+A grid-table body cell in a column that YAML frontmatter `column-widths` or the style file's `## format` names (see Style File)
+reflows at `max (1, round (fraction * lineWrap))`. A named cell is one line of value. Its rows join with nothing
 first, then the text breaks at UAX #14 opportunities, and each break moves the space it
 consumed to the start of the next row. A run with no opportunity that is wider than the
 width is cut at the width by display width. A backtick literal breaks like any other
 text. Every row boundary is proven against the reader — the rows must read back as the
 value — and moves one character earlier until it does. The reader joins the rows with
 nothing between (see "A cell is one of these forms"). A fenced cell is verbatim: the
-formatter never rewraps its lines. A column that the style file does not name keeps its
+formatter never rewraps its lines. A column that neither frontmatter nor the style file names keeps its
 natural width — no split. A grid table whose body has no border between rows never
 splits — a split line would carry an empty first cell, and the row law would then read
-the body differently. A paragraph reflows at the line wrap —
-`--line-wrap`, else the style file's `line-wrap` row, else 100 — at UAX #14 opportunities only; a token wider than the wrap
+the body differently. A paragraph reflows at the effective line wrap —
+`--line-wrap`, else YAML frontmatter `line-wrap`, else the style file's `line-wrap` row, else `100` — at UAX #14 opportunities only; a token wider than the wrap
 stands whole. A paragraph never breaks inside a backtick span, at any depth — a line ending there would read as a space. No wrapped line starts a block. The format stays a fixpoint under every
 rule.
 
-A metadata block (pandoc `yaml_metadata_block`) passes through byte for byte. It opens
+A metadata block (pandoc `yaml_metadata_block`) opens
 with a `---` line at the top level of the document, the next line is not blank, and it
 closes at the first `---` or `...` line; spaces or tabs can follow a delimiter. Without a
 closing line the lines are ordinary markdown. A `---` under a paragraph is a setext
 underline, not an opening line. Inside a blockquote, a list item, or a table cell there
-is no metadata block. CAST does not parse the block as YAML, does not validate it, and
-reads no table from it. One blank line separates it from the next block.
+is no metadata block. CAST reads no table from it. CAST reads only optional `line-wrap` (positive integer) and `column-widths` (list of `column: fraction` in `(0, 1]`), and rejects invalid values or duplicate `column-widths` keys as fatal. One blank line separates the block from the next block.
 
 ---
 

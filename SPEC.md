@@ -104,10 +104,10 @@ cast --help
 - A manifest path, a `--format` input path or a `--tables` input path that is a symbolic link resolves to its target. The manifest directory is the directory of the target.
 - `<manifest>`: a manifest path. The flag reads before or after it.
 - `--line-wrap n`: a value pair, in any position on the line. It composes with `--format`,
-  `--no-format` and the manifest argument. It overrides the `line-wrap` row of the resolved style
-  file (§6.11). §3.3 governs its effect.
+  `--no-format` and the manifest argument. It overrides YAML frontmatter `line-wrap` and the
+  `line-wrap` row of the resolved style file (§6.11). §3.3 governs its effect.
 - `--line-wrap` must be a positive integer — any other value is fatal (§10.1). Grid cells wrap only
-  where the style file's `## format` names a column (§6.11); there is no other width lane.
+  where YAML frontmatter `column-widths` or the style file's `## format` names a column (§6.11).
 - `<directory>`: each declared output writes under this directory, in place of the declared paths'
   default root. The engine resolves the directory against the manifest's own directory.
 - The default order is format, then generate, then the default-flow toolchain rows (§6.9). The run
@@ -362,30 +362,32 @@ file or stdin text on a `--format` line (§2.1).
 - `read (format (x, w)) == read (x)` at every width `w` — a split is layout, never a change of value
 - the engine reports a malformed table and never rewrites that file
 
-A grid-table body cell in a column that the style file's `## format` names (§6.11) reflows at that
-width. The formatter joins the cell's rows with nothing first — they are its own earlier wrapping.
-Then it breaks at UAX #14 opportunities, and each break moves the whitespace it consumed to the head
-of the next row. A run with no opportunity that is wider than the width is cut at the width by
-display width. In a named cell, a backtick span breaks like any other text. Every row boundary is
-then proven against the reader: the rows, trimmed and joined as the reader joins them, must read
-back as the value. Where they do not — a row ending on whitespace or a backslash, a row that would
-open a block, a cut inside a link or an entity — the boundary moves one character earlier until they
-do. A literal pipe is escaped in each written row after the reflow. The formatter adds no character
-to the value, ever.
+A grid-table body cell in a column that YAML frontmatter `column-widths` or the style file's
+`## format` names (§6.11) reflows at that column's fraction of the effective line wrap,
+`max (1, round (fraction * lineWrap))`. YAML frontmatter overrides matching columns from
+`.cast-format` while keeping all other `.cast-format` columns. The formatter joins the cell's rows
+with nothing first — they are its own earlier wrapping. Then it breaks at UAX #14 opportunities, and
+each break moves the whitespace it consumed to the head of the next row. A run with no opportunity
+that is wider than the width is cut at the width by display width. In a named cell, a backtick span
+breaks like any other text. Every row boundary is then proven against the reader: the rows, trimmed
+and joined as the reader joins them, must read back as the value. Where they do not — a row ending
+on whitespace or a backslash, a row that would open a block, a cut inside a link or an entity — the
+boundary moves one character earlier until they do. A literal pipe is escaped in each written row
+after the reflow. The formatter adds no character to the value, ever.
 
 A fenced cell is verbatim: the formatter never rewraps its lines, and the column takes the fence's
-widest line. A cell in a column that `## format` does not name keeps its natural width and its
-lines. The reader's inverse is in §3.2: named-column rows join with nothing, every other row is a
-line.
+widest line. A cell in a column that neither frontmatter nor `## format` names keeps its natural
+width and its lines. The reader's inverse is in §3.2: named-column rows join with nothing, every
+other row is a line.
 
-A column that `## format` does not name keeps its natural width — no split, under any flag. A grid
-table whose body has no border between rows never splits. A split line would carry an empty first
-cell, and §3.1 would then read the body by another row law. A paragraph reflows at the line wrap —
-`--line-wrap`, else the style file's `line-wrap` row (§6.11), else 100 — at UAX #14 opportunities
-only. A token wider than the wrap stands whole on its own line, never cut. A paragraph never breaks
-inside a backtick span, at any inline depth: a line ending inside a span reads as a space, thus the
-span stands whole like a token. No wrapped line starts a block. The format stays a fixpoint under
-every rule.
+A column that neither frontmatter nor `## format` names keeps its natural width — no split, under
+any flag. A grid table whose body has no border between rows never splits. A split line would carry
+an empty first cell, and §3.1 would then read the body by another row law. A paragraph reflows at
+the effective line wrap — `--line-wrap`, else YAML frontmatter `line-wrap`, else the style file's
+`line-wrap` row (§6.11), else `100` — at UAX #14 opportunities only. A token wider than the wrap
+stands whole on its own line, never cut. A paragraph never breaks inside a backtick span, at any
+inline depth: a line ending inside a span reads as a space, thus the span stands whole like a token.
+No wrapped line starts a block. The format stays a fixpoint under every rule.
 
 ### 3.4 Metadata Block
 
@@ -401,9 +403,12 @@ A metadata block is the pandoc `yaml_metadata_block` extension. The reader finds
 6. The block exists only at the top level of the document. Inside a blockquote, a list item, or a
    table cell, the lines read as ordinary markdown.
 
-The content is opaque. CAST does not parse it as YAML, does not validate it, and reads no table,
-heading, or index row from it. The formatter writes the block byte for byte: the opening line, each
-content line, and the closing line. One blank line separates the block from the next block.
+CAST reads no table, heading, or index row from a metadata block. CAST reads two optional format
+keys when present: `line-wrap` (a positive integer) and `column-widths` (a list of
+`column: fraction` items with each fraction in `(0, 1]`, §6.11). An invalid value for either key is
+fatal (§10.1). Every other metadata key passes through untouched. The formatter writes the block
+with its opening line, each content line, and its closing line. One blank line separates the block
+from the next block.
 
 A thematic break that the formatter writes is `---`. A blank line or the end of the file follows it.
 Thus it never opens a metadata block (rule 2). The format stays a fixpoint, and
@@ -1001,15 +1006,24 @@ file name.
 | name | width |
 ```
 
-`name` is a column name. `width` is the wrap width of every body cell in a column of that name, in
-every grid table the run formats, a positive integer. `name` is an identity column (§5.3), thus a
-column named two times is the duplicate fatal.
+`name` is a column name. `width` is the wrap width fraction of every body cell in a column of that
+name, in every grid table the run formats, a decimal number strictly in `(0, 1]`. The formatter
+converts each fraction to character columns with `max (1, round (fraction * lineWrap))`. `name` is
+an identity column (§5.3), thus a column named two times is the duplicate fatal.
 
-**Line wrap.** One reserved row: `name` is `line-wrap`, `width` is the paragraph wrap (§3.3). The
-word is the word of the `--line-wrap` flag. `--line-wrap n` overrides the row. With no row and no
-flag, the wrap is 100. The `line-wrap` row is not a column: it reflows no column named `line-wrap`.
+**Line wrap.** One reserved row: `name` is `line-wrap`, `width` is the paragraph wrap (§3.3), a
+positive integer. The word is the word of the `--line-wrap` flag. Precedence for the effective
+line wrap is strict: CLI `--line-wrap`, then YAML frontmatter `line-wrap`, then the style file's
+`line-wrap` row, then `100`. The `line-wrap` row is not a column: it reflows no column named
+`line-wrap`.
 
-**Precedence.** The first match wins:
+**Frontmatter merge.** A file's YAML frontmatter can declare `line-wrap` and `column-widths` using
+the same `(0, 1]` fraction contract. Per file, frontmatter `column-widths` merges onto the style
+file's `## format` columns: matching columns take the frontmatter fraction, and all other
+`.cast-format` columns remain active. Both reader and writer resolve the same merged column map
+per origin.
+
+**Precedence.** The first match wins for locating the style file:
 
 1. `--style=file:<path>` on the line.
 2. The manifest directory, for a manifest run (`cast <manifest>`, `cast --format -i <manifest>`):
@@ -1017,30 +1031,33 @@ flag, the wrap is 100. The `line-wrap` row is not a column: it reflows no column
 3. The directory search: the directory of the formatted file, then each parent directory. For stdin
    input, the search starts at the `--assume-filename` path; without that flag, at the working
    directory.
-4. None: no column reflows, and the line wrap is 100 or `--line-wrap n`.
+4. None: no style-file column reflows, and the fallback line wrap is `100` (overridden by
+   frontmatter `line-wrap` or `--line-wrap n`).
 
-Each input file uses exactly one style file, or none. A manifest run is one input: its style applies
-to the manifest and to every file its index declares. Several files on one `--format` line resolve
-their style file each by itself. The engine never merges two style files. `--sync` has its own
+Each input file uses at most one style file. A manifest run is one input: its style applies to the
+manifest and to every file its index declares. Several files on one `--format` line resolve their
+style file each by itself. The engine never merges two style files. `--sync` has its own
 precedence (§2.2).
 
-The table drives the formatter (§3.3) and the reader (§3.2), nothing else. A column the table names
-reflows at its width. A column it does not name keeps its natural width. No style file means no
-column reflows — the formatter's default. A split is layout: a named column's cell is one line of
-value, its rows join with nothing, and a break carries its whitespace at the head of the next row,
-thus the value reads the same at every width (§3.2, §3.3). A fenced cell is verbatim (§3.3). A grid
-table whose body has no border between rows never splits (§3.3).
+The effective column map drives the formatter (§3.3) and the reader (§3.2), nothing else. A named
+column reflows at `max (1, round (fraction * lineWrap))`. An unnamed column keeps its natural
+width. A split is layout: a named column's cell is one line of value, its rows join with nothing,
+and a break carries its whitespace at the head of the next row, thus the value reads the same at
+every width (§3.2, §3.3). A fenced cell is verbatim (§3.3). A grid table whose body has no border
+between rows never splits (§3.3).
 
-The table is data the reader depends on. To remove a column from `## format` after its cells were
-wrapped, first format at a width that holds every value on one row, then remove the row; otherwise
-the wrapped rows become the author's lines.
+The column map is data the reader depends on. To remove a column from `## format` or frontmatter
+`column-widths` after its cells were wrapped, first format at a width that holds every value on one
+row, then remove the entry; otherwise the wrapped rows become the author's lines.
 
 **Outside the style file.** A `## format` table in any other file is an ordinary data table. It has
 no formatter meaning. The engine does not read widths from it and does not reject it. The table name
 and the reserved column name `format` (§5.2) do not meet — one names a table, the other a cell.
 
-A style-file header row that declares no `name` or no `width` column is fatal. A `width` cell that
-is not a positive integer is fatal, the `line-wrap` row included (§10.1). The engine checks the
+A style-file header row that declares no `name` or no `width` column is fatal. A `line-wrap` row
+whose `width` cell is not a positive integer, or a column row whose `width` cell is not a number in
+`(0, 1]`, is fatal (§10.1). A YAML frontmatter `line-wrap` that is not a positive integer, or a
+`column-widths` entry whose fraction is outside `(0, 1]` or whose key duplicates an earlier entry, is fatal (§10.1). The engine checks the
 style file before it reads any input.
 
 ### 6.12 Pack
@@ -1402,7 +1419,8 @@ These, and nothing else:
 | a dash argument on a `--format` or `--tables` line that §2.1 does not name                                                                      | §2.1       |
 | stdin that cannot be read                                                                                                                       | §2.1       |
 | a style-file `## format` header row declaring no `name` or no `width` column                                                                    | §6.11      |
-| a style-file `## format` `width` cell that is not a positive integer                                                                            | §6.11      |
+| a style-file `## format` `line-wrap` cell that is not a positive integer, or a column `width` cell outside `(0, 1]`                           | §6.11      |
+| a YAML frontmatter `line-wrap` value that is not a positive integer, or a `column-widths` entry outside `(0, 1]` or with a duplicate key       | §3.4, §6.11 |
 
 Any check that the engine performs and that is not in this table is a defect in the engine.
 

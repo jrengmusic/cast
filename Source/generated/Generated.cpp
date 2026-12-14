@@ -61,7 +61,6 @@ namespace Id
     const jam::Identifier inPlace           { "i" };
     const jam::Identifier join              { "join" };
     const jam::Identifier kernel            { "kernel" };
-    const jam::Identifier lineWrap          { "line-wrap" };
     const jam::Identifier list              { "list" };
     const jam::Identifier macroPrefix       { "macroPrefix" };
     const jam::Identifier noBanner          { "no-banner" };
@@ -86,8 +85,8 @@ namespace Id
     const jam::Identifier toHex             { "to hex" };
     const jam::Identifier toKebab           { "to kebab" };
     const jam::Identifier tokenModule       { "module" };
-    const jam::Identifier toLiteral         { "to literal" };
     const jam::Identifier toolchain         { "toolchain" };
+    const jam::Identifier toLiteral         { "to literal" };
     const jam::Identifier toPascal          { "to pascal" };
     const jam::Identifier toScreamingSnake  { "to screaming snake" };
     const jam::Identifier toSnake           { "to snake" };

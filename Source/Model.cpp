@@ -2,17 +2,17 @@
 
 std::unique_ptr<Model> Model::load (const juce::File& documentFile)
 {
-    return std::make_unique<Model> (jam::String { documentFile.loadFileAsString() }, documentFile, jam::HashMap<jam::Identifier, int> {});
+    return std::make_unique<Model> (jam::String { documentFile.loadFileAsString() }, documentFile, jam::HashMap<jam::Identifier, double> {});
 }
 
-std::unique_ptr<Model> Model::fromString (const jam::String& text, const juce::File& documentFile, jam::HashMap<jam::Identifier, int> reflowWidths)
+std::unique_ptr<Model> Model::fromString (const jam::String& text, const juce::File& documentFile, jam::HashMap<jam::Identifier, double> reflowWidths)
 {
     return std::make_unique<Model> (text, documentFile, std::move (reflowWidths));
 }
 
-jam::HashMap<jam::Identifier, int> Model::getReflowWidths() const
+jam::HashMap<jam::Identifier, double> Model::getReflowWidths() const
 {
-    jam::HashMap<jam::Identifier, int> newReflowWidths;
+    jam::HashMap<jam::Identifier, double> newReflowWidths;
 
     for (auto* table : getTables (Id::format))
         for (auto* row : getTableRows (*table))
@@ -23,7 +23,7 @@ jam::HashMap<jam::Identifier, int> Model::getReflowWidths() const
 
                 newReflowWidths.try_emplace (
                     jam::Identifier (jam::String::toValidId (nameView).c_str()),
-                    getValue (*row, Id::width).getIntValue());
+                    getValue (*row, Id::width).getDoubleValue());
             }
 
     return newReflowWidths;
@@ -482,7 +482,7 @@ Model::getTableOrigins (const Model& document, const jam::String& manifestOrigin
     return tableOrigins;
 }
 
-Model::Model (const jam::String& text, const juce::File& newDocumentFile, jam::HashMap<jam::Identifier, int> newReflowWidths)
+Model::Model (const jam::String& text, const juce::File& newDocumentFile, jam::HashMap<jam::Identifier, double> newReflowWidths)
     : documentFile { newDocumentFile }
     , reflowWidths (std::move (newReflowWidths))
 {
@@ -524,7 +524,7 @@ std::pair<jam::Array<int>, jam::Array<int>> Model::getExcess (const Element* lis
     if (structureCell != nullptr)
         addListCount (*structureCell, 0, structureCounts, document, row);
 
-    counts.resize (jam::Math::max (counts.size(), structureCounts.size()));
+    counts.resize (jam::findMaximum (counts.size(), structureCounts.size()));
     structureCounts.resize (counts.size());
     blanks.resize (counts.size());
 
@@ -532,7 +532,7 @@ std::pair<jam::Array<int>, jam::Array<int>> Model::getExcess (const Element* lis
     excess.resize (counts.size());
 
     for (int level { 0 }; level < counts.size(); ++level)
-        excess.set (level, jam::Math::max (0, counts.at (level) - structureCounts.at (level)));
+        excess.set (level, jam::findMaximum (0, counts.at (level) - structureCounts.at (level)));
 
     return { std::move (excess), std::move (blanks) };
 }
@@ -901,12 +901,11 @@ const Model::Element* Model::getLiteral (const Element& cell)
     const Element* codeChild { nullptr };
 
     cell.applyFunctionRecursively (
-        [&codeChild] (const Element& node) -> bool
+        [&codeChild] (const Element& element) -> bool
         {
             if (codeChild == nullptr
-                and (node.isTag (Id::code) or isBlockType (node, map::BlockType::codeBlock)))
-                codeChild = &node;
-
+                and (element.isTag (Id::code) or isBlockType (element, map::BlockType::codeBlock)))
+                codeChild = &element;
             return codeChild == nullptr;
         });
 
@@ -956,8 +955,18 @@ jam::String Model::getAuthoredText (const Element& headerCell, const Element& ro
 
 jam::String Model::getJoinedValue (const Element& headerCell, const Element& cell, const jam::String& value) const
 {
-    if (reflowWidths.contains (headerCell.id) and not isFencedCell (cell))
-        return value.replace (std::string_view { "\n" }, {});
+    const jam::String origin { cell.parent != nullptr and cell.parent->parent != nullptr
+                                   ? cell.parent->parent->get<jam::String> (Id::path, {})
+                                   : jam::String {} };
+    const auto effectiveColumnWidths { getColumnWidths (origin, reflowWidths) };
+
+    if (const auto found { effectiveColumnWidths.find (headerCell.id) }; found != effectiveColumnWidths.end())
+    {
+        const auto& [name, width] { *found };
+
+        if (width > 0.0 and not isFencedCell (cell))
+            return value.replace (std::string_view { "\n" }, {});
+    }
 
     return value;
 }

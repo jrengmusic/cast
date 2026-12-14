@@ -18,7 +18,7 @@ static bool writeHelpFrame (const juce::File& frameFile, const jam::String& docu
 {
     jam::TerminalPage page { { BinaryData::fetcher }, jam::Strings { files::styleSheet } };
     auto document { jam::MarkdownDocument::parse (BinaryData::getString (documentName), documentName) };
-    assert (document != nullptr);
+    EXPECT (document != nullptr);
     page.setDocument (std::move (*document));
     juce::MemoryOutputStream frame;
     page.writeToStream (frame);
@@ -34,7 +34,7 @@ static bool writeEraseFrame (const juce::File& frameFile)
 
 int main (int argc, char* argv[])
 {
-    assert (argc > 3);
+    EXPECT (argc > 3);
 
     const juce::ScopedJuceInitialiser_GUI juceInitialiser;
     const juce::File folder { juce::String::fromUTF8 (argv[1]) };
@@ -48,5 +48,6 @@ int main (int argc, char* argv[])
         isWritten = writeHelpFrame (frameFile, documentName) and isWritten;
     }
 
+    jam::DeletedAtShutdown::deleteAll();
     return isWritten ? EXIT_SUCCESS : EXIT_FAILURE;
 }

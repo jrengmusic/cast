@@ -51,6 +51,8 @@ struct Toolchain
      * @param depth  Nesting depth to publish to child processes.
      */
     static void setDepth (int depth);
+    static int getCols() noexcept;
+    static void setCols (int cols);
 
     /** @brief Sets the CAST_HEADLESS environment variable to enable headless mode. */
     static void setHeadless();

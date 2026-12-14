@@ -46,7 +46,7 @@ public:
     /**
      * @brief Reloads `~/.config/cast/` configuration and theme when a watched Markdown file changes.
      * @param file   Changed file path.
-     * @param event  Filesystem watcher event kind.
+     * @param event  Filesystem watcher event type.
      */
     void fileChanged (const juce::File& file, jam::File::Watcher::Event event) override;
 
@@ -65,7 +65,7 @@ public:
 private:
     bool isSpaceAvailable() const;
     void registerEvents();
-    void valueTreePropertyChanged (jam::Model& tree, const jam::Identifier& property) override;
+    void propertyChanged (jam::Properties& tree, const jam::Identifier& property) override;
 
     jam::SharedInstance<map::CommandId> commandIds { std::in_place };
     jam::Function::Map<jam::Identifier, jam::Function::pointerCapacity, void ()> events;

@@ -11,12 +11,12 @@
 | assumeFilename    | `assume-filename`    | --assume-filename CLI flag word — stdin style search start. |
 | backgroundPrefix  | `.background`        | Dmg background image file-name prefix.                      |
 | banner            | `banner`             | Banner artwork key.                                         |
-| bannerClose       | `bannerClose`        |                                                             |
-| bannerOpen        | `bannerOpen`         |                                                             |
-| begin             | `begin`              |                                                             |
-| blockClose        | `blockClose`         |                                                             |
+| bannerClose       | `bannerClose`        | Banner closing delimiter key.                               |
+| bannerOpen        | `bannerOpen`         | Banner opening delimiter key.                               |
+| begin             | `begin`              | Block or range opening marker key.                          |
+| blockClose        | `blockClose`         | Block-comment closing delimiter key.                        |
 | blockLine         | `blockLine`          | Block-comment continuation-line glyph key.                  |
-| blockOpen         | `blockOpen`          |                                                             |
+| blockOpen         | `blockOpen`          | Block-comment opening delimiter key.                        |
 | bundleColumn      | `bundle-column`      | --pack layout option word.                                  |
 | chain             | `chain`              | Owning wrapper's shape ordinal of a private element.        |
 | date              | `date`               | Reserved date token name.                                   |
@@ -25,10 +25,10 @@
 | dsStore           | `.DS_Store`          | Finder layout file name.                                    |
 | firstRow          | `first-row`          | --pack layout option word.                                  |
 | hdiutil           | `hdiutil`            | Dmg image tool command.                                     |
-| help              | `help`               |                                                             |
+| help              | `help`               | --help CLI flag word.                                       |
 | iconSize          | `icon-size`          | --pack layout option word.                                  |
 | linkColumn        | `link-column`        | --pack layout option word.                                  |
-| p                 | `p`                  |                                                             |
+| p                 | `p`                  | -p CLI short flag word.                                     |
 | pack              | `pack`               | --pack CLI flag word.                                       |
 | binary            | `binary`             | --binary CLI flag word.                                     |
 | header            | `header`             | --header CLI option word for --binary.                      |
@@ -45,7 +45,6 @@
 | inPlace           | `i`                  | -i CLI flag word — format in place.                         |
 | join              | `join`               | Join text operation.                                        |
 | kernel            | `kernel`             | Sync module-row class keyword — a walked directory.         |
-| lineWrap          | `line-wrap`          | Prose reflow width CLI flag word.                           |
 | list              | `list`               | Reserved expansion token name.                              |
 | macroPrefix       | `macroPrefix`        | Sync composed identity key — macro-name prefix.             |
 | noBanner          | `no-banner`          | Banner-suppressing fence-prefix marker.                     |
@@ -64,14 +63,14 @@
 | templatePath      | `template`           | Template file path stamp.                                   |
 | toCamel           | `to camel`           | camelCase operation.                                        |
 | toCodepoint       | `to codepoint`       | Codepoint encode operation.                                 |
-| toComment         | `toComment`          |                                                             |
-| toCommentBlock    | `toCommentBlock`     |                                                             |
+| toComment         | `toComment`          | Line-comment formatting operation.                          |
+| toCommentBlock    | `toCommentBlock`     | Block-comment formatting operation.                         |
 | toFileName        | `to file name`       | File-name transform operation.                              |
 | toHex             | `to hex`             | Hex encode operation.                                       |
 | toKebab           | `to kebab`           | kebab-case operation.                                       |
-| tokenModule       | `module`             |                                                             |
+| tokenModule       | `module`             | Reserved module token name.                                 |
+| toolchain         | `toolchain`          | Toolchain command table key.                                |
 | toLiteral         | `to literal`         | Literal delimiting/escaping operation.                      |
-| toolchain         | `toolchain`          | Reserved toolchain manifest table.                          |
 | toPascal          | `to pascal`          | PascalCase operation.                                       |
 | toScreamingSnake  | `to screaming snake` | SCREAMING_SNAKE_CASE operation.                             |
 | toSnake           | `to snake`           | snake_case operation.                                       |

@@ -50,9 +50,9 @@ struct Validator : jam::MarkdownValidator
     static juce::Result isValid (const Model& model, const TemplateDocument& templateDocument);
 
     /**
-     * @brief Runs the Model-only checks against @p model: index integrity,
-     *        alias uniqueness, and reference resolution, in that order,
-     *        stopping at the first failure.
+     * @brief Runs the Model-only checks against @p model: frontmatter
+     *        format, index integrity, alias uniqueness, and reference
+     *        resolution, in that order, stopping at the first failure.
      *
      * The template and structure checks of isValid(const Model&,
      * const TemplateDocument&) do not run here.
@@ -708,20 +708,30 @@ struct Validator : jam::MarkdownValidator
      * Every @c ## format table's header row must carry a @c name and a
      * @c width column (text::Diagnostics::failFormatColumn). The table
      * then passes isUniqueTable(). Every row's own @c width must
-     * round-trip as an integer greater than zero
+     * round-trip as a positive integer or a fraction in @c (0, 1]
      * (text::Diagnostics::failFormatWidth).
      *
      * @param model The model whose @c ## format tables are checked.
      * @returns juce::Result::ok() when every declared @c ## format table
      *          carries both columns, is unique, and every row's own
-     *          @c width is a positive integer, or the first failure's
-     *          result.
+     *          @c width is valid, or the first failure's result.
      */
     static juce::Result isFormat (const Model& model);
 
     /**
-     * @brief Runs every manifest-level check against @p model and
-     *        @p templateDocument, in declared order, stopping at the
+     * @brief Validates frontmatter formatting metadata on @p model:
+     *        positive integer @c line-wrap and unique @c column-widths
+     *        entries whose widths are positive integers or fractions in
+     *        @c (0, 1].
+     *
+     * @param model The model whose frontmatter formatting entries are checked.
+     * @returns juce::Result::ok() when every frontmatter formatting entry
+     *          is valid, or the first failure's result.
+     */
+    static juce::Result isFrontmatterFormat (const Model& model);
+
+    /**
+     * @brief Validates every manifest check in order and returns on the
      *        first failure -- the one driver isValid(const Model&,
      *        const TemplateDocument&) reads through.
      *
@@ -732,4 +742,8 @@ struct Validator : jam::MarkdownValidator
      *          failing check's result.
      */
     static juce::Result isManifest (const Model& model, const TemplateDocument& templateDocument);
+
+private:
+    static bool isPositiveInteger (const jam::String& text) noexcept;
+    static bool isWidthFraction (const jam::String& text) noexcept;
 };

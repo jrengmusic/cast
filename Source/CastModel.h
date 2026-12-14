@@ -19,7 +19,7 @@ public:
     /** @brief Returns the shared `CastModel` singleton instance. */
     static CastModel* getInstance() noexcept;
 
-    /** @brief Constructs the model, registers `parameters.md` fields, and seeds the `console` subtree. */
+    /** @brief Constructs the model, registers `parameters.md` fields, and initializes the `console` subtree. */
     CastModel();
 
     /** @brief Default destructor. */
@@ -36,18 +36,18 @@ public:
     void loadFromPath();
 
 private:
-    static jam::Model getConfigTable (const jam::ConfigDocument& document, const jam::Identifier& tableId);
-    static jam::Model getUserTree (const jam::ConfigDocument& document);
-    static jam::Model getDefaultStyleTree();
-    static jam::Model getStyleTree (const jam::ConfigDocument& document);
+    static jam::Properties getConfigTable (const jam::ConfigDocument& document, const jam::Identifier& tableId);
+    static jam::Properties getUserTree (const jam::ConfigDocument& document);
+    static jam::Properties getDefaultStyleTree();
+    static jam::Properties getStyleTree (const jam::ConfigDocument& document);
     static const jam::String& getOrCreateDefaultThemeText();
 
-    static jam::Model getOrCreateConfigTree (const juce::File& file,
-                                             const jam::ConfigDocument& defaultDocument,
-                                             const std::function<jam::String()>& getDefaultText,
-                                             const std::function<jam::Model (const jam::ConfigDocument&)>& getTree,
-                                             jam::Model defaultTree);
-    void setChild (jam::Model child);
+    static jam::Properties getOrCreateConfigTree (const juce::File& file,
+                                                  const jam::ConfigDocument& defaultDocument,
+                                                  const std::function<jam::String()>& getDefaultText,
+                                                  const std::function<jam::Properties (const jam::ConfigDocument&)>& getTree,
+                                                  jam::Properties defaultTree);
+    void setChild (jam::Properties child);
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (CastModel)
 };

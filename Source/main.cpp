@@ -456,7 +456,7 @@ static juce::File getDocumentFile (int argc, char* argv[])
 {
     const auto manifestIndex { getArgumentIndex (argc, argv, getManifestIndex (argc, argv)) };
 
-    jassert (manifestIndex < argc);
+    EXPECT (manifestIndex < argc);
 
     return juce::File::getCurrentWorkingDirectory().getChildFile (juce::String::fromUTF8 (argv[manifestIndex])).getLinkedTarget();
 }
@@ -564,27 +564,6 @@ static juce::File getStyleFile (const juce::File& directory)
             return file;
 
     return juce::File {};
-}
-
-/**
- * @brief Walks @p directory and each parent directory, in order, for the
- *        nearest style file getStyleFile() finds.
- *
- * @param directory The directory the walk starts from.
- * @returns The nearest style file, or an empty juce::File when no
- *          directory up to and including the file-system root declares
- *          one.
- */
-static juce::File getNearestStyleFile (const juce::File& directory)
-{
-    for (auto current { directory }; ; current = current.getParentDirectory())
-    {
-        if (const auto styleFile { getStyleFile (current) }; styleFile.existsAsFile())
-            return styleFile;
-
-        if (current.isRoot())
-            return juce::File {};
-    }
 }
 
 /**
@@ -811,18 +790,6 @@ static juce::Result isFound (const jam::Strings& names)
 }
 
 /**
- * @brief Returns the line wrap to use.
- *
- * @param lineWrap The @c --line-wrap value, read once by main().
- * @param style    The style whose own line wrap applies when @p lineWrap is not positive.
- * @returns @p lineWrap when positive, otherwise Model::getLineWrap() of @p style.
- */
-static int getLineWrap (int lineWrap, const Model& style)
-{
-    return lineWrap > 0 ? lineWrap : style.getLineWrap();
-}
-
-/**
  * @brief Resolves @p styleFile into a style Model and, when it validates,
  *        the reflow widths it declares and a formatter built from them,
  *        then invokes @p function with both.
@@ -848,7 +815,8 @@ static juce::Result runStyled (int lineWrap, const juce::File& styleFile, Functi
 
     if (result.wasOk())
     {
-        const jam::MarkdownWriter formatter { getLineWrap (lineWrap, *style), style->getReflowWidths() };
+        const jam::MarkdownWriter formatter { style->getLineWrap(), style->getReflowWidths(), {},
+                                              lineWrap > 0 ? std::optional<int> { lineWrap } : std::nullopt };
 
         return function (formatter, style->getReflowWidths());
     }
@@ -858,9 +826,6 @@ static juce::Result runStyled (int lineWrap, const juce::File& styleFile, Functi
 
 /**
  * @brief Prints the banner and help text to stdout.
- *
- * Opens its own JUCE GUI initialiser scope, because jam::TerminalPage renders
- * through the terminal graphics context.
  */
 static void printBannerAndHelp()
 {
@@ -869,7 +834,7 @@ static void printBannerAndHelp()
     printBanner();
     printf ("%s", newlineText.c_str());
     const auto [data, size] { BinaryData::fetcher (files::castHelp.toString().c_str()) };
-    assert (data != nullptr);
+    EXPECT (data != nullptr);
     fwrite (data, sizeof (char), static_cast<size_t> (size), stdout);
 }
 
@@ -893,9 +858,9 @@ static int runDocument (int lineWrap, const juce::File& documentFile, bool skipF
 {
     juce::ScopedJuceInitialiser_GUI libraryInitialiser;
 
-    const auto result { runStyled (lineWrap, getNearestStyleFile (documentFile.getParentDirectory()),
+    const auto result { runStyled (lineWrap, Processor::getNearestStyleFile (documentFile.getParentDirectory()),
         [&documentFile, skipFormat, &outputDirectory, &toolchainArgument]
-        (const jam::MarkdownWriter& formatter, jam::HashMap<jam::Identifier, int> reflowWidths)
+        (const jam::MarkdownWriter& formatter, jam::HashMap<jam::Identifier, double> reflowWidths)
         {
             Processor processor { jam::String { documentFile.loadFileAsString() }, documentFile, std::move (reflowWidths) };
 
@@ -978,10 +943,10 @@ static int runFormatValidation (int lineWrap, const jam::Strings& files, const j
     {
         const auto file { workingDirectory.getChildFile (name.toJuceString()).getLinkedTarget() };
         const auto directory { file.getParentDirectory() };
-        const auto styleFile { getStyleFile (stylePath, getNearestStyleFile (directory)) };
+        const auto styleFile { getStyleFile (stylePath, Processor::getNearestStyleFile (directory)) };
 
         const auto formatResult { runStyled (lineWrap, styleFile,
-            [&file] (const jam::MarkdownWriter& formatter, jam::HashMap<jam::Identifier, int> reflowWidths)
+            [&file] (const jam::MarkdownWriter& formatter, jam::HashMap<jam::Identifier, double> reflowWidths)
             {
                 Processor processor { jam::String { file.loadFileAsString() }, file, std::move (reflowWidths) };
                 return processor.getText (formatter).first;
@@ -1020,10 +985,10 @@ static juce::Result runFormatWrite (int lineWrap, const jam::String& stylePath, 
     {
         const auto file { workingDirectory.getChildFile (name.toJuceString()).getLinkedTarget() };
         const auto directory { file.getParentDirectory() };
-        const auto styleFile { getStyleFile (stylePath, getNearestStyleFile (directory)) };
+        const auto styleFile { getStyleFile (stylePath, Processor::getNearestStyleFile (directory)) };
 
         const auto formatResult { runStyled (lineWrap, styleFile,
-            [&file] (const jam::MarkdownWriter& formatter, jam::HashMap<jam::Identifier, int> reflowWidths)
+            [&file] (const jam::MarkdownWriter& formatter, jam::HashMap<jam::Identifier, double> reflowWidths)
             {
                 Processor processor { jam::String { file.loadFileAsString() }, file, std::move (reflowWidths) };
                 return processor.format (formatter);
@@ -1115,8 +1080,8 @@ static std::pair<juce::Result, jam::String> getProcessedText (int lineWrap, cons
     const auto documentFile { isStandardInput (input) ? (assumeFilename.isNotEmpty() ? assumedFile : workingDirectory.getChildFile (files::standardInput.toString().toJuceString())) : inputFile };
     jam::String outputText;
 
-    const auto result { runStyled (lineWrap, getStyleFile (stylePath, getNearestStyleFile (documentFile.getParentDirectory())),
-        [&input, &standardInputText, &documentFile, &outputText, &getText] (const jam::MarkdownWriter& formatter, jam::HashMap<jam::Identifier, int> reflowWidths)
+    const auto result { runStyled (lineWrap, getStyleFile (stylePath, Processor::getNearestStyleFile (documentFile.getParentDirectory())),
+        [&input, &standardInputText, &documentFile, &outputText, &getText] (const jam::MarkdownWriter& formatter, jam::HashMap<jam::Identifier, double> reflowWidths)
         {
             const auto [textResult, text] { getInputText (input, standardInputText) };
 
@@ -1363,7 +1328,7 @@ static int runSync (int lineWrap, const juce::File& sourceRoot, const juce::File
     if (found.wasOk())
     {
         const auto result { runStyled (lineWrap, styleFile,
-            [&sourceRoot, &targetRoot] (const jam::MarkdownWriter& formatter, const jam::HashMap<jam::Identifier, int>&)
+            [&sourceRoot, &targetRoot] (const jam::MarkdownWriter& formatter, const jam::HashMap<jam::Identifier, double>&)
             { return Sync::run (sourceRoot, targetRoot, formatter); }) };
 
         return printResult (result);
@@ -1476,7 +1441,7 @@ static bool isLinkValid (const juce::ArgumentList& arguments)
  */
 static jam::Strings getPackRows (const juce::ArgumentList& arguments)
 {
-    jassert (isLinkValid (arguments));
+    EXPECT (isLinkValid (arguments));
 
     const auto linkSeparator { jam::String::charToString (Chars::equals) };
     jam::Strings rows;

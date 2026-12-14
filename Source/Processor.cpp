@@ -1,9 +1,9 @@
 #include "Processor.h"
 
-Processor::Processor (const jam::String& text, const juce::File& documentFile, jam::HashMap<jam::Identifier, int> reflowWidths)
-    : model (Model::fromString (text, documentFile, std::move (reflowWidths)))
-    , templateDocument (*model)
-    , writer (*model, templateDocument)
+Processor::Processor (const jam::String& text, const juce::File& documentFile, jam::HashMap<jam::Identifier, double> reflowWidths)
+    : model { Model::fromString (text, documentFile, std::move (reflowWidths)) }
+    , templateDocument { *model }
+    , writer { *model, templateDocument }
 {
 }
 
@@ -96,6 +96,9 @@ juce::Result Processor::format (const jam::MarkdownWriter& formatter)
     if (const auto result { validator.isValid (*model) }; not result.wasOk())
         return result;
 
+    if (const auto result { Validator::isFrontmatterFormat (*model) }; not result.wasOk())
+        return result;
+
     const auto origins { getOrigins() };
     jam::Array<jam::String> formatFailures;
     formatFailures.resize (origins.size());
@@ -112,6 +115,9 @@ juce::Result Processor::format (const jam::MarkdownWriter& formatter)
 std::pair<juce::Result, jam::String> Processor::getText (const jam::MarkdownWriter& formatter) const
 {
     if (const auto result { validator.isValid (*model) }; not result.wasOk())
+        return { result, {} };
+
+    if (const auto result { Validator::isFrontmatterFormat (*model) }; not result.wasOk())
         return { result, {} };
 
     return { juce::Result::ok(), formatter.getText (*model, model->getManifestOrigin()) };
