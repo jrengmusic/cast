@@ -1,4 +1,5 @@
 Builds/
+.cache/
 docs/
 *.log
 .project

@@ -1,0 +1,5 @@
+   cmake -P cygwinPtyBundle.cmake
+   cast ../jam/cast/spell.md
+│  cast: Fine.
+   cmake -S . -B Builds/Release -G Ninja -DCMAKE_BUILD_TYPE=Release -DCAST_SIGN=ON -UCMAKE_OSX_ARCHITECTURES -DCAST_PLUGIN_FORMAT=
+   ninja -C Builds/Release

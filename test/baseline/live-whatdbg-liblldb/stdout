@@ -1,0 +1,2 @@
+   cmake -S . -B Builds/Release -G Ninja
+   ninja -C Builds/Release

@@ -97,8 +97,6 @@ Every field is a complete literal; nothing downstream derives, concatenates, or 
 +-----------------------------+----------------------------------------------------------+------------------------------------------+
 | precompiledHeader           | JuceHeader.h                                             | Project-source precompiled header        |
 +-----------------------------+----------------------------------------------------------+------------------------------------------+
-| qaDirectory                 | `$ENV{HOME}/Documents/Poems/dev/___builds___`            | QA build archive root                    |
-+-----------------------------+----------------------------------------------------------+------------------------------------------+
 | repository                  | jrengmusic/cast                                          | GitHub repository of the release         |
 +-----------------------------+----------------------------------------------------------+------------------------------------------+
 | installerResourceDirectory  | ${CMAKE_SOURCE_DIR}/cast/installer/resources             | Installer artwork directory              |

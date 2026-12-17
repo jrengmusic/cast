@@ -1,0 +1,4 @@
+   cast ../../../jam/cast/spell.md
+│  cast: Fine.
+   cmake -S . -B ../../Builds/language/page -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=x86_64;arm64
+   ninja -C ../../Builds/language/page

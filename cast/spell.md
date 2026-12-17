@@ -11,7 +11,7 @@
 | @comments        | comments.md                                       |
 | @code            | ../../jam/cast/code.cast                          |
 | @project-info    | ../project-info.md                                |
-| @modules         | ../../jam/user-modules-info.md                    |
+| @modules         | ../../jam/modules.md                              |
 | @juce            | ../../jam/cast/juce.cast                          |
 | @signing         | signing.md                                        |
 | @Identifiers     | ../Source/generated/Identifiers.h                 |
@@ -80,8 +80,6 @@
 |                                               |                           | - pkgbuild: @cmake:pkgbuild                      |                  |
 |                                               |                           | - productsign: @cmake:productsign                |                  |
 |                                               |                           | - staple: @cmake:staple                          |                  |
-|                                               |                           | - qa-directory: @cmake:qa-directory              |                  |
-|                                               |                           | - qa-copy: @cmake:qa-copy                        |                  |
 |                                               |                           | - productbuild: @cmake:productbuild              |                  |
 |                                               |                           | - makensis: @cmake:makensis                      |                  |
 |                                               |                           | - patched-juce: @juce:patched-juce               |                  |

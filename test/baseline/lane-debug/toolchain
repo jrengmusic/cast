@@ -1,0 +1,4 @@
+cmake -P liblldbBundle.cmake
+cast ../jam/cast/spell.md
+cmake -S . -B Builds/Debug -G Ninja -DCMAKE_BUILD_TYPE=Debug
+ninja -C Builds/Debug

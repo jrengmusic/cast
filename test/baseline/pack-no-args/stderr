@@ -1,0 +1,1 @@
+cast: --pack: --pack takes one archive, one or more items, and one complete --link=<name>=<target> at most for each item
