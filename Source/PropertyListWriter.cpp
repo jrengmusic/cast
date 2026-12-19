@@ -45,17 +45,17 @@ jam::MemoryBlock PropertyListWriter::getObject (const jam::PropertyValue& value)
             return jam::MemoryBlock (&marker, 1);
         }
 
-        if constexpr (std::is_same_v<Alternative, int>)
-            return getNumber (alternative);
-
-        if constexpr (std::is_same_v<Alternative, double>)
+        if constexpr (std::is_same_v<Alternative, int> or std::is_same_v<Alternative, double>)
             return getNumber (alternative);
 
         if constexpr (std::is_same_v<Alternative, jam::String>)
             return getString (alternative);
 
-        if constexpr (std::is_same_v<Alternative, jam::MemoryBlock>)
-            return getData (alternative);
+        if constexpr (std::is_same_v<Alternative, std::shared_ptr<const jam::MemoryBlock>>)
+        {
+            EXPECT (alternative != nullptr);
+            return getData (*alternative);
+        }
 
         EXPECT_FALSE;
         return jam::MemoryBlock {};

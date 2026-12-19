@@ -205,10 +205,10 @@ Each row is additive. No JAM call is removed (grand scheme line 750).
 |---|---|---|---|---|---|---|
 | `Result` (`juce_core/misc/juce_Result.h:68`) | `jam::Result` | `jam_core/misc/jam_Result.h:14` | `ok`, `fail`, `wasOk`, `failed`, `getErrorMessage` | T12 | Text of SPEC §10.1 | Processor, Sync, Toolchain, Validator, Writer, Pack, main, CastAppProcessor |
 | `File` (`juce_core/files/juce_File.h:58`) | `jam::File` | `jam_core/files/jam_File.h` | `getChildFile`, `getParentDirectory`, `findChildFiles`, `getRelativePathFrom`, `loadFileAsString`, `loadFileAsData`, `replaceWithText`, `replaceWithData`, `existsAsFile`, `isDirectory`, `isSymbolicLink`, `createDirectory`, `getSpecialLocation` | T12 | `replaceWithText` and `replaceWithData` return `Result` | All objects |
-| `MemoryBlock` (`juce_core/memory/juce_MemoryBlock.h:44`) | `jam::MemoryBlock` | `jam_core/memory/jam_MemoryBlock.h:24` | `getData`, `getSize`, `getView`, `at`, `append`, `matches` | P10 | Empty block | Byte writers, Sync |
+| `MemoryBlock` (`juce_core/memory/juce_MemoryBlock.h:44`) | `jam::MemoryBlock` | `jam_core/memory/jam_MemoryBlock.h:24` | `getData`, `getSize`, `getView`, `at`, `append`, `matches` | P10 (move only) | Empty block | Byte writers, Sync |
 | `MemoryOutputStream` (`juce_core/streams/juce_MemoryOutputStream.h:47`) | `jam::MemoryOutputStream` | `jam_core/streams/jam_MemoryOutputStream.h:13` | Big-endian writers, `writeText`, `writeSpan`, `getView` | P10 | none | Byte writers |
 | `Array` (`juce_core/containers/juce_Array.h:67`), `std::vector<MemoryBlock>` | `jam::Array` | `jam_core/containers/jam_Array.h` | `add`, `size`, `at`, `sort` | P1 (move only) | none | Pack, ZipWriter, Writer, Sync, BinaryDataWriter |
-| `NamedValueSet` (`juce_core/containers/juce_NamedValueSet.h:57`), `var` | `jam::HashMap<jam::String, jam::PropertyValue>` | `jam_core/containers/jam_HashMap.h:834` | `set`, iteration | P3, T9 | none | BinaryWriter, PropertyListWriter |
+| `NamedValueSet` (`juce_core/containers/juce_NamedValueSet.h:57`), `var` | `jam::HashMap<jam::String, jam::PropertyValue>` (`std::shared_ptr<const jam::MemoryBlock>` for binary `PropertyValue`) | `jam_core/containers/jam_HashMap.h:834` | `set`, iteration | P3, T9 | none | BinaryWriter, PropertyListWriter |
 | `StringPairArray` (`juce_core/text/juce_StringPairArray.h:46`) | `jam::HashMap<jam::String, jam::String>` | same | same | P3 | none | Pack, ZipWriter |
 | `String` (`juce_core/text/juce_String.h:66`), `StringArray` (`juce_StringArray.h:46`) | `jam::String`, `jam::Strings` | `jam_core/text/jam_String.h`, `jam_Strings.h` | — | T12 | none | All objects |
 | `ArgumentList` (`juce_core/misc/juce_ConsoleApplication.h:50`) | `jam::ArgumentList` | `jam_core/misc` | `containsOption`, `getValueForOption`, `operator[]`, `size` | P13 | Empty text | main, BinaryWriter, Pack |
@@ -437,7 +437,7 @@ Then stop: `Implementation complete. Waiting for ARCHITECT runtime report.` ARCH
 **Scope:** `Source/BinaryDataWriter.{h,cpp}`, `Source/main.cpp`, `cast/text.md`.
 **Action:**
 1. Move the source texts of `BinaryDataWriter.h:8-43` into `## tokens`.
-2. Change `std::vector<MemoryBlock>` to `jam::Array<MemoryBlock>`, and the file and stream calls to JAM.
+2. Change `std::vector<MemoryBlock>` to `jam::Array<MemoryBlock>` (move-only elements, added by move), and the file and stream calls to JAM.
 3. Delete `isAsciiDigit` and `isAsciiAlphanumeric` (`.cpp:148-158`). Use `Codec::Ascii::isDigit (char)` and `Codec::Ascii::isLetterOrDigit (char32_t)`.
 4. Move the argument processing of `--binary` (`main.cpp:1535-1567`) into `BinaryDataWriter::toDirectory (const jam::ArgumentList&)`. It reads the paths with `getPositionalArguments()` and returns `jam::Result`.
 **Inventory:** Storage table row 1; Names row "Build tools named for their output".
@@ -455,7 +455,7 @@ Then stop: `Implementation complete. Waiting for ARCHITECT runtime report.` ARCH
 
 ### Step 15: PropertyListWriter
 **Scope:** `Source/PropertyListWriter.{h,cpp}`.
-**Action:** `getPropertyList` takes `const HashMap<String, PropertyValue>&`. One `std::visit` selects the encoding for `bool`, `int`, `double`, `String` and `MemoryBlock`. Delete the table of type tests (`.cpp:35-46`). A type that the format does not hold is an `EXPECT_FALSE`.
+**Action:** `getPropertyList` takes `const HashMap<String, PropertyValue>&`. One `std::visit` selects the encoding for `bool`, `int`, `double`, `String` and `std::shared_ptr<const jam::MemoryBlock>`. Delete the table of type tests (`.cpp:35-46`). A type that the format does not hold is an `EXPECT_FALSE`.
 **Inventory:** Type table row `NamedValueSet`.
 **Validation:** The `bplist00` bytes are equal (`pack-dmg-layout`).
 

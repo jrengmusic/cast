@@ -9,7 +9,7 @@ std::optional<jam::MemoryBlock> BinaryWriter::getStore (const jam::ArgumentList&
     constexpr int folderRecordCount { 3 };
     EXPECT (itemNames.size() == linkNames.size());
 
-    const auto names { getNames (itemNames, linkNames) };
+    const auto names (getNames (itemNames, linkNames));
     const auto recordCount { names.size() - 1 + folderRecordCount };
     const auto node { getNode (arguments, itemNames, linkNames, volumeName, backgroundName, names, recordCount) };
 
@@ -114,7 +114,7 @@ jam::HashMap<jam::String, jam::PropertyValue> BinaryWriter::getBackgroundSetting
 
     if (backgroundName.isNotEmpty())
     {
-        settings.set (jam::String (text::Tokens::backgroundImageAliasKey), AliasWriter::getAlias (volumeName, backgroundName));
+        settings.set (jam::String (text::Tokens::backgroundImageAliasKey), std::make_shared<const jam::MemoryBlock> (AliasWriter::getAlias (volumeName, backgroundName)));
         settings.set (jam::String (text::Tokens::backgroundTypeKey), backgroundImageType);
     }
 
@@ -274,6 +274,8 @@ jam::MemoryBlock BinaryWriter::getFreeLists()
     constexpr int firstWholeWidth { 7 };
     constexpr int nodeWidth { 12 };
     constexpr int lastWholeWidth { 30 };
+    constexpr int singleOffsetScale { 1 };
+    constexpr int secondFragmentScale { 3 };
 
     jam::MemoryBlock encoded;
     jam::MemoryOutputStream freeLists (encoded, false);
@@ -281,8 +283,15 @@ jam::MemoryBlock BinaryWriter::getFreeLists()
     for (int width { 0 }; width < freeListCount; ++width)
     {
         jam::Array<int> offsets;
-        if (width == fragmentWidth) offsets = { 1 << width, 3 << width };
-        if (width >= firstWholeWidth and width <= lastWholeWidth and width != nodeWidth) offsets = { 1 << width };
+
+        if (width == fragmentWidth)
+        {
+            offsets.add (singleOffsetScale << width);
+            offsets.add (secondFragmentScale << width);
+        }
+
+        if (width >= firstWholeWidth and width <= lastWholeWidth and width != nodeWidth)
+            offsets.add (singleOffsetScale << width);
 
         freeLists.writeIntBigEndian (offsets.size());
 

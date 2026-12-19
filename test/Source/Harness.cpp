@@ -106,10 +106,11 @@ static jam::String getVersionLine (const jam::File& castBinary, bool shouldStrip
     jam::ChildProcess process;
     [[maybe_unused]] const auto isStarted { process.start (jam::Strings { castBinary.getFullPathName(), versionFlag }, castBinary.getParentDirectory(), jam::Array<std::pair<jam::String, jam::String>> {}) };
     EXPECT (isStarted);
-    const auto [outputBytes, errorBytes] = process.readAllProcessOutputs (jam::Span<const uint8_t> {});
+    const auto [outputBytes, errorBytes] { process.readAllProcessOutputs (jam::Span<const uint8_t> {}) };
     process.waitForProcessToFinish (jam::ChildProcess::waitForever);
     const auto outputText { shouldStripDebugBanners ? getTextWithoutBanners (outputBytes.getView()) : jam::String { outputBytes.getView() } };
-    const auto versionLine { outputText.upTo (std::string_view { "\n" }) };
+    static constexpr char newlineChar { static_cast<char> (Chars::newline) };
+    const auto versionLine { outputText.upTo (std::string_view { &newlineChar, 1 }) };
     EXPECT (versionLine.contains (static_cast<char> (Chars::openParen)));
     return versionLine;
 }
@@ -117,7 +118,8 @@ static jam::String getVersionLine (const jam::File& castBinary, bool shouldStrip
 static jam::String getCommitTokenLine (const jam::String& versionLine)
 {
     static constexpr std::string_view commitToken { "<commit>" };
-    return versionLine.upToLast (std::string_view { "(" }, true) + commitToken + static_cast<char> (Chars::closeParen);
+    static constexpr char openParenChar { static_cast<char> (Chars::openParen) };
+    return versionLine.upToLast (std::string_view { &openParenChar, 1 }, true) + commitToken + static_cast<char> (Chars::closeParen);
 }
 
 Harness::Harness (const jam::File& castBinaryFile, const jam::File& testDirectoryFile, bool shouldRecord, bool shouldStripDebugBanners)
@@ -141,6 +143,7 @@ int Harness::run() const
     const auto caseDocument { jam::MarkdownDocument::parse (caseText) };
     EXPECT (caseDocument != nullptr);
     const auto caseTables (caseDocument->getTables());
+    EXPECT (not caseTables.isEmpty());
     const auto caseRows (caseDocument->getTableRows (*caseTables.at (0)));
 
     jam::Array<jam::Strings> reports;
@@ -199,7 +202,7 @@ jam::Strings Harness::runCase (const jam::MarkdownDocument& document, const jam:
     jam::ChildProcess process;
     [[maybe_unused]] const auto isStarted { process.start (getArguments (command), workRoot, getEnvironment (sessionDirectory.getChildFile (binDirectoryName).getFullPathName() + searchPathSeparator + getSystemSearchPath(), castBinary, homeDirectory.getFullPathName(), toolchainLog)) };
     EXPECT (isStarted);
-    const auto [outputBytes, errorBytes] = process.readAllProcessOutputs (getBytes (stdinBlock));
+    const auto [outputBytes, errorBytes] { process.readAllProcessOutputs (getBytes (stdinBlock)) };
     process.waitForProcessToFinish (jam::ChildProcess::waitForever);
     const int exitCode { static_cast<int> (process.getExitCode()) };
 
@@ -272,7 +275,7 @@ bool Harness::runManifest (const jam::File& binary, const jam::File& projectDire
     jam::ChildProcess process;
     [[maybe_unused]] const auto isStarted { process.start (jam::Strings { binary.getFullPathName(), manifestPath, debugFlag }, projectDirectory, environment) };
     EXPECT (isStarted);
-    const auto [outputBytes, errorBytes] = process.readAllProcessOutputs (jam::Span<const uint8_t> {});
+    const auto [outputBytes, errorBytes] { process.readAllProcessOutputs (jam::Span<const uint8_t> {}) };
     process.waitForProcessToFinish (jam::ChildProcess::waitForever);
     const int exitCode { static_cast<int> (process.getExitCode()) };
     const bool isPassed { exitCode == 0 };
@@ -414,8 +417,10 @@ Harness::Entries Harness::getBaseline (const jam::File& directory, const jam::St
 
         if (entry.isDirectory())
         {
-            for (const auto& [childKey, childBlock] : getBaseline (entryFile, entryKey + static_cast<char> (Chars::slash)))
-                baseline.set (childKey, childBlock);
+            auto childEntries (getBaseline (entryFile, entryKey + static_cast<char> (Chars::slash)));
+
+            for (auto& [childKey, childBlock] : childEntries)
+                baseline.set (childKey, std::move (childBlock));
         }
         else
         {
@@ -432,7 +437,7 @@ bool Harness::isEntrySame (const Entries& baseline, const jam::String& entryKey,
 
     if (found == baseline.end())
         return false;
-    const auto& [baselineKey, baselineBlock] = *found;
+    const auto& [baselineKey, baselineBlock] { *found };
     return baselineBlock.matches (entryBlock.getData(), entryBlock.getSize());
 }
 
