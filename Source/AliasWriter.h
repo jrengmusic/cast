@@ -1,5 +1,5 @@
 #pragma once
-#include <JuceHeader.h>
+#include <jam.h>
 #include "generated/Generated.h"
 
 /**
@@ -22,7 +22,7 @@ struct AliasWriter
      * @returns The fixed record followed by the tags. The record length is
      *          written into the fixed record.
      */
-    static juce::MemoryBlock getAlias (const jam::String& volumeName, const jam::String& fileName);
+    static jam::MemoryBlock getAlias (const jam::String& volumeName, const jam::String& fileName);
 
     /**
      * @brief Encodes text as UTF-16 code units.
@@ -30,7 +30,7 @@ struct AliasWriter
      * @param text The text.
      * @returns Each code unit as two bytes, big endian, without a length.
      */
-    static juce::MemoryBlock getUnicodeUnits (const jam::String& text);
+    static jam::MemoryBlock getUnicodeUnits (const jam::String& text);
 
 private:
     /**
@@ -41,7 +41,7 @@ private:
      * @returns The record from the application information to the reserved
      *          bytes. The record length holds a placeholder.
      */
-    static juce::MemoryBlock getFixedRecord (const jam::String& volumeName, const jam::String& fileName);
+    static jam::MemoryBlock getFixedRecord (const jam::String& volumeName, const jam::String& fileName);
 
     /**
      * @brief Returns the variable part of the alias record.
@@ -51,7 +51,7 @@ private:
      * @returns The tags for the folder name, the dates, the paths, the
      *          Unicode names, and the mount point, then the end tag.
      */
-    static juce::MemoryBlock getTags (const jam::String& volumeName, const jam::String& fileName);
+    static jam::MemoryBlock getTags (const jam::String& volumeName, const jam::String& fileName);
 
     /**
      * @brief Encodes a name as a fixed-size Pascal string.
@@ -61,7 +61,7 @@ private:
      * @returns The length byte, the UTF-8 bytes of the Carbon name, and zero
      *          padding.
      */
-    static juce::MemoryBlock getPascalString (const jam::String& text, int size);
+    static jam::MemoryBlock getPascalString (const jam::String& text, int size);
 
     /**
      * @brief Encodes one tag.
@@ -71,7 +71,7 @@ private:
      * @returns The tag number, the content size, @p bytes, and one zero
      *          byte when the size is odd.
      */
-    static juce::MemoryBlock getTag (int tag, const juce::MemoryBlock& bytes);
+    static jam::MemoryBlock getTag (int tag, const jam::MemoryBlock& bytes);
 
     /**
      * @brief Encodes a name as a Unicode tag content.
@@ -80,7 +80,7 @@ private:
      * @returns The count of code units, then the code units of the Carbon
      *          name.
      */
-    static juce::MemoryBlock getUnicodeName (const jam::String& text);
+    static jam::MemoryBlock getUnicodeName (const jam::String& text);
 
     /**
      * @brief Returns the name in the Carbon form.
@@ -105,15 +105,15 @@ private:
     /** Alias record version. */
     static constexpr short aliasVersion { 2 };
     /** Alias target kind: a file. */
-    static constexpr short fileKind { 0 };
+    static constexpr short fileType { 0 };
     /** Volume type: a fixed disk. */
     static constexpr short fixedDiskType { 0 };
     /** Folder level value of an unknown level. */
     static constexpr short noLevel { -1 };
     /** Node identifier value of an unknown node. */
-    static constexpr juce::uint32 noNodeId { 0xffffffff };
+    static constexpr uint32_t noNodeId { 0xffffffff };
     /** Node identifier of the HFS+ root folder, the parent of the file. */
-    static constexpr juce::uint32 rootFolderId { 2 };
+    static constexpr uint32_t rootFolderId { 2 };
     /** Size of the volume name field, with the length byte. */
     static constexpr int volumeNameSize { 28 };
     /** Size of the file name field, with the length byte. */
@@ -148,10 +148,6 @@ private:
     static constexpr int tagMountPoint { 19 };
     /** Tag number of the end tag. */
     static constexpr short tagEnd { -1 };
-    /** File system signature: HFS+. */
-    static constexpr const char* fileSystemType { "H+" };
-    /** Path that precedes the volume name in the mount point. */
-    static constexpr const char* mountPointPrefix { "/Volumes/" };
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AliasWriter)
+    JAM_DECLARE_NON_COPYABLE (AliasWriter)
 };

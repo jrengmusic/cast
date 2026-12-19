@@ -1,6 +1,6 @@
 #pragma once
-#include <JuceHeader.h>
-#if JUCE_WINDOWS
+#include <jam.h>
+#if JAM_WINDOWS
 #include <windows.h>
 #endif
 #include "generated/Generated.h"
@@ -28,83 +28,31 @@ struct ZipWriter
      *                entry name starts with the item's own file name.
      * @param links   The extra symbolic-link entries, each key the entry
      *                name and each value the link target.
-     * @returns juce::Result::ok() when the archive is written or already
+     * @returns jam::Result::ok() when the archive is written or already
      *          identical, or a failure naming @p archive when the archive
      *          exceeds the entry-count or size limit or the write fails.
      */
-    static juce::Result toFile (const juce::File& archive, const juce::Array<juce::File>& items, const juce::StringPairArray& links);
+    static jam::Result toFile (const jam::File& archive, const jam::Array<jam::File>& items, const jam::HashMap<jam::String, jam::String>& links);
 
 private:
-    /** Signature that opens each local file header. */
-    static constexpr juce::uint32 localHeaderSignature { 0x04034b50 };
-    /** Signature that opens each central directory record. */
-    static constexpr juce::uint32 directorySignature { 0x02014b50 };
-    /** Signature that opens the end-of-directory record. */
-    static constexpr juce::uint32 endSignature { 0x06054b50 };
-    /** Host system and version stamped on each central directory record. */
-    static constexpr juce::uint16 versionMadeBy { 0x0314 };
-    /** Minimum version needed to extract an entry. */
-    static constexpr juce::uint16 versionNeeded { 20 };
-    /** General-purpose flag that marks entry names as UTF-8. */
-    static constexpr juce::uint16 utf8Flag { 0x0800 };
-    /** Compression method of an entry stored as is. */
-    static constexpr juce::uint16 methodStored { 0 };
-    /** Compression method of a deflated entry. */
-    static constexpr juce::uint16 methodDeflated { 8 };
-    /** Fixed modification time written to every entry. */
-    static constexpr juce::uint16 dosTime { 0 };
-    /** Fixed modification date written to every entry. */
-    static constexpr juce::uint16 dosDate { 0x21 };
-    /** Deflate level used for regular files. */
+    /** Compression level used for regular files. */
     static constexpr int compressionLevel { 9 };
-    /** Reflected CRC-32 polynomial. */
-    static constexpr juce::uint32 checksumPolynomial { 0xedb88320 };
     /** Unix mode of a symbolic-link entry. */
-    static constexpr juce::uint32 linkMode { 0120755 };
+    static constexpr uint32_t linkMode { 0120755 };
     /** Bit position of the Unix mode in the external attributes. */
     static constexpr int modeShift { 16 };
-   #if JUCE_WINDOWS
+   #if JAM_WINDOWS
     /** Unix mode of a regular file on Windows hosts. */
-    static constexpr juce::uint32 fileMode { 0100644 };
+    static constexpr uint32_t fileMode { 0100644 };
     /** Unix mode of a folder on Windows hosts. */
-    static constexpr juce::uint32 folderMode { 0040755 };
+    static constexpr uint32_t folderMode { 0040755 };
     /** Windows file attribute bits that the low byte of the external attributes records. */
-    static constexpr juce::uint32 dosAttributeMask { FILE_ATTRIBUTE_READONLY | FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM | FILE_ATTRIBUTE_DIRECTORY };
+    static constexpr uint32_t dosAttributeMask { FILE_ATTRIBUTE_READONLY | FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM | FILE_ATTRIBUTE_DIRECTORY };
    #endif
     /** Largest entry count the end record can hold. */
-    static constexpr int maxEntryCount { (std::numeric_limits<juce::uint16>::max)() };
+    static constexpr int maxEntryCount { (std::numeric_limits<uint16_t>::max)() };
     /** Largest archive size the 32-bit offsets can address. */
-    static constexpr juce::uint64 maxArchiveSize { (std::numeric_limits<juce::uint32>::max)() };
-
-    /**
-     * @brief Builds the 256-entry CRC-32 lookup table at compile time.
-     *
-     * @returns The table indexed by the low byte of the running checksum.
-     */
-    static constexpr std::array<juce::uint32, 256> getChecksumTable() noexcept
-    {
-        std::array<juce::uint32, 256> table {};
-
-        for (juce::uint32 index { 0 }; index < table.size(); ++index)
-        {
-            juce::uint32 value { index };
-
-            for (int bit { 0 }; bit < std::numeric_limits<juce::uint8>::digits; ++bit)
-                value = (value & 1u) != 0 ? (value >> 1) ^ checksumPolynomial : value >> 1;
-
-            table.at (index) = value;
-        }
-
-        return table;
-    }
-
-    /**
-     * @brief Computes the CRC-32 of @p content.
-     *
-     * @param content The bytes to checksum.
-     * @returns The CRC-32 of @p content.
-     */
-    static juce::uint32 getChecksum (const juce::MemoryBlock& content);
+    static constexpr uint64_t maxArchiveSize { (std::numeric_limits<uint32_t>::max)() };
 
     /**
      * @brief Returns the Unix mode of @p entry.
@@ -115,7 +63,7 @@ private:
      * @param entry The file, folder, or symbolic link to read.
      * @returns The Unix mode of @p entry.
      */
-    static juce::uint32 getMode (const juce::File& entry);
+    static uint32_t getMode (const jam::File& entry);
 
     /**
      * @brief Returns the DOS attribute bits of @p entry.
@@ -126,7 +74,7 @@ private:
      * @param entry The file, folder, or symbolic link to read.
      * @returns The bits for the low byte of the external attributes.
      */
-    static juce::uint32 getDosAttributes (const juce::File& entry);
+    static uint32_t getDosAttributes (const jam::File& entry);
 
     /**
      * @brief Returns the external attributes of @p entry.
@@ -135,7 +83,7 @@ private:
      * @returns The Unix mode in the high 16 bits and the DOS attribute bits
      *          in the low byte.
      */
-    static juce::uint32 getAttributes (const juce::File& entry);
+    static uint32_t getAttributes (const jam::File& entry);
 
     /**
      * @brief Returns the bytes stored for @p entry.
@@ -144,7 +92,7 @@ private:
      * @returns The link target text of a symbolic link, the file bytes of
      *          a regular file, or an empty block for a folder.
      */
-    static juce::MemoryBlock getContent (const juce::File& entry);
+    static jam::MemoryBlock getContent (const jam::File& entry);
 
     /**
      * @brief Lists @p item and, when it is a real folder, all its
@@ -154,7 +102,7 @@ private:
      * @returns @p item first, then its descendants sorted by entry name.
      *          Symbolic links are not followed.
      */
-    static juce::Array<juce::File> getEntries (const juce::File& item);
+    static jam::Array<jam::File> getEntries (const jam::File& item);
 
     /**
      * @brief Returns the archive name of @p entry.
@@ -165,71 +113,7 @@ private:
      * @returns The name with forward slashes, with a trailing slash when
      *          @p entry is a real folder.
      */
-    static juce::String getEntryName (const juce::File& entry, const juce::File& item);
-
-    /**
-     * @brief Returns the header fields that a local header and a central
-     *        directory record share.
-     *
-     * @param method         The compression method.
-     * @param checksum       The CRC-32 of the uncompressed bytes.
-     * @param compressedSize The stored payload size.
-     * @param size           The uncompressed size.
-     * @param entryName      The entry name, whose UTF-8 length is written.
-     * @returns The encoded fields.
-     */
-    static juce::MemoryBlock getEntryFields (juce::uint16 method, juce::uint32 checksum, size_t compressedSize,
-                                             size_t size, const juce::String& entryName);
-
-    /**
-     * @brief Returns the payload of one entry.
-     *
-     * @param content    The uncompressed bytes.
-     * @param isDeflated @c true to compress @p content as raw deflate,
-     *                   @c false to copy it.
-     * @returns The bytes stored in the archive.
-     */
-    static juce::MemoryBlock getPayload (const juce::MemoryBlock& content, bool isDeflated);
-
-    /**
-     * @brief Appends one entry to @p archive and its record to
-     *        @p directory.
-     *
-     * @param archive    The stream that receives the local header, name,
-     *                   and payload.
-     * @param directory  The stream that receives the central directory
-     *                   record.
-     * @param entryName  The entry name.
-     * @param content    The uncompressed bytes.
-     * @param isDeflated @c true to deflate @p content.
-     * @param attributes The external attributes: the Unix mode in the high
-     *                   16 bits and the DOS attribute bits in the low byte.
-     */
-    static void addEntry (juce::MemoryOutputStream& archive, juce::MemoryOutputStream& directory,
-                          const juce::String& entryName, const juce::MemoryBlock& content,
-                          bool isDeflated, juce::uint32 attributes);
-
-    /**
-     * @brief Appends @p entry through addEntry(). Only regular files are
-     *        deflated.
-     *
-     * @param archive   The stream that receives the entry.
-     * @param directory The stream that receives the directory record.
-     * @param entry     The entry to append.
-     * @param item      The item @p entry belongs to.
-     */
-    static void addFileEntry (juce::MemoryOutputStream& archive, juce::MemoryOutputStream& directory,
-                              const juce::File& entry, const juce::File& item);
-
-    /**
-     * @brief Returns the end-of-directory record.
-     *
-     * @param count           The total entry count.
-     * @param directorySize   The central directory size in bytes.
-     * @param directoryOffset The offset of the central directory.
-     * @returns The encoded record.
-     */
-    static juce::MemoryBlock getEndRecord (int count, size_t directorySize, size_t directoryOffset);
+    static jam::String getEntryName (const jam::File& entry, const jam::File& item);
 
     /**
      * @brief Encodes the whole archive.
@@ -239,7 +123,7 @@ private:
      * @returns The archive bytes, or @c std::nullopt when the entry count
      *          or the size exceeds the format limit.
      */
-    static std::optional<juce::MemoryBlock> getArchive (const juce::Array<juce::File>& items, const juce::StringPairArray& links);
+    static std::optional<jam::MemoryBlock> getArchive (const jam::Array<jam::File>& items, const jam::HashMap<jam::String, jam::String>& links);
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ZipWriter)
+    JAM_DECLARE_NON_COPYABLE (ZipWriter)
 };

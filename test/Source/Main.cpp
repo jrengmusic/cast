@@ -1,30 +1,15 @@
 #include "Harness.h"
 
-static jam::Strings getArguments (int argc, char* argv[])
+static jam::File getTestDirectory (const jam::ArgumentList& arguments)
 {
-    jam::Strings arguments;
+    static constexpr std::string_view testDirectoryFlag { "--test-dir" };
 
-    for (int index { 1 }; index < argc; ++index)
-        arguments.add (argv[index]);
-
-    return arguments;
-}
-
-static jam::File getTestDirectory (const jam::Strings& arguments)
-{
-    static constexpr std::string_view testDirectoryFlag { "--test-dir=" };
-
-    for (int index { 0 }; index < arguments.size(); ++index)
-    {
-        const auto argument { arguments.at (index) };
-
-        if (argument.startsWith (testDirectoryFlag))
-            return jam::File { argument.substring (testDirectoryFlag.size()) };
-    }
+    if (arguments.containsOption (testDirectoryFlag))
+        return arguments.getFileForOption (testDirectoryFlag);
 
     const auto executableTests { jam::File::getCurrentExecutableFile().getParentDirectory().getParentDirectory().getParentDirectory() };
 
-    if (executableTests.getChildFile ("cases.md").existsAsFile())
+    if (executableTests.getChildFile (Harness::caseFileName).existsAsFile())
         return executableTests;
 
     return jam::File::getCurrentWorkingDirectory();
@@ -37,9 +22,17 @@ int main (int argc, char* argv[])
     jam::debug::LeakDetector::Scope leakScope { leakScopeName };
 #endif
 
-    const jam::Strings arguments (getArguments (argc, argv));
-    EXPECT (not arguments.isEmpty());
+    static constexpr std::string_view selfBuildFlag { "--self-build" };
+    static constexpr std::string_view recordFlag { "--record" };
+    static constexpr std::string_view debugBannerFlag { "--debug-banner" };
+    const jam::ArgumentList arguments { argc, argv };
+    const auto positionalArguments (arguments.getPositionalArguments());
+    EXPECT (not positionalArguments.isEmpty());
 
-    Harness harness { jam::File { arguments.at (0) }, getTestDirectory (arguments), arguments.contains ("--record") };
+    Harness harness { jam::ArgumentList::Argument { positionalArguments.at (0) }.resolveAsFile(), getTestDirectory (arguments), arguments.containsOption (recordFlag), arguments.containsOption (debugBannerFlag) };
+
+    if (arguments.containsOption (selfBuildFlag))
+        return harness.runSelfBuild (arguments.getFileForOption (selfBuildFlag));
+
     return harness.run();
 }

@@ -1,28 +1,19 @@
 #include "CastApplication.h"
 #include "Toolchain.h"
 
-static constexpr const char* castHeadlessVariable { "CAST_HEADLESS" };
-
-static CastApplication::LaunchOptions& getPendingLaunchOptions() noexcept
-{
-    static CastApplication::LaunchOptions pendingOptions;
-    return pendingOptions;
-}
-
-static std::unique_ptr<jam::ApplicationBase> createCastApplicationInstance()
-{
-    return std::make_unique<CastApplication> (getPendingLaunchOptions());
-}
-
-CastApplication::CastApplication (LaunchOptions optionsToUse)
+CastApplication::CastApplication (const jam::File& documentFileToUse, bool shouldSkipFormatToUse, const jam::String& outputDirectoryToUse, const jam::String& toolchainArgumentToUse, int lineWrapToUse)
     : jam::TerminalApp { BinaryData::fetcher }
-    , options { std::move (optionsToUse) }
+    , documentFile (documentFileToUse)
+    , shouldSkipFormat (shouldSkipFormatToUse)
+    , outputDirectory (outputDirectoryToUse)
+    , toolchainArgument (toolchainArgumentToUse)
+    , lineWrap (lineWrapToUse)
 {
 }
 
 bool CastApplication::isHeadlessEnvironment() noexcept
 {
-    return std::getenv (castHeadlessVariable) != nullptr;
+    return jam::SystemStats::getEnvironmentVariable (text::Tokens::castHeadlessVariable, {}).isNotEmpty();
 }
 
 bool CastApplication::isInteractiveInput() noexcept
@@ -30,11 +21,11 @@ bool CastApplication::isInteractiveInput() noexcept
     return isTerminalInput() and not isHeadlessEnvironment();
 }
 
-int CastApplication::run (int argc, char* argv[], LaunchOptions launchOptions)
+int CastApplication::run (int argc, char* argv[], const jam::File& documentFile, bool shouldSkipFormat, const jam::String& outputDirectory, const jam::String& toolchainArgument, int lineWrap)
 {
-    getPendingLaunchOptions() = std::move (launchOptions);
-    jam::ApplicationBase::createInstance = &createCastApplicationInstance;
-    return jam::ApplicationBase::main (argc, const_cast<const char**> (argv));
+    auto application { std::make_unique<CastApplication> (documentFile, shouldSkipFormat, outputDirectory, toolchainArgument, lineWrap) };
+    jam::ApplicationBase::createInstance = [&application]() -> std::unique_ptr<jam::ApplicationBase> { return std::move (application); };
+    return jam::ApplicationBase::main (argc, argv);
 }
 
 const jam::String CastApplication::getApplicationName()
@@ -49,23 +40,25 @@ const jam::String CastApplication::getApplicationVersion()
 
 bool CastApplication::shouldRunWindow (const jam::Strings&) const
 {
-    return isTerminalInput() and isTerminalOutput();
+    return isInteractiveInput() and isTerminalOutput();
 }
 
 void CastApplication::prepareEnvironment()
 {
     Toolchain::setHeadless();
 }
+
 std::unique_ptr<jam::TerminalAppProcessor> CastApplication::createProcessor()
 {
-    return std::make_unique<CastAppProcessor> (options.documentFile,
-                                               options.shouldSkipFormat,
-                                               options.outputDirectory,
-                                               options.toolchainArgument,
-                                               options.lineWrap);
+    return std::make_unique<CastAppProcessor> (documentFile,
+                                               shouldSkipFormat,
+                                               outputDirectory,
+                                               toolchainArgument,
+                                               lineWrap);
 }
 
 int CastApplication::runCommandLine (const jam::Strings&)
 {
-    return 0;
+    EXPECT_FALSE;
+    return EXIT_FAILURE;
 }

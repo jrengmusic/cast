@@ -52,6 +52,8 @@ extern const jam::Identifier p;                ///< -p CLI short flag word.
 extern const jam::Identifier pack;             ///< --pack CLI flag word.
 extern const jam::Identifier binary;           ///< --binary CLI flag word.
 extern const jam::Identifier header;           ///< --header CLI option word for --binary.
+extern const jam::Identifier icns;             ///< --icon output extension word, icns.
+extern const jam::Identifier ico;              ///< --icon output extension word, ico.
 extern const jam::Identifier namespaceName;    ///< --namespace CLI option word for --binary.
 extern const jam::Identifier rowSpacing;       ///< --pack layout option word.
 extern const jam::Identifier syncBoundary;     ///< Sync identity-row boundary column key.

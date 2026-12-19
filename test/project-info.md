@@ -29,15 +29,18 @@
 | minimumVersion     | 3.25                                    | CMake minimum version           |
 | cxxStandard        | 17                                      | C++ language standard           |
 | deploymentTarget   | 11.0                                    | Minimum macOS deployment target |
-| architecture       | arm64                                   | macOS architectures             |
+| architecture       | ${CAST_HOST_PROCESSOR}                  | macOS architectures             |
 | msvcRuntime        | `MultiThreaded$<$<CONFIG:Debug>:Debug>` | MSVC runtime library            |
 | userModulePath     | @user-module                            | User module root                |
 
 ## modules
 
-| root         | name     | dependencies     | description |
-| ------------ | -------- | ---------------- | ----------- |
-| @user-module | jam_core | Threads::Threads | JAM Core    |
+| root         | name         | dependencies                  | description                                                               |
+| ------------ | ------------ | ----------------------------- | ------------------------------------------------------------------------- |
+| @user-module | jam_core     | Threads::Threads              | JAM Core                                                                  |
+| @user-module | jam_document | jam_core                      | Universal line break and reflow (UAX #14)                                 |
+| @user-module | jam_web      | jam_core                      | HTML authored-subset and CSS Syntax Level 3 subset tokenizers and parsers |
+| @user-module | jam_markdown | jam_core jam_document jam_web | Clean-room native CommonMark + GFM markdown parsing and rendering         |
 
 ## source glob
 

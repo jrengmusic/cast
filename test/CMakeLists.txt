@@ -21,10 +21,12 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON CACHE INTERNAL "")
 
+cmake_host_system_information(RESULT CAST_HOST_PROCESSOR QUERY OS_PLATFORM)
+
 set(CMAKE_OSX_DEPLOYMENT_TARGET 11.0 CACHE STRING "macOS deployment target")
 
 if(APPLE)
-    set(CMAKE_OSX_ARCHITECTURES "arm64" CACHE STRING "macOS architectures")
+    set(CMAKE_OSX_ARCHITECTURES "${CAST_HOST_PROCESSOR}" CACHE STRING "macOS architectures")
 elseif(WIN32)
     set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 endif()
@@ -68,8 +70,94 @@ target_compile_definitions(jam_core INTERFACE
     $<$<NOT:$<CONFIG:Debug>>:NDEBUG=1>
 )
 
+add_library(jam_document INTERFACE)
+file(GLOB _jam_mod_sources_jam_document CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../jam/jam_document/jam_document*.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../jam/jam_document/jam_document*.cc"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../jam/jam_document/jam_document*.cpp")
+foreach(_jam_mod_src IN LISTS _jam_mod_sources_jam_document)
+    if(APPLE)
+        string(REGEX REPLACE "\\.cpp$" ".mm" _jam_mod_mm "${_jam_mod_src}")
+        if(NOT "${_jam_mod_mm}" STREQUAL "${_jam_mod_src}" AND EXISTS "${_jam_mod_mm}")
+            set(_jam_mod_src "${_jam_mod_mm}")
+        endif()
+    endif()
+    target_sources(jam_document INTERFACE "${_jam_mod_src}")
+    set_source_files_properties("${_jam_mod_src}" PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+    if("${_jam_mod_src}" MATCHES "\\.c$")
+        set_source_files_properties("${_jam_mod_src}" PROPERTIES LANGUAGE C C_STANDARD 11 C_STANDARD_REQUIRED ON)
+        if(MSVC AND NOT CMAKE_C_COMPILER_ID MATCHES "Clang")
+            set_source_files_properties("${_jam_mod_src}" PROPERTIES COMPILE_OPTIONS "/experimental:c11atomics")
+        endif()
+    endif()
+endforeach()
+target_include_directories(jam_document INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/../../jam")
+target_compile_definitions(jam_document INTERFACE
+    JAM_MODULE_AVAILABLE_jam_document=1
+    $<$<NOT:$<CONFIG:Debug>>:NDEBUG=1>
+)
 
-target_link_libraries(jam_core INTERFACE Threads::Threads)
+add_library(jam_web INTERFACE)
+file(GLOB _jam_mod_sources_jam_web CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../jam/jam_web/jam_web*.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../jam/jam_web/jam_web*.cc"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../jam/jam_web/jam_web*.cpp")
+foreach(_jam_mod_src IN LISTS _jam_mod_sources_jam_web)
+    if(APPLE)
+        string(REGEX REPLACE "\\.cpp$" ".mm" _jam_mod_mm "${_jam_mod_src}")
+        if(NOT "${_jam_mod_mm}" STREQUAL "${_jam_mod_src}" AND EXISTS "${_jam_mod_mm}")
+            set(_jam_mod_src "${_jam_mod_mm}")
+        endif()
+    endif()
+    target_sources(jam_web INTERFACE "${_jam_mod_src}")
+    set_source_files_properties("${_jam_mod_src}" PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+    if("${_jam_mod_src}" MATCHES "\\.c$")
+        set_source_files_properties("${_jam_mod_src}" PROPERTIES LANGUAGE C C_STANDARD 11 C_STANDARD_REQUIRED ON)
+        if(MSVC AND NOT CMAKE_C_COMPILER_ID MATCHES "Clang")
+            set_source_files_properties("${_jam_mod_src}" PROPERTIES COMPILE_OPTIONS "/experimental:c11atomics")
+        endif()
+    endif()
+endforeach()
+target_include_directories(jam_web INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/../../jam")
+target_compile_definitions(jam_web INTERFACE
+    JAM_MODULE_AVAILABLE_jam_web=1
+    $<$<NOT:$<CONFIG:Debug>>:NDEBUG=1>
+)
+
+add_library(jam_markdown INTERFACE)
+file(GLOB _jam_mod_sources_jam_markdown CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../jam/jam_markdown/jam_markdown*.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../jam/jam_markdown/jam_markdown*.cc"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../jam/jam_markdown/jam_markdown*.cpp")
+foreach(_jam_mod_src IN LISTS _jam_mod_sources_jam_markdown)
+    if(APPLE)
+        string(REGEX REPLACE "\\.cpp$" ".mm" _jam_mod_mm "${_jam_mod_src}")
+        if(NOT "${_jam_mod_mm}" STREQUAL "${_jam_mod_src}" AND EXISTS "${_jam_mod_mm}")
+            set(_jam_mod_src "${_jam_mod_mm}")
+        endif()
+    endif()
+    target_sources(jam_markdown INTERFACE "${_jam_mod_src}")
+    set_source_files_properties("${_jam_mod_src}" PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+    if("${_jam_mod_src}" MATCHES "\\.c$")
+        set_source_files_properties("${_jam_mod_src}" PROPERTIES LANGUAGE C C_STANDARD 11 C_STANDARD_REQUIRED ON)
+        if(MSVC AND NOT CMAKE_C_COMPILER_ID MATCHES "Clang")
+            set_source_files_properties("${_jam_mod_src}" PROPERTIES COMPILE_OPTIONS "/experimental:c11atomics")
+        endif()
+    endif()
+endforeach()
+target_include_directories(jam_markdown INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/../../jam")
+target_compile_definitions(jam_markdown INTERFACE
+    JAM_MODULE_AVAILABLE_jam_markdown=1
+    $<$<NOT:$<CONFIG:Debug>>:NDEBUG=1>
+)
+
+
+target_link_libraries(jam_core     INTERFACE Threads::Threads)
+target_link_libraries(jam_document INTERFACE jam_core)
+target_link_libraries(jam_web      INTERFACE jam_core)
+target_link_libraries(jam_markdown INTERFACE jam_core jam_document jam_web)
+
+include("${CAST_USER_MODULE_PATH}/generated/jam_Banner.cmake")
 
 function(jam_link_module_libraries CAST_MODULE CAST_MODULE_FRAMEWORKS CAST_MODULE_WINDOWS_LIBS CAST_MODULE_LINUX_LIBS CAST_MODULE_SEARCH_PATHS)
     if(TARGET ${CAST_MODULE})
@@ -143,6 +231,9 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE $<$<CONFIG:Debug>:DEBUG=1> $<
 
 set(CAST_HEADER_MODULES_${PROJECT_NAME}
 jam_core
+jam_document
+jam_web
+jam_markdown
 )
 set(CAST_HEADER_DIRECTORY_${PROJECT_NAME} "${CMAKE_CURRENT_BINARY_DIR}/jam_header_${PROJECT_NAME}")
 set(CAST_HEADER_INCLUDES_${PROJECT_NAME} "")
@@ -164,4 +255,7 @@ find_package(Threads REQUIRED)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
 jam_core
+jam_document
+jam_web
+jam_markdown
 )

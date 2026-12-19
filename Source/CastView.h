@@ -4,7 +4,7 @@
  */
 
 #pragma once
-#include <JuceHeader.h>
+#include <jam.h>
 #include "generated/Generated.h"
 #include "CastAppProcessor.h"
 #include "CastStyle.h"
@@ -16,7 +16,7 @@
  */
 class CastView
     : public jam::TerminalView
-    , public juce::ApplicationCommandTarget
+    , public jam::CommandTarget
 {
 public:
     /**
@@ -48,29 +48,42 @@ public:
      * @param file   Changed file path.
      * @param event  Filesystem watcher event type.
      */
-    void fileChanged (const juce::File& file, jam::File::Watcher::Event event) override;
+    void fileChanged (const jam::File& file, jam::File::Watcher::Event event) override;
 
     /** @brief Returns the parent command target in the component hierarchy. */
-    juce::ApplicationCommandTarget* getNextCommandTarget() override;
+    jam::CommandTarget* getNextCommandTarget() override;
 
-    /** @brief Populates @p commands with all registered `map::CommandId` entries. */
-    void getAllCommands (juce::Array<juce::CommandID>& commands) override;
+    /** @brief Returns all registered `map::CommandId` entries. */
+    jam::Array<jam::CommandID> getAllCommands() const override;
 
-    /** @brief Populates command metadata and active state for @p commandID. */
-    void getCommandInfo (juce::CommandID commandID, juce::ApplicationCommandInfo& result) override;
+    /** @brief Returns the command metadata and the active state of @p commandID. */
+    jam::CommandInfo getCommandInfo (jam::CommandID commandID) const override;
 
     /** @brief Forwards command invocation to `CastAppProcessor::perform()`. */
-    bool perform (const InvocationInfo& info) override;
+    bool perform (const jam::CommandTarget::InvocationInfo& info) override;
 
 private:
+    /** @brief Returns true when the view is at least `Id::minColumns` wide and `Id::minRows` high. */
     bool isSpaceAvailable() const;
+
+    /** @brief Adds the label updates for `Id::projectName`, `Id::status` and `Id::footer`, and the layout update for `Id::progress`, to `events`. */
     void registerEvents();
+
+    /**
+     * @brief Calls the entry of `events` for @p property when @p tree is the view's properties.
+     * @param tree      Changed properties tree.
+     * @param property  Changed property.
+     */
     void propertyChanged (jam::Properties& tree, const jam::Identifier& property) override;
 
+    /** @brief Names of the `map::CommandId` entries. */
     jam::SharedInstance<map::CommandId> commandIds { std::in_place };
+    /** @brief Updates keyed by the changed property. */
     jam::Function::Map<jam::Identifier, jam::Function::pointerCapacity, void ()> events;
+    /** @brief Bordered pane with the project name, status and footer labels. */
     jam::PaneComponent consolePane;
+    /** @brief Read-only console inside `consolePane`. */
     jam::ConsoleView consoleView;
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (CastView)
+    JAM_DECLARE_NON_COPYABLE (CastView)
 };

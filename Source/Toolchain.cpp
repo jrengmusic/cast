@@ -1,9 +1,5 @@
 #include "Toolchain.h"
 
-static constexpr const char* castDepthVariable { "CAST_DEPTH" };
-static constexpr const char* castColsVariable { "CAST_COLS" };
-static constexpr const char* castHeadlessVariable { "CAST_HEADLESS" };
-static constexpr const char* castHeadlessValue { "1" };
 static constexpr int defaultCols { 120 };
 static constexpr int minChildCols { 20 };
 
@@ -15,8 +11,7 @@ static bool writeChunk (std::string_view chunk, int depth, std::string_view guid
     }
     else
     {
-        static constexpr std::array<char, 3> delimiters { static_cast<char> (Chars::newline), static_cast<char> (Chars::carriageReturn), '\0' };
-        static constexpr std::string_view cursorHorizontalStart { "\x1b[G" };
+        static constexpr std::array<char, 2> delimiters { static_cast<char> (Chars::newline), static_cast<char> (Chars::carriageReturn) };
         size_t cursor { 0 };
 
         while (cursor < chunk.size())
@@ -29,7 +24,7 @@ static bool writeChunk (std::string_view chunk, int depth, std::string_view guid
                 atLineStart = false;
             }
 
-            const auto delimiterPos { chunk.find_first_of (delimiters.data(), cursor) };
+            const auto delimiterPos { chunk.find_first_of (std::string_view { delimiters.data(), delimiters.size() }, cursor) };
             const auto segmentEnd { delimiterPos == std::string_view::npos ? chunk.size() : delimiterPos + 1 };
 
             fwrite (chunk.data() + cursor, sizeof (char), segmentEnd - cursor, stdout);
@@ -38,7 +33,7 @@ static bool writeChunk (std::string_view chunk, int depth, std::string_view guid
                 and chunk.at (delimiterPos) == static_cast<char> (Chars::carriageReturn)
                 and (delimiterPos + 1 == chunk.size() or chunk.at (delimiterPos + 1) != static_cast<char> (Chars::newline)))
             {
-                fwrite (cursorHorizontalStart.data(), sizeof (char), cursorHorizontalStart.size(), stdout);
+                fwrite (text::Tokens::cursorHorizontalStart.data(), sizeof (char), text::Tokens::cursorHorizontalStart.size(), stdout);
             }
 
             atLineStart = delimiterPos != std::string_view::npos;
@@ -63,7 +58,7 @@ jam::Strings Toolchain::getToolchainArguments (std::string_view command, std::st
     return arguments;
 }
 
-juce::Result Toolchain::runProcess (const jam::Strings& arguments, const juce::File& workingDirectory, std::string_view diagnosticLine, int depth)
+jam::Result Toolchain::runProcess (const jam::Strings& arguments, const jam::File& workingDirectory, std::string_view diagnosticLine, int depth)
 {
     static constexpr double ttyPollIntervalMs { 16.0 };
     static constexpr size_t ttyReadBufferBytes { 4096 };
@@ -78,12 +73,12 @@ juce::Result Toolchain::runProcess (const jam::Strings& arguments, const juce::F
     const auto childCols { jam::findMaximum (minChildCols, getCols() - guideCells) };
     bool atLineStart { true };
     int exitCode { -1 };
-    juce::WaitableEvent ready;
+    jam::WaitableEvent ready;
     auto tty { jam::RunProcessor::createTTY() };
 
     tty->onBytesReady = [&ready] (int) { ready.signal(); };
 
-    if (tty->open (nullptr, ttyPollIntervalMs, jam::Cell::Rectangle { jam::Cell { 0 }, jam::Cell { 0 }, jam::Cell { childCols }, jam::Cell { defaultRows } }, program, flagString, jam::String { workingDirectory.getFullPathName() }))
+    if (tty->open (nullptr, ttyPollIntervalMs, jam::Cell::Rectangle { jam::Cell { 0 }, jam::Cell { 0 }, jam::Cell { childCols }, jam::Cell { defaultRows } }, program, flagString, workingDirectory.getFullPathName()))
     {
         std::array<char, ttyReadBufferBytes> buffer {};
 
@@ -99,47 +94,37 @@ juce::Result Toolchain::runProcess (const jam::Strings& arguments, const juce::F
     }
 
     if (exitCode != 0)
-        return juce::Result::fail ((jam::String { diagnosticLine } + Id::diagnosticSeparator + text::Diagnostics::failToolchain).toJuceString());
+        return jam::Result::fail (jam::String { diagnosticLine } + Id::diagnosticSeparator + text::Diagnostics::failToolchain);
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
 int Toolchain::getDepth() noexcept
 {
-    return jam::findMaximum (0, juce::SystemStats::getEnvironmentVariable (castDepthVariable, {}).getIntValue());
-}
-
-static void setEnvironmentVariable (const char* name, const char* value)
-{
-    static constexpr int shouldOverwrite { 1 };
-#if JUCE_WINDOWS
-    _putenv_s (name, value);
-#else
-    setenv (name, value, shouldOverwrite);
-#endif
+    return jam::findMaximum (0, jam::SystemStats::getEnvironmentVariable (text::Tokens::castDepthVariable).getIntValue());
 }
 
 void Toolchain::setDepth (int depth)
 {
     const jam::String value { jam::findMaximum (0, depth) };
-    setEnvironmentVariable (castDepthVariable, value.c_str());
+    jam::SystemStats::setEnvironmentVariable (text::Tokens::castDepthVariable, value);
 }
 
 int Toolchain::getCols() noexcept
 {
-    const auto value { juce::SystemStats::getEnvironmentVariable (castColsVariable, {}).getIntValue() };
+    const auto value { jam::SystemStats::getEnvironmentVariable (text::Tokens::castColsVariable).getIntValue() };
     return value > 0 ? value : defaultCols;
 }
 
 void Toolchain::setCols (int cols)
 {
     const jam::String value { jam::findMaximum (minChildCols, cols) };
-    setEnvironmentVariable (castColsVariable, value.c_str());
+    jam::SystemStats::setEnvironmentVariable (text::Tokens::castColsVariable, value);
 }
 
 void Toolchain::setHeadless()
 {
-    setEnvironmentVariable (castHeadlessVariable, castHeadlessValue);
+    jam::SystemStats::setEnvironmentVariable (text::Tokens::castHeadlessVariable, text::Tokens::castHeadlessValue);
 }
 
 jam::String Toolchain::getTreeGuide (int depth)
@@ -161,11 +146,8 @@ jam::String Toolchain::getTreeGuide (int depth)
 
 jam::String Toolchain::getEchoLine (int depth, std::string_view commandLine)
 {
-    static constexpr std::string_view boldOn { "\x1b[1m" };
-    static constexpr std::string_view boldOff { "\x1b[0m" };
-
     if (depth == 0)
         return jam::String { jam::ConsoleDocument::promptPrefix } + commandLine;
 
-    return getTreeGuide (depth) + boldOn + commandLine + boldOff;
+    return getTreeGuide (depth) + text::Tokens::boldOn + commandLine + Chars::sgrReset;
 }

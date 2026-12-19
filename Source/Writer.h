@@ -1,5 +1,5 @@
 #pragma once
-#include <JuceHeader.h>
+#include <jam.h>
 #include "Items.h"
 #include "Jobs.h"
 #include "Model.h"
@@ -9,7 +9,7 @@
 /**
  * @struct Writer
  * @brief Renders every output table's rows into their declared files and
- *        writes them, one table at a time, one juce::ThreadPool job per
+ *        writes them, one table at a time, one jam::ThreadPool job per
  *        output file.
  *
  * Each table's rows are grouped by their declared output file, and each
@@ -18,6 +18,7 @@
  */
 struct Writer : jam::Document::Writer
 {
+    /** @brief Brings the `jam::Document::Writer::toFile` overloads into scope. */
     using jam::Document::Writer::toFile;
 
     /**
@@ -44,10 +45,10 @@ struct Writer : jam::Document::Writer
      *        toFile() overload.
      *
      * @param outputPath The directory output files are resolved against.
-     * @returns juce::Result::ok() when every file wrote successfully, or a
+     * @returns jam::Result::ok() when every file wrote successfully, or a
      *          failure naming every file that failed to write.
      */
-    juce::Result toFile (const juce::File& outputPath) const;
+    jam::Result toFile (const jam::File& outputPath) const;
 
 private:
     /** The model whose declared outputs are rendered. */
@@ -80,7 +81,7 @@ private:
      * @returns Each group's own resolved output file, in @p groupStarts'
      *          own order.
      */
-    jam::Array<juce::File> getOutputFiles (const juce::File& outputPath,
+    jam::Array<jam::File> getOutputFiles (const jam::File& outputPath,
         const jam::Array<const Model::Element*>& rows, const jam::Array<int>& groupStarts) const;
 
     /**
@@ -117,7 +118,7 @@ private:
      */
     jam::String toFile (const jam::Array<const Model::Element*>& rows,
         const jam::Array<const Model::Element*>& tables, const jam::Array<int>& groupStarts,
-        const jam::Array<juce::File>& outputFiles, int index) const;
+        const jam::Array<jam::File>& outputFiles, int index) const;
 
     /**
      * @brief Finds the end of the run of consecutive region rows that
@@ -185,11 +186,11 @@ private:
      */
     jam::String toRegionFile (const jam::Array<const Model::Element*>& rows,
         const jam::Array<const Model::Element*>& tables, int start, int groupEnd,
-        const juce::File& outputFile, const jam::String& extension) const;
+        const jam::File& outputFile, const jam::String& extension) const;
 
     /**
      * @brief Renders and writes @p table's rows to their declared files
-     *        under @p outputPath, one juce::ThreadPool job per
+     *        under @p outputPath, one jam::ThreadPool job per
      *        output-file group.
      *
      * @param table      The output table whose rows are written.
@@ -197,7 +198,7 @@ private:
      * @returns Every failed file's diagnostic line, or an empty
      *          jam::Strings when every file wrote successfully.
      */
-    jam::Strings toFile (const Model::Element& table, const juce::File& outputPath) const;
+    jam::Strings toFile (const Model::Element& table, const jam::File& outputPath) const;
 
     /**
      * @brief Resolves @p firstRow's separator column's row join, when it
@@ -286,5 +287,5 @@ private:
     jam::String getBanner (const jam::String& extension, const jam::String& description) const;
 
     //==============================================================================
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Writer)
+    JAM_DECLARE_NON_COPYABLE (Writer)
 };

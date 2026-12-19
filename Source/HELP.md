@@ -24,6 +24,8 @@ Arguments select what runs. They never carry generation rules.
 - `cast spell.md --<word>` — after format and generate, run only the `## toolchain`
   rows whose `argument` cell equals `word`; the default-flow rows do not run
 - `cast --pack <archive> … <item> [--link=<name>=<target>] …` — write one archive, `zip` or `dmg`, from the items on the line; no manifest (see pack)
+- `cast --binary <output-dir> … <file> …` — write one C++ header and one C++ source that hold the bytes of the files; no manifest (see binary)
+- `cast --icon <output> <image> …` — write one icon file, `icns` or `ico`, from the images; no manifest (see icon)
 - `cast --version` — the version and the source commit, the same stamp that the generated banners embed
 - `cast --help` — this guide
 - `--line-wrap n` — a value pair, in any position on the line; it composes with
@@ -83,11 +85,11 @@ On success the exit is 0 and stdout holds only the JSON array, on one line, then
 
 Sync writes the target, thus the target's style file formats each re-canonicalized `.md` file: `--style=file:<path>` first, then `.cast-format` or `_cast-format` in `<target-root>/cast/`, else none (no column reflows, wrap 100). Sync does no directory search. A style file in the source root has no effect.
 
-Each root carries a `user-modules-info.md` file at its top level: `## identity` (`key | value | boundary`), `## module` (`name | class`, plus data columns manifest wiring reads, never sync), `## submodule` (`path | class`, plus data columns manifest wiring reads, never sync), `## cast` (`path | class`), `## resources` (`path | class`), `## patch` (`path | class`), `## region` (`begin | end`), and `## ignore` (`value`). The two roots must differ. Sync reads exactly these eight tables — any other table in the file belongs to the manifest and is never read by sync.
+Each root carries a `modules.md` file at its top level: `## identity` (`key | value | boundary`), `## modules` (`name | class`, plus data columns manifest wiring reads, never sync), `## submodule` (`path | class`, plus data columns manifest wiring reads, never sync), `## cast` (`path | class`), `## resources` (`path | class`), `## patch` (`path | class`), `## region` (`begin | end`), and `## ignore` (`value`). The two roots must differ. Sync reads exactly these eight tables — any other table in the file belongs to the manifest and is never read by sync.
 
 The transform is one ordered replacement list, longest source first — sources of equal length order by their text, descending, and sources with equal text keep their authored row order, so the list is total. Each `## identity` key present in both files contributes a pair — source value to target value — except `namespace`, which contributes no plain pair: its bare word occurs inside unrelated names, so it never replaces on its own. When two or more rows share a byte-equal source value, the first authored row contributes the pair and the later rows contribute none. Three keys also compose, and each must be present in both files: `namespace` adds exactly two pairs, `namespace <source>` to `namespace <target>` and `<source>::` to `<target>::`; `filePrefix` and `macroPrefix` contribute their plain pairs, and `filePrefix` also transforms every path segment — directory and file names alike. A row whose `boundary` cell is `word` matches whole words only; every other row matches plain text.
 
-A `## module` row whose class is `kernel` names a directory — every other class value is provision. At each root, every kernel row's directory must exist, and every `<filePrefix>*` directory on disk must be declared. After the path transform, the two files' kernel module sets must correspond one to one. Root-relative paths use `/` on every host. A `## submodule` row names one file: `path` names its root-relative path (`<module>/<relative-path>`). At each root, the files under the kernel directories, less each file that matches an `## ignore` row (`*` wildcards), must be exactly the files that the `## submodule` rows name — except that at the target, a kernel row's file can be absent, because sync writes it. After the path transform, the two files' kernel submodule rows must correspond one to one. Sync walks the source's kernel submodule rows. A source file that cannot be read is fatal. A file with a NUL byte in its first 8000 bytes copies byte-for-byte. Every other file transforms as text and normalizes to LF. A `.md` file re-canonicalizes through the formatter after the transform only when its kernel scope's own name carries no `filePrefix` — the data scopes, never the module directories. Every write is write-if-different, and a write that fails is fatal. Before a write, a target file whose on-disk name differs from the transformed path only by case is renamed to the transformed path, so the target name matches the transformed path on every host; a rename that fails is fatal as an output that cannot be written. A provision row is never walked, never written, and never deleted.
+A `## modules` row whose class is `kernel` names a directory — every other class value is provision. At each root, every kernel row's directory must exist, and every `<filePrefix>*` directory on disk must be declared. After the path transform, the two files' kernel module sets must correspond one to one. Root-relative paths use `/` on every host. A `## submodule` row names one file: `path` names its root-relative path (`<module>/<relative-path>`). At each root, the files under the kernel directories, less each file that matches an `## ignore` row (`*` wildcards), must be exactly the files that the `## submodule` rows name — except that at the target, a kernel row's file can be absent, because sync writes it. After the path transform, the two files' kernel submodule rows must correspond one to one. Sync walks the source's kernel submodule rows. A source file that cannot be read is fatal. A file with a NUL byte in its first 8000 bytes copies byte-for-byte. Every other file transforms as text and normalizes to LF. A `.md` file re-canonicalizes through the formatter after the transform only when its kernel scope's own name carries no `filePrefix` — the data scopes, never the module directories. Every write is write-if-different, and a write that fails is fatal. Before a write, a target file whose on-disk name differs from the transformed path only by case is renamed to the transformed path, so the target name matches the transformed path on every host; a rename that fails is fatal as an output that cannot be written. A provision row is never walked, never written, and never deleted.
 
 A source text file that already contains a pair's target value is fatal — the transform must be invertible, and a target token on the source side proves it is not.
 
@@ -280,7 +282,7 @@ Any file can declare `## index`. It is file-local — a `@` cell resolves agains
 | alias   | symbol           |
 +=========+==================+
 | @id     | jam::Identifier  |
-| @string | juce::String     |
+| @string | jam::String      |
 +---------+------------------+
 ```
 
@@ -329,7 +331,7 @@ A fence name can open with one bracket group — `[sh]script`, `[no-banner]scrip
 
 ````markdown
 ```identifier
-inline const :::type::: :::name::: { juce::String::fromUTF8 (:::value:::) };
+inline const :::type::: :::name::: { jam::String { :::value::: } };
 ```
 
 ```entry
@@ -641,6 +643,18 @@ add_custom_command(TARGET post-build POST_BUILD
 
 With the defaults and five rows, the dmg window is 600 points wide (150 + 450) and 680 points high (80 + 5 × 120). Row 0 is at y 80, and each next row is 120 points lower.
 
+### binary — C++ resources from files
+
+`cast --binary <output-dir> [--namespace=<ns>] [--header=<name>] <file> …` writes one C++ header and one C++ source, `BinaryData.cpp`, into `<output-dir>`; no manifest. `--namespace` names the namespace (default `BinaryData`). `--header` names the header file (default `BinaryData.h`). The engine creates `<output-dir>` when it is absent.
+
+Each input file resolves against the working directory and must exist. Each original filename is unique, byte for byte. Each symbol name keeps each ASCII letter and digit and turns each other character into `_`; a leading digit gets a leading `_`, and a name that collides with an earlier one gets `_2`, `_3`, and so on, in input order. The header declares, for each file, `extern const char* <sym>;` and `const int <sym>Size = <N>;`, then `namedResourceListSize`, `namedResourceList`, `originalFilenames`, `getNamedResource` and `getNamedResourceOriginalFilename`. Each byte array ends with a NUL byte. Both files use LF line ends, and each is written only when its content differs from the file on disk.
+
+### icon — an icon file from images
+
+`cast --icon <output> <image> …` writes one icon file; no manifest. The output extension selects the format: `icns` or `ico`. Each input image resolves against the working directory, and must exist, decode and be square; the check runs before the first write.
+
+An `icns` file holds one PNG chunk for each size that the largest input covers: 16 `icp4`, 32 `icp5`, 64 `icp6`, 128 `ic07`, 256 `ic08`, 512 `ic09`, 1024 `ic10`. An `ico` file holds the sizes 16, 32, 48 and 256: the 256 entry holds PNG bytes, and each smaller entry holds a 32-bit bitmap and a 1-bit mask. A size larger than the largest input is not written. Each size comes from the smallest input that is at least that size, scaled with high-quality resampling.
+
 ### Style File — column widths and line wrap
 
 The formatter configuration lives in a style file, like `.clang-format` — never in the manifest. The search finds two names, `.cast-format` and `_cast-format`; when one directory holds both, `.cast-format` wins. `--style=file:<path>` takes any name.
@@ -806,9 +820,9 @@ The Wrappers section's example, end to end, is the pattern for "everything in th
 
 #include "ProjectInfo.h"
 ...
-#if JUCE_MODULE_AVAILABLE_juce_gui_basics
+#if JAM_MODULE_AVAILABLE_jam_gui_basics
 #include "ColourId.h"
-#endif // JUCE_MODULE_AVAILABLE_juce_gui_basics
+#endif // JAM_MODULE_AVAILABLE_jam_gui_basics
 ```
 
 One guard, one include — and because the wrapper's slot is an ordinary slot, to feed it `> - [list]: <selector>` in place of a bare line collapses any number of same-macro members into the one region.
@@ -946,7 +960,7 @@ spell.md:36 (structure): nested shape has more than one candidate
 spell.md:36 (structure): unknown reserved name: [comment]
 ```
 
-These failures belong to the toolchain and to `--pack`. Each one is fatal:
+These failures belong to the toolchain, to `--pack`, to `--binary` and to `--icon`. Each one is fatal:
 
 - a toolchain row whose process cannot start or exits nonzero — the `hdiutil` process of a pack included
 - a `--pack` line with no archive or no item, or a `--link` before the first item, a second `--link` on one item, or a `--link` whose name or target is empty
@@ -954,6 +968,11 @@ These failures belong to the toolchain and to `--pack`. Each one is fatal:
 - a `--pack` archive whose extension is neither `zip` nor `dmg`
 - a `.dmg` archive on a host other than macOS
 - a `--pack` item or background file that does not exist
+- a `--binary` line with no output directory or no input file
+- a `--binary` input file that does not exist, or two input files with one original filename
+- an `--icon` line with no output or no input image
+- an `--icon` output extension that is neither `icns` nor `ico`
+- an `--icon` input image that is absent, does not decode, or is not square
 - a bundle icon that its `Info.plist` names and that does not exist
 - two rows of one archive that give its root one name
 - an archive or its stage folder that cannot be written or removed, or `.DS_Store` records that exceed one node

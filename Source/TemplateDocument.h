@@ -1,5 +1,5 @@
 #pragma once
-#include <JuceHeader.h>
+#include <jam.h>
 #include "generated/Generated.h"
 #include "Model.h"
 #include "Transforms.h"
@@ -133,7 +133,7 @@ private:
      * @param conversion The @c std::strftime conversion word.
      * @returns The digits @p conversion writes for @p date.
      */
-    static jam::String getDateField (const std::tm& date, const char* conversion);
+    static jam::String getDateField (const std::tm& date, const jam::String& conversion);
 
     /**
      * @brief Returns the format between the prefix and the last close

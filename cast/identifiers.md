@@ -32,6 +32,8 @@
 | pack              | `pack`               | --pack CLI flag word.                                       |
 | binary            | `binary`             | --binary CLI flag word.                                     |
 | header            | `header`             | --header CLI option word for --binary.                      |
+| icns              | `icns`               | --icon output extension word, icns.                         |
+| ico               | `ico`                | --icon output extension word, ico.                          |
 | namespaceName     | `namespace`          | --namespace CLI option word for --binary.                   |
 | rowSpacing        | `row-spacing`        | --pack layout option word.                                  |
 | syncBoundary      | `boundary`           | Sync identity-row boundary column key.                      |
@@ -68,7 +70,7 @@
 | toFileName        | `to file name`       | File-name transform operation.                              |
 | toHex             | `to hex`             | Hex encode operation.                                       |
 | toKebab           | `to kebab`           | kebab-case operation.                                       |
-| tokenModule       | `module`             | Reserved module token name.                                 |
+| tokenModule       | `modules`            | Reserved module token name.                                 |
 | toolchain         | `toolchain`          | Toolchain command table key.                                |
 | toLiteral         | `to literal`         | Literal delimiting/escaping operation.                      |
 | toPascal          | `to pascal`          | PascalCase operation.                                       |

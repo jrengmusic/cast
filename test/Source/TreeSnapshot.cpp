@@ -1,119 +1,130 @@
 #include "TreeSnapshot.h"
-#include "ProcessRunner.h"
 
-static constexpr std::array<std::string_view, 8> excludedDirectoryNames { "Builds", "docs", ".git", ".cache", "cli-backup", "baseline", "test262", "Resources" };
-
-static constexpr std::array<std::string_view, 16> liveTreeNames { "dev/archetype", "dev/caroline", "dev/cast", "dev/end", "dev/eve", "dev/ggwp", "dev/jam", "dev/js", "dev/ling", "dev/saw", "dev/scout", "dev/stamp", "dev/tit", "dev/whatdbg", "kuassa/jreng-filter-strip", "kuassa/user_modules" };
+static constexpr std::string_view zipExtension { ".zip" };
+static constexpr std::string_view dmgExtension { ".dmg" };
+static constexpr std::string_view entryHeaderPrefix { "== " };
 
 static bool isExcludedDirectoryName (const jam::File& parentDirectory, std::string_view name)
 {
+    static constexpr std::array<std::string_view, 8> excludedDirectoryNames { "Builds", "docs", ".git", ".cache", "cli-backup", TreeSnapshot::baselineDirectoryName, "test262", "Resources" };
+    static constexpr std::string_view liblldbDirectoryName { "liblldb" };
+    static constexpr std::array<std::string_view, 2> liblldbExcludedNames { "src", "build" };
+
     for (const auto excludedName : excludedDirectoryNames)
         if (name.compare (excludedName) == 0) return true;
 
-    const auto parentName (parentDirectory.getFileName());
+    const auto parentName { parentDirectory.getFileName() };
 
-    if (std::string_view { parentName }.compare ("liblldb") == 0)
-        return name.compare ("src") == 0 or name.compare ("build") == 0;
+    if (std::string_view { parentName }.compare (liblldbDirectoryName) == 0)
+        for (const auto excludedName : liblldbExcludedNames)
+            if (name.compare (excludedName) == 0) return true;
 
     return false;
 }
 
-static void addBytes (jam::MemoryBlock& block, std::string_view bytes)
+static std::pair<int64_t, int64_t> getFingerprint (const jam::File& file)
 {
-    block.append (bytes.data(), bytes.size());
+    return { file.getSize(), file.getLastModificationTime().toMilliseconds() };
 }
 
-static std::pair<int64_t, uint64_t> getFingerprint (const jam::File& file)
+static void copyTree (const jam::File& sourceDirectory, const jam::File& targetDirectory)
 {
-    const auto bytes (file.loadFileAsData());
-    return { file.getSize(), jam::Hash<std::string_view> {} (bytes.getView()) };
-}
-
-static void copyTree (const jam::File& sourceDirectory, const jam::File& targetDirectory, bool (*isSkippedDirectoryName) (const jam::File&, std::string_view))
-{
-    [[maybe_unused]] const auto created (targetDirectory.createDirectory());
+    [[maybe_unused]] const auto created { targetDirectory.createDirectory() };
     EXPECT (created.wasOk());
 
     for (const auto& entry : jam::RangedDirectoryIterator (sourceDirectory))
     {
-        const auto sourceChild (sourceDirectory.getChildFile (entry.getName()));
-        const auto targetChild (targetDirectory.getChildFile (entry.getName()));
-        const auto isCopiedDirectory (entry.isDirectory() and not entry.isSymbolicLink() and not isSkippedDirectoryName (sourceDirectory, entry.getName()));
-        const auto isCopiedFile (not entry.isDirectory() and not entry.isSymbolicLink());
+        const auto sourceChild { sourceDirectory.getChildFile (entry.getName()) };
+        const auto targetChild { targetDirectory.getChildFile (entry.getName()) };
+        const auto isCopiedDirectory { entry.isDirectory() and not entry.isSymbolicLink() and not isExcludedDirectoryName (sourceDirectory, entry.getName()) };
+        const auto isCopiedFile { not entry.isDirectory() and not entry.isSymbolicLink() };
 
         if (isCopiedDirectory)
-            copyTree (sourceChild, targetChild, isSkippedDirectoryName);
+            copyTree (sourceChild, targetChild);
 
         if (isCopiedFile)
         {
-            [[maybe_unused]] const auto copied (sourceChild.copyFileTo (targetChild));
+            [[maybe_unused]] const auto copied { sourceChild.copyFileTo (targetChild) };
             EXPECT (copied);
         }
     }
 }
 
-static jam::MemoryBlock runTool (const jam::Strings& arguments, const jam::File& workingDirectory)
+static jam::String getModeText (const jam::ZipFile::ZipEntry& entry)
 {
-    ProcessRunner runner;
-    const jam::Array<std::pair<jam::String, jam::String>> environment {};
-    [[maybe_unused]] const auto didRun (runner.run (arguments, workingDirectory, jam::Span<const uint8_t> {}, environment));
-    EXPECT (didRun and runner.getExitCode() == 0);
-    return runner.getStdout();
+    static constexpr uint32_t unixModeShift { 16 };
+    static constexpr uint32_t fileTypeMask { 0170000 };
+    static constexpr uint32_t symbolicLinkMode { 0120000 };
+    static constexpr uint32_t directoryMode { 0040000 };
+    static constexpr size_t modeTextSize { 10 };
+    static constexpr std::array<std::pair<uint32_t, char>, 9> permissionBits { { { 0400, static_cast<char> (Chars::lowerR) }, { 0200, static_cast<char> (Chars::lowerW) }, { 0100, static_cast<char> (Chars::lowerX) }, { 040, static_cast<char> (Chars::lowerR) }, { 020, static_cast<char> (Chars::lowerW) }, { 010, static_cast<char> (Chars::lowerX) }, { 04, static_cast<char> (Chars::lowerR) }, { 02, static_cast<char> (Chars::lowerW) }, { 01, static_cast<char> (Chars::lowerX) } } };
+
+    const uint32_t unixMode { entry.externalFileAttributes >> unixModeShift };
+    const uint32_t fileType { unixMode & fileTypeMask };
+    const char typeCharacter { (entry.isSymbolicLink or fileType == symbolicLinkMode) ? static_cast<char> (Chars::lowerL) : ((fileType == directoryMode) ? static_cast<char> (Chars::lowerD) : static_cast<char> (Chars::dash)) };
+    std::array<char, modeTextSize> modeText {};
+    modeText.at (0) = typeCharacter;
+    size_t index { 1 };
+
+    for (const auto& [permissionBit, permissionCharacter] : permissionBits)
+    {
+        modeText.at (index) = (unixMode & permissionBit) != 0 ? permissionCharacter : static_cast<char> (Chars::dash);
+        ++index;
+    }
+
+    return jam::String { std::string_view { modeText.data(), modeText.size() } };
 }
 
-static jam::Strings getArguments (std::initializer_list<std::string_view> values)
+static void addZipEntry (jam::MemoryBlock& digest, jam::ZipFile& archive, int index)
 {
-    jam::Strings arguments {};
+    static constexpr std::string_view modePrefix { "mode " };
 
-    for (const auto value : values)
-        arguments.add (value);
-
-    return arguments;
-}
-
-static void addZipEntry (jam::MemoryBlock& digest, const jam::File& archiveFile, const jam::String& entryName)
-{
-    const auto header (jam::String { "== " } + entryName + "\n");
-    const auto content (runTool (getArguments ({ "/usr/bin/unzip", "-p", archiveFile.getFullPathName(), entryName }), archiveFile.getParentDirectory()));
-    addBytes (digest, header);
-    addBytes (digest, content.getView());
+    const auto& entry { *archive.getEntry (index) };
+    const auto header { jam::String { entryHeaderPrefix } + entry.filename + static_cast<char> (Chars::newline) };
+    const auto mode { jam::String { modePrefix } + getModeText (entry) + static_cast<char> (Chars::newline) };
+    const auto stream { archive.createStreamForEntry (index) };
+    EXPECT (stream != nullptr);
+    const auto content { stream->readIntoMemoryBlock() };
+    const std::string_view headerBytes { header };
+    const std::string_view modeBytes { mode };
+    digest.append (headerBytes.data(), headerBytes.size());
+    digest.append (modeBytes.data(), modeBytes.size());
+    digest.append (content.getData(), content.getSize());
 }
 
 static jam::MemoryBlock getZipDigest (const jam::File& archiveFile)
 {
-    const auto listing (runTool (getArguments ({ "/usr/bin/unzip", "-Z1", archiveFile.getFullPathName() }), archiveFile.getParentDirectory()));
-    jam::Strings entryNames {};
-    entryNames.addLines (listing.getView());
-    entryNames.removeEmptyStrings();
-    entryNames.sort();
-
+    jam::ZipFile archive { archiveFile };
+    EXPECT (archive.getStatus().wasOk());
+    archive.sortEntriesByFilename();
     jam::MemoryBlock digest {};
 
-    for (int index = 0; index < entryNames.size(); ++index)
-        addZipEntry (digest, archiveFile, entryNames.at (index));
+    for (int index { 0 }; index < archive.getNumEntries(); ++index)
+        addZipEntry (digest, archive, index);
 
     return digest;
 }
 
 #if JAM_MAC
-static bool isSymbolicLink (const jam::File& file)
-{
-    const auto targetPath (file.getLinkedTarget().getFullPathName());
-    return std::string_view { targetPath }.compare (file.getFullPathName()) != 0;
-}
-
 static void addMountedEntry (jam::MemoryBlock& digest, const jam::File& mountPoint, const jam::File& child)
 {
-    const auto header (jam::String { "== " } + child.getRelativePathFrom (mountPoint) + "\n");
-    addBytes (digest, header);
+    static constexpr std::string_view linkPrefix { "-> " };
 
-    if (isSymbolicLink (child))
+    const auto header { jam::String { entryHeaderPrefix } + child.getRelativePathFrom (mountPoint) + static_cast<char> (Chars::newline) };
+    const std::string_view headerBytes { header };
+    digest.append (headerBytes.data(), headerBytes.size());
+
+    if (child.isSymbolicLink())
     {
-        const auto target (jam::String { "-> " } + child.getLinkedTarget().getRelativePathFrom (mountPoint) + "\n");
-        addBytes (digest, target);
+        const auto target { jam::String { linkPrefix } + child.getNativeLinkedTarget() + static_cast<char> (Chars::newline) };
+        const std::string_view targetBytes { target };
+        digest.append (targetBytes.data(), targetBytes.size());
     }
     else if (not child.isDirectory())
-        addBytes (digest, child.loadFileAsData().getView());
+    {
+        const auto data { child.loadFileAsData() };
+        digest.append (data.getData(), data.getSize());
+    }
 }
 
 static void addMountedDirectory (jam::MemoryBlock& digest, const jam::File& mountPoint, const jam::File& directory)
@@ -125,40 +136,55 @@ static void addMountedDirectory (jam::MemoryBlock& digest, const jam::File& moun
 
     names.sort();
 
-    for (int index = 0; index < names.size(); ++index)
+    for (int index { 0 }; index < names.size(); ++index)
     {
-        const auto child (directory.getChildFile (names.at (index)));
+        const auto child { directory.getChildFile (names.at (index)) };
         addMountedEntry (digest, mountPoint, child);
 
-        if (child.isDirectory() and not isSymbolicLink (child))
+        if (child.isDirectory() and not child.isSymbolicLink())
             addMountedDirectory (digest, mountPoint, child);
     }
 }
 
+static jam::MemoryBlock runTool (const jam::Strings& arguments, const jam::File& workingDirectory)
+{
+    jam::ChildProcess process;
+    [[maybe_unused]] const auto isStarted { process.start (arguments, workingDirectory, jam::Array<std::pair<jam::String, jam::String>> {}) };
+    [[maybe_unused]] auto [outputBytes, errorBytes] = process.readAllProcessOutputs (jam::Span<const uint8_t> {});
+    process.waitForProcessToFinish (jam::ChildProcess::waitForever);
+    EXPECT (isStarted and process.getExitCode() == 0);
+    return std::move (outputBytes);
+}
+
 static jam::MemoryBlock getDiskImageDigest (const jam::File& archiveFile)
 {
-    const auto archivePath (archiveFile.getFullPathName());
-    const auto mountName (jam::String { "tree-snapshot-" } + jam::String { static_cast<int64_t> (jam::Hash<std::string_view> {} (std::string_view { archivePath })) });
-    const auto mountPoint (jam::File::getTempDirectory().getChildFile (mountName));
-    const auto mountPath (mountPoint.getFullPathName());
+    static constexpr std::string_view mountPrefix { "tree-snapshot-" };
+    static constexpr std::string_view hdiutilPath { "/usr/bin/hdiutil" };
+    static constexpr std::array<std::string_view, 4> attachOptions { "attach", "-nobrowse", "-readonly", "-mountpoint" };
+    static constexpr std::array<std::string_view, 2> detachOptions { "detach", "-force" };
 
-    [[maybe_unused]] const auto created (mountPoint.createDirectory());
+    const auto archivePath { archiveFile.getFullPathName() };
+    const auto mountName { jam::String { mountPrefix } + jam::String { static_cast<int64_t> (jam::Hash<std::string_view> {} (std::string_view { archivePath })) } };
+    const auto mountPoint { jam::File::getTempDirectory().getChildFile (mountName) };
+    const auto mountPath { mountPoint.getFullPathName() };
+
+    [[maybe_unused]] const auto created { mountPoint.createDirectory() };
     EXPECT (created.wasOk());
 
-    runTool (getArguments ({ "/usr/bin/hdiutil", "attach", "-nobrowse", "-readonly", "-mountpoint", mountPath, archivePath }), archiveFile.getParentDirectory());
+    runTool (jam::Strings { hdiutilPath, attachOptions.at (0), attachOptions.at (1), attachOptions.at (2), attachOptions.at (3), mountPath, archivePath }, archiveFile.getParentDirectory());
     jam::MemoryBlock digest {};
     addMountedDirectory (digest, mountPoint, mountPoint);
-    runTool (getArguments ({ "/usr/bin/hdiutil", "detach", "-force", mountPath }), archiveFile.getParentDirectory());
+    runTool (jam::Strings { hdiutilPath, detachOptions.at (0), detachOptions.at (1), mountPath }, archiveFile.getParentDirectory());
 
-    [[maybe_unused]] const auto removed (mountPoint.deleteRecursively());
+    [[maybe_unused]] const auto removed { mountPoint.deleteRecursively() };
     EXPECT (removed);
     return digest;
 }
 #endif
 
-void TreeSnapshot::capture (const jam::File& rootDirectory)
+TreeSnapshot::TreeSnapshot (const jam::File& newRootDirectory)
+    : rootDirectory { newRootDirectory }
 {
-    entries.clear();
     walkDirectory (rootDirectory, jam::String {});
 }
 
@@ -166,40 +192,39 @@ void TreeSnapshot::walkDirectory (const jam::File& currentDirectory, const jam::
 {
     for (const auto& entry : jam::RangedDirectoryIterator (currentDirectory))
     {
-        const auto child (currentDirectory.getChildFile (entry.getName()));
-        const auto relativePath (prefix + entry.getName());
-        const auto isWalkedDirectory (entry.isDirectory() and not entry.isSymbolicLink());
-        const auto isRecordedFile (not entry.isDirectory() and not entry.isSymbolicLink());
+        const auto child { currentDirectory.getChildFile (entry.getName()) };
+        const auto relativePath { prefix + entry.getName() };
+        const auto isWalkedDirectory { entry.isDirectory() and not entry.isSymbolicLink() };
+        const auto isRecordedFile { not entry.isDirectory() and not entry.isSymbolicLink() };
 
         if (isWalkedDirectory)
-            walkDirectory (child, relativePath + "/");
+            walkDirectory (child, relativePath + static_cast<char> (Chars::slash));
 
         if (isRecordedFile)
             entries.set (relativePath, getFingerprint (child));
     }
 }
 
-jam::String TreeSnapshot::getChangeKind (const TreeSnapshot& after, const jam::String& relativePath) const
+TreeSnapshot::ChangeType TreeSnapshot::getChangeType (const TreeSnapshot& after, const jam::String& relativePath) const
 {
-    const auto beforeEntry (entries.find (relativePath));
-    const auto afterEntry (after.entries.find (relativePath));
-    const auto isInBefore (beforeEntry != entries.end());
-    const auto isInAfter (afterEntry != after.entries.end());
+    const auto beforeEntry { entries.find (relativePath) };
+    const auto afterEntry { after.entries.find (relativePath) };
+    const auto isInBefore { beforeEntry != entries.end() };
+    const auto isInAfter { afterEntry != after.entries.end() };
 
     if (isInBefore and isInAfter)
     {
         const auto& [beforeKey, beforeFingerprint] = *beforeEntry;
         const auto& [afterKey, afterFingerprint] = *afterEntry;
-        return jam::String { beforeFingerprint == afterFingerprint ? "" : "M" };
+        const bool isSameFile { beforeFingerprint == afterFingerprint or rootDirectory.getChildFile (relativePath).hasIdenticalContentTo (after.rootDirectory.getChildFile (relativePath)) };
+        return isSameFile ? ChangeType::unchanged : ChangeType::modified;
     }
 
     if (isInAfter)
-        return jam::String { "A" };
+        return ChangeType::added;
 
-    if (isInBefore)
-        return jam::String { "D" };
-
-    return jam::String {};
+    EXPECT (isInBefore);
+    return ChangeType::deleted;
 }
 
 jam::Strings TreeSnapshot::getChangedFiles (const TreeSnapshot& after) const
@@ -207,7 +232,7 @@ jam::Strings TreeSnapshot::getChangedFiles (const TreeSnapshot& after) const
     jam::Strings changedFiles {};
 
     for (const auto& [relativePath, fingerprint] : entries)
-        if (getChangeKind (after, relativePath).isNotEmpty())
+        if (getChangeType (after, relativePath) != ChangeType::unchanged)
             changedFiles.add (relativePath);
 
     for (const auto& [relativePath, fingerprint] : after.entries)
@@ -220,33 +245,33 @@ jam::Strings TreeSnapshot::getChangedFiles (const TreeSnapshot& after) const
 
 void TreeSnapshot::stageLiveSnapshot (const jam::File& poemsRoot, const jam::File& stageRoot)
 {
+    static constexpr std::array<std::string_view, 16> liveTreeNames { "dev/archetype", TreeSnapshot::carolineProjectPath, TreeSnapshot::castProjectPath, "dev/end", "dev/eve", "dev/ggwp", "dev/jam", "dev/js", "dev/ling", "dev/saw", "dev/scout", "dev/stamp", "dev/tit", "dev/whatdbg", "kuassa/jreng-filter-strip", "kuassa/user_modules" };
+
     for (const auto liveTreeName : liveTreeNames)
-        copyTree (poemsRoot.getChildFile (liveTreeName), stageRoot.getChildFile (liveTreeName), isExcludedDirectoryName);
+        copyTree (poemsRoot.getChildFile (liveTreeName), stageRoot.getChildFile (liveTreeName));
 }
 
 void TreeSnapshot::cloneTree (const jam::File& sourceDirectory, const jam::File& targetDirectory)
 {
-#if JAM_MAC
-    [[maybe_unused]] const auto created (targetDirectory.createDirectory());
-    EXPECT (created.wasOk());
-
-    const auto sourceContents (jam::String { sourceDirectory.getFullPathName() } + "/.");
-    runTool (getArguments ({ "/bin/cp", "-cR", sourceContents, targetDirectory.getFullPathName() }), sourceDirectory.getParentDirectory());
-#else
-    copyTree (sourceDirectory, targetDirectory, [] (const jam::File&, std::string_view) { return false; });
-#endif
+    [[maybe_unused]] const auto copied { sourceDirectory.copyDirectoryTo (targetDirectory) };
+    EXPECT (copied);
 }
 
 jam::MemoryBlock TreeSnapshot::getArchiveDigest (const jam::File& archiveFile)
 {
-    if (archiveFile.getFileName().endsWith (".zip"))
+    if (archiveFile.hasFileExtension (zipExtension))
         return getZipDigest (archiveFile);
 
 #if JAM_MAC
-    EXPECT (archiveFile.getFileName().endsWith (".dmg"));
+    EXPECT (archiveFile.hasFileExtension (dmgExtension));
     return getDiskImageDigest (archiveFile);
 #else
     EXPECT_FALSE;
     return {};
 #endif
+}
+
+bool TreeSnapshot::isArchive (const jam::File& file)
+{
+    return file.hasFileExtension (zipExtension) or file.hasFileExtension (dmgExtension);
 }

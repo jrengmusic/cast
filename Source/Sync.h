@@ -1,5 +1,5 @@
 #pragma once
-#include <JuceHeader.h>
+#include <jam.h>
 #include "generated/Generated.h"
 #include "Jobs.h"
 #include "Model.h"
@@ -31,10 +31,10 @@ struct Sync
      * @param sourceRoot The framework root sync reads from.
      * @param targetRoot The framework root sync writes into.
      * @param formatter  The writer every re-canonicalized .md file renders through.
-     * @returns juce::Result::ok() when the sync run succeeds, or the
+     * @returns jam::Result::ok() when the sync run succeeds, or the
      *          first failing gate's or step's result.
      */
-    static juce::Result run (const juce::File& sourceRoot, const juce::File& targetRoot, const jam::MarkdownWriter& formatter);
+    static jam::Result run (const jam::File& sourceRoot, const jam::File& targetRoot, const jam::MarkdownWriter& formatter);
 
 private:
     /**
@@ -43,7 +43,7 @@ private:
      * @param root The sync root the info file is resolved against.
      * @returns @p root's own info file, whether or not it exists.
      */
-    static juce::File getInfoFile (const juce::File& root);
+    static jam::File getInfoFile (const jam::File& root);
 
     /**
      * @brief Normalizes @p relativePath's own directory separators to
@@ -64,10 +64,10 @@ private:
      * @param sourceInfo @p sourceRoot's own parsed info file.
      * @param targetInfo @p targetRoot's own parsed info file.
      * @param formatter  The writer every re-canonicalized .md file renders through.
-     * @returns juce::Result::ok() when every gate and step succeeds, or
+     * @returns jam::Result::ok() when every gate and step succeeds, or
      *          the first failing one's result.
      */
-    static juce::Result runGates (const juce::File& sourceRoot, const juce::File& targetRoot,
+    static jam::Result runGates (const jam::File& sourceRoot, const jam::File& targetRoot,
         const Model& sourceInfo, const Model& targetInfo, const jam::MarkdownWriter& formatter);
 
     /**
@@ -96,10 +96,10 @@ private:
      *                                   @c filePrefix value.
      * @param targetFilePrefix           @p targetRoot's own identity
      *                                   @c filePrefix value.
-     * @returns juce::Result::ok() when both gates hold, or the first
+     * @returns jam::Result::ok() when both gates hold, or the first
      *          failing gate's result.
      */
-    static juce::Result isSubmoduleDeclared (const juce::File& sourceRoot, const juce::File& targetRoot,
+    static jam::Result isSubmoduleDeclared (const jam::File& sourceRoot, const jam::File& targetRoot,
         const Model& sourceInfo, const Model& targetInfo, const jam::HashSet<jam::String>& sourceKernelNames,
         const jam::HashSet<jam::String>& targetKernelNames,
         const jam::HashSet<jam::String>& sourceKernelSubmodulePaths,
@@ -126,10 +126,10 @@ private:
      *                            module names.
      * @param targetKernelNames   @p targetRoot's own @c kernel-classed
      *                            module names.
-     * @returns juce::Result::ok() when every gate holds at both roots, or
+     * @returns jam::Result::ok() when every gate holds at both roots, or
      *          the first failing gate's result.
      */
-    static juce::Result isKernelDeclared (const juce::File& sourceRoot, const juce::File& targetRoot,
+    static jam::Result isKernelDeclared (const jam::File& sourceRoot, const jam::File& targetRoot,
         const jam::String& sourceFilePrefix, const jam::String& targetFilePrefix,
         const jam::HashSet<jam::String>& sourceDeclaredNames, const jam::HashSet<jam::String>& targetDeclaredNames,
         const jam::HashSet<jam::String>& sourceKernelNames, const jam::HashSet<jam::String>& targetKernelNames);
@@ -148,16 +148,16 @@ private:
      * @param targetFilePrefix  @p targetRoot's own identity @c filePrefix
      *                          value.
      * @param formatter         The writer every re-canonicalized .md file renders through.
-     * @returns juce::Result::ok() when the walk, contamination check, and
+     * @returns jam::Result::ok() when the walk, contamination check, and
      *          transform all succeed, or the first failure's result.
      */
-    static juce::Result runWalk (const juce::File& sourceRoot, const juce::File& targetRoot,
+    static jam::Result runWalk (const jam::File& sourceRoot, const jam::File& targetRoot,
         const Model& sourceInfo, const Model& targetInfo, const jam::String& sourceFilePrefix,
         const jam::String& targetFilePrefix, const jam::MarkdownWriter& formatter);
 
     /**
      * @brief Runs getContaminationCheck() over every one of @p sourceFiles,
-     *        one juce::ThreadPool job per file, reading each file solely
+     *        one jam::ThreadPool job per file, reading each file solely
      *        for the check and discarding its content -- the first pass
      *        of Sync's own two-pass walk. The contamination fatal
      *        must stop the run before any write, never after.
@@ -174,17 +174,17 @@ private:
      *                            @c "namespace <target>" pair.
      * @param namespaceColonPair  The @c "<source>::" to @c "<target>::"
      *                            pair.
-     * @returns juce::Result::ok() when every file passes the contamination
+     * @returns jam::Result::ok() when every file passes the contamination
      *          check, or the first failing file's diagnostic.
      */
-    static juce::Result runContamination (const jam::Array<juce::File>& sourceFiles, const juce::File& sourceRoot,
+    static jam::Result runContamination (const jam::Array<jam::File>& sourceFiles, const jam::File& sourceRoot,
         const Model& sourceInfo, const Model& targetInfo, const jam::Array<const Model::Element*>& identityRows,
         const std::pair<jam::String, jam::String>& namespaceSpacePair,
         const std::pair<jam::String, jam::String>& namespaceColonPair);
 
     /**
      * @brief Runs getSyncOutcome() over every one of @p sourceFiles, one
-     *        juce::ThreadPool job per file -- the second pass of Sync's
+     *        jam::ThreadPool job per file -- the second pass of Sync's
      *        own two-pass walk, run only once runContamination() has
      *        cleared every file.
      *
@@ -210,8 +210,8 @@ private:
      * @returns Each file's own getSyncOutcome() result, in @p sourceFiles'
      *          own order.
      */
-    static jam::Array<std::pair<jam::String, jam::String>> getSyncResults (const jam::Array<juce::File>& sourceFiles,
-        const juce::File& sourceRoot, const juce::File& targetRoot, const jam::String& sourceFilePrefix,
+    static jam::Array<std::pair<jam::String, jam::String>> getSyncResults (const jam::Array<jam::File>& sourceFiles,
+        const jam::File& sourceRoot, const jam::File& targetRoot, const jam::String& sourceFilePrefix,
         const jam::String& targetFilePrefix, const Model& sourceInfo, const Model& targetInfo,
         const jam::Array<const Model::Element*>& identityRows, const std::pair<jam::String, jam::String>& namespaceSpacePair,
         const std::pair<jam::String, jam::String>& namespaceColonPair, const jam::MarkdownWriter& formatter);
@@ -239,11 +239,11 @@ private:
      * @param namespaceColonPair The @c "<source>::" to @c "<target>::"
      *                           pair.
      * @param formatter          The writer every re-canonicalized .md file renders through.
-     * @returns juce::Result::ok() when every file writes successfully, or
+     * @returns jam::Result::ok() when every file writes successfully, or
      *          the first failure's result.
      */
-    static juce::Result runTransform (const jam::Array<juce::File>& sourceFiles, const juce::File& sourceRoot,
-        const juce::File& targetRoot, const jam::String& sourceFilePrefix, const jam::String& targetFilePrefix,
+    static jam::Result runTransform (const jam::Array<jam::File>& sourceFiles, const jam::File& sourceRoot,
+        const jam::File& targetRoot, const jam::String& sourceFilePrefix, const jam::String& targetFilePrefix,
         const Model& sourceInfo, const Model& targetInfo, const jam::Array<const Model::Element*>& identityRows,
         const std::pair<jam::String, jam::String>& namespaceSpacePair,
         const std::pair<jam::String, jam::String>& namespaceColonPair, const jam::MarkdownWriter& formatter);
@@ -353,25 +353,25 @@ private:
      *                   pair.
      */
     template <typename Visitor>
-    static void visitRow (const Model& sourceInfo, const Model& targetInfo, const Model::Element* row, Visitor&& visit)
+    static void applyToRow (const Model& sourceInfo, const Model& targetInfo, const Model::Element* row, Visitor&& visit)
     {
         const auto [sourceValue, targetValue] { getRowPair (sourceInfo, targetInfo, row) };
         visit (sourceValue, targetValue, isRowWordBoundary (sourceInfo, row));
     }
 
     /**
-     * @brief Returns @p source's own length when @p pending, or a
+     * @brief Returns @p source's own length when @p isPending, or a
      *        sentinel below every real length otherwise -- the length
-     *        forEachIdentityPair()'s own merge compares to decide which
+     *        applyToIdentityPairs()'s own merge compares to decide which
      *        pending pair applies next.
      *
-     * @param pending Whether the pair @p source belongs to is still
-     *                unapplied.
-     * @param source  The pair's own source text.
-     * @returns @p source's own length, or @c -1 when @p pending is
+     * @param isPending Whether the pair @p source belongs to is still
+     *                  unapplied.
+     * @param source    The pair's own source text.
+     * @returns @p source's own length, or @c -1 when @p isPending is
      *          @c false.
      */
-    static int getPendingLength (bool pending, const jam::String& source) noexcept;
+    static int getPendingLength (bool isPending, const jam::String& source) noexcept;
 
     /**
      * @brief Returns @p identityRows' own row at @p rowIndex's own source
@@ -409,31 +409,35 @@ private:
      *                           merged order.
      */
     template <typename Visitor>
-    static void forEachIdentityPair (const Model& sourceInfo, const Model& targetInfo,
+    static void applyToIdentityPairs (const Model& sourceInfo, const Model& targetInfo,
         const jam::Array<const Model::Element*>& identityRows, const std::pair<jam::String, jam::String>& namespaceSpacePair,
         const std::pair<jam::String, jam::String>& namespaceColonPair, Visitor&& visit)
     {
         int rowIndex { 0 };
-        auto spacePending { true };
-        auto colonPending { true };
-        while (rowIndex < identityRows.size() or spacePending or colonPending)
+        auto isSpacePending { true };
+        auto isColonPending { true };
+        const auto& [namespaceSpaceSource, namespaceSpaceTarget] { namespaceSpacePair };
+        const auto& [namespaceColonSource, namespaceColonTarget] { namespaceColonPair };
+
+        while (rowIndex < identityRows.size() or isSpacePending or isColonPending)
         {
             const auto rowLength { getRowLength (sourceInfo, identityRows, rowIndex) };
-            const auto spaceLength { getPendingLength (spacePending, namespaceSpacePair.first) };
-            const auto colonLength { getPendingLength (colonPending, namespaceColonPair.first) };
+            const auto spaceLength { getPendingLength (isSpacePending, namespaceSpaceSource) };
+            const auto colonLength { getPendingLength (isColonPending, namespaceColonSource) };
+
             if (spaceLength >= rowLength and spaceLength >= colonLength)
             {
-                visit (namespaceSpacePair.first, namespaceSpacePair.second, false);
-                spacePending = false;
+                visit (namespaceSpaceSource, namespaceSpaceTarget, false);
+                isSpacePending = false;
             }
             else if (colonLength >= rowLength)
             {
-                visit (namespaceColonPair.first, namespaceColonPair.second, false);
-                colonPending = false;
+                visit (namespaceColonSource, namespaceColonTarget, false);
+                isColonPending = false;
             }
             else
             {
-                visitRow (sourceInfo, targetInfo, identityRows.at (rowIndex), visit);
+                applyToRow (sourceInfo, targetInfo, identityRows.at (rowIndex), visit);
                 ++rowIndex;
             }
         }
@@ -443,7 +447,7 @@ private:
      * @brief Applies every pair forEachIdentityPair() visits to @p text,
      *        in merged order -- word-boundary pairs through
      *        Transforms::getWordBoundaryReplaced(), every other pair
-     *        through plain juce::String::replace().
+     *        through plain jam::String::replace().
      *
      * @param sourceInfo         The source's own parsed info file.
      * @param targetInfo         The target's own parsed info file.
@@ -587,7 +591,7 @@ private:
      * @param kernelNames The @c kernel-classed module names to walk.
      * @returns Every file found under @p kernelNames' own directories.
      */
-    static jam::Array<juce::File> getKernelFiles (const juce::File& root, const jam::HashSet<jam::String>& kernelNames);
+    static jam::Array<jam::File> getKernelFiles (const jam::File& root, const jam::HashSet<jam::String>& kernelNames);
 
     /**
      * @brief Returns the root-relative path of every file under
@@ -600,7 +604,7 @@ private:
      * @param ignorePatterns The @c ## ignore patterns that drop a path.
      * @returns The @c /-normalized, root-relative paths on disk.
      */
-    static jam::HashSet<jam::String> getDiskPaths (const juce::File& root,
+    static jam::HashSet<jam::String> getDiskPaths (const jam::File& root,
         const jam::HashSet<jam::String>& kernelNames, const jam::Array<jam::String>& ignorePatterns);
 
     /**
@@ -613,7 +617,7 @@ private:
      *             tables are read.
      * @returns The files sync reads, in the rows' own order.
      */
-    static jam::Array<juce::File> getSyncFiles (const juce::File& root, const Model& info);
+    static jam::Array<jam::File> getSyncFiles (const jam::File& root, const Model& info);
 
     /**
      * @brief Normalizes @p text's own line endings to LF.
@@ -654,7 +658,7 @@ private:
      * @returns @c true when a NUL byte appears within @p data's own first
      *          8000 bytes.
      */
-    static bool hasBinaryMarker (const juce::MemoryBlock& data) noexcept;
+    static bool hasBinaryMarker (const jam::MemoryBlock& data) noexcept;
 
     /**
      * @brief Reads @p sourceFile solely to check it for contamination --
@@ -676,7 +680,7 @@ private:
      *          binary or clean, or a diagnostic naming @p sourceFile and
      *          the offending token or the read failure.
      */
-    static jam::String getContaminationCheck (const juce::File& sourceFile, const juce::File& sourceRoot,
+    static jam::String getContaminationCheck (const jam::File& sourceFile, const jam::File& sourceRoot,
         const Model& sourceInfo, const Model& targetInfo, const jam::Array<const Model::Element*>& identityRows,
         const std::pair<jam::String, jam::String>& namespaceSpacePair,
         const std::pair<jam::String, jam::String>& namespaceColonPair);
@@ -688,7 +692,7 @@ private:
      * @returns @p targetFile's own full path, the generic output-write
      *          diagnostic text.
      */
-    static jam::String getWriteFailure (const juce::File& targetFile);
+    static jam::String getWriteFailure (const jam::File& targetFile);
 
     /**
      * @brief Renames @p targetFile's own case-differing sibling, if any,
@@ -701,7 +705,7 @@ private:
      *          the rename succeeded, or getWriteFailure()'s own
      *          diagnostic when the rename failed.
      */
-    static jam::String getCaseReconciliationFailure (const juce::File& targetFile);
+    static jam::String getCaseReconciliationFailure (const jam::File& targetFile);
 
     /**
      * @brief Writes @p targetFile write-if-different from @p binaryContent.
@@ -715,8 +719,8 @@ private:
      *          with getWriteFailure()'s own diagnostic when the write
      *          failed.
      */
-    static std::pair<jam::String, jam::String> getBinaryWriteOutcome (const juce::File& targetFile,
-        const jam::String& targetRelativePath, const juce::MemoryBlock& binaryContent);
+    static std::pair<jam::String, jam::String> getBinaryWriteOutcome (const jam::File& targetFile,
+        const jam::String& targetRelativePath, const jam::MemoryBlock& binaryContent);
 
     /**
      * @brief Writes @p targetFile write-if-different from @p textContent,
@@ -731,7 +735,7 @@ private:
      *          with getWriteFailure()'s own diagnostic when the write
      *          failed.
      */
-    static std::pair<jam::String, jam::String> getTextWriteOutcome (const juce::File& targetFile,
+    static std::pair<jam::String, jam::String> getTextWriteOutcome (const jam::File& targetFile,
         const jam::String& targetRelativePath, const jam::String& textContent);
 
     /**
@@ -753,9 +757,9 @@ private:
      *          with getWriteFailure()'s own or getCaseReconciliationFailure()'s
      *          own diagnostic when the write or the reconciliation failed.
      */
-    static std::pair<jam::String, jam::String> getWriteOutcome (const juce::File& targetFile,
+    static std::pair<jam::String, jam::String> getWriteOutcome (const jam::File& targetFile,
         const jam::String& targetRelativePath, bool isBinary, const jam::String& textContent,
-        const juce::MemoryBlock& binaryContent);
+        const jam::MemoryBlock& binaryContent);
 
     /**
      * @brief Splices the target's own lines of one region into the source
@@ -784,7 +788,7 @@ private:
      *          or @p text unchanged when @p targetFile does not exist.
      */
     static jam::String getRegionKeptText (
-        const jam::String& text, const juce::File& targetFile, const Model& targetInfo);
+        const jam::String& text, const jam::File& targetFile, const Model& targetInfo);
 
     /**
      * @brief Reads @p sourceFile, transforms it, and writes it under
@@ -817,26 +821,16 @@ private:
      *          with a read-failure diagnostic naming @p sourceFile when it
      *          cannot be read.
      */
-    static std::pair<jam::String, jam::String> getSyncOutcome (const juce::File& sourceFile,
-        const juce::File& sourceRoot, const juce::File& targetRoot, const jam::String& sourceFilePrefix,
+    static std::pair<jam::String, jam::String> getSyncOutcome (const jam::File& sourceFile,
+        const jam::File& sourceRoot, const jam::File& targetRoot, const jam::String& sourceFilePrefix,
         const jam::String& targetFilePrefix, const Model& sourceInfo, const Model& targetInfo,
         const jam::Array<const Model::Element*>& identityRows, const std::pair<jam::String, jam::String>& namespaceSpacePair,
         const std::pair<jam::String, jam::String>& namespaceColonPair, const jam::MarkdownWriter& formatter);
 
     /**
-     * @brief Returns @p paths' own non-empty entries, sorted ascending --
-     *        the report's own deterministic line order.
-     *
-     * @param paths The candidate paths, some possibly empty.
-     * @returns @p paths' own non-empty entries, sorted.
-     */
-    static jam::Array<jam::String> getReportLines (const jam::Array<jam::String>& paths);
-
-    /**
-     * @brief Prints @p writtenPaths to stdout, sorted through
-     *        getReportLines(), one path per line -- the
-     *        run's own report. Zero lines means the roots
-     *        are already in sync.
+     * @brief Prints @p writtenPaths to stdout, one path per line, in
+     *        the order of the array -- the run's own report. Zero lines
+     *        means the roots are already in sync.
      *
      * @param writtenPaths The paths the run actually wrote.
      */
@@ -848,20 +842,20 @@ private:
      *
      * @param sourceRoot The sync source root.
      * @param targetRoot The sync target root.
-     * @returns juce::Result::ok() when the two roots differ, or a failure
+     * @returns jam::Result::ok() when the two roots differ, or a failure
      *          naming @p sourceRoot.
      */
-    static juce::Result isRootsDistinct (const juce::File& sourceRoot, const juce::File& targetRoot);
+    static jam::Result isRootsDistinct (const jam::File& sourceRoot, const jam::File& targetRoot);
 
     /**
      * @brief Checks that @p infoFile exists -- the
      *        @c user-modules-info.md presence fatal.
      *
      * @param infoFile The sync root's own resolved info file.
-     * @returns juce::Result::ok() when @p infoFile exists, or a failure
+     * @returns jam::Result::ok() when @p infoFile exists, or a failure
      *          naming it.
      */
-    static juce::Result isInfoPresent (const juce::File& infoFile);
+    static jam::Result isInfoPresent (const jam::File& infoFile);
 
     /**
      * @brief Checks that each of the three composed identity keys --
@@ -876,10 +870,10 @@ private:
      *                       key.
      * @param sourceInfo     The source's own parsed info file.
      * @param targetInfo     The target's own parsed info file.
-     * @returns juce::Result::ok() when every composed key resolves in
+     * @returns jam::Result::ok() when every composed key resolves in
      *          both files, or a failure naming the missing file and key.
      */
-    static juce::Result isComposedComplete (const juce::File& sourceInfoFile, const juce::File& targetInfoFile,
+    static jam::Result isComposedComplete (const jam::File& sourceInfoFile, const jam::File& targetInfoFile,
         const Model& sourceInfo, const Model& targetInfo);
 
     /**
@@ -890,11 +884,11 @@ private:
      * @param root        The sync root @p kernelNames are resolved
      *                    against.
      * @param kernelNames @p root's own @c kernel-classed module names.
-     * @returns juce::Result::ok() when every kernel name's own directory
+     * @returns jam::Result::ok() when every kernel name's own directory
      *          exists, or a failure naming @p root and the first missing
      *          name in ascending order.
      */
-    static juce::Result isKernelPresent (const juce::File& root, const jam::HashSet<jam::String>& kernelNames);
+    static jam::Result isKernelPresent (const jam::File& root, const jam::HashSet<jam::String>& kernelNames);
 
     /**
      * @brief Checks that every directory at @p root whose own name starts
@@ -907,11 +901,11 @@ private:
      * @param filePrefix    @p root's own identity @c filePrefix value.
      * @param declaredNames Every module row's own name declared at
      *                      @p root.
-     * @returns juce::Result::ok() when every @p filePrefix directory is
+     * @returns jam::Result::ok() when every @p filePrefix directory is
      *          declared, or a failure naming @p root and the undeclared
      *          directory.
      */
-    static juce::Result isPrefixDeclared (const juce::File& root, const jam::String& filePrefix,
+    static jam::Result isPrefixDeclared (const jam::File& root, const jam::String& filePrefix,
         const jam::HashSet<jam::String>& declaredNames);
 
     /**
@@ -928,11 +922,11 @@ private:
      * @param declaredPaths The root-relative paths declared in
      *                      @c ## submodule and the root-directory tables.
      * @param writablePaths The declared paths that can be absent from disk.
-     * @returns juce::Result::ok() when the two sets agree, or a failure
+     * @returns jam::Result::ok() when the two sets agree, or a failure
      *          naming @p root and the first differing path, in ascending
      *          order.
      */
-    static juce::Result isSubmoduleListed (const juce::File& root, const jam::HashSet<jam::String>& diskPaths,
+    static jam::Result isSubmoduleListed (const jam::File& root, const jam::HashSet<jam::String>& diskPaths,
         const jam::HashSet<jam::String>& declaredPaths, const jam::HashSet<jam::String>& writablePaths);
 
     /**
@@ -951,11 +945,11 @@ private:
      *                          value.
      * @param targetFilePrefix  The target's own identity @c filePrefix
      *                          value.
-     * @returns juce::Result::ok() when the two sets correspond, or a
+     * @returns jam::Result::ok() when the two sets correspond, or a
      *          failure naming both roots and the first differing name, in
      *          ascending order.
      */
-    static juce::Result isCorresponding (const juce::File& sourceRoot, const juce::File& targetRoot,
+    static jam::Result isCorresponding (const jam::File& sourceRoot, const jam::File& targetRoot,
         const jam::HashSet<jam::String>& sourceKernelNames, const jam::HashSet<jam::String>& targetKernelNames,
         const jam::String& sourceFilePrefix, const jam::String& targetFilePrefix);
 };

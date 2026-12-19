@@ -1,8 +1,8 @@
 #pragma once
-#include <JuceHeader.h>
+#include <jam.h>
 #include "generated/Generated.h"
 
-#if JUCE_MAC
+#if JAM_MAC
 /**
  * @struct IconWriter
  * @brief Writes a custom Finder icon onto a bundle folder with extended
@@ -25,7 +25,7 @@ struct IconWriter
      * @returns Ok, or the failure that names the path of the icon, the icon
      *          file, or the bundle that did not read or write.
      */
-    static juce::Result toBundle (const juce::File& bundle);
+    static jam::Result toBundle (const jam::File& bundle);
 
 private:
     /**
@@ -35,7 +35,7 @@ private:
      * @returns The value of the @c CFBundleIconFile key. It is empty when the
      *          file does not exist or the key is absent.
      */
-    static juce::String getIconName (const juce::File& propertyList);
+    static jam::String getIconName (const jam::File& propertyList);
 
     /**
      * @brief Writes the @c Icon\\r file and sets the Finder information of
@@ -50,7 +50,7 @@ private:
      * @returns Ok, or the failure that names the path that did not read or
      *          write.
      */
-    static juce::Result toIconFile (const juce::File& bundle, const juce::File& icon);
+    static jam::Result toIconFile (const jam::File& bundle, const jam::File& icon);
 
     /**
      * @brief Encodes a resource fork with one icon resource.
@@ -59,7 +59,7 @@ private:
      * @returns The fork header, the padding to the data offset, the resource
      *          length, @p icon, and the resource map.
      */
-    static juce::MemoryBlock getResourceFork (const juce::MemoryBlock& icon);
+    static jam::MemoryBlock getResourceFork (const jam::MemoryBlock& icon);
 
     /**
      * @brief Encodes the resource map of the fork.
@@ -67,7 +67,7 @@ private:
      * @param header The fork header. The map starts with a copy of it.
      * @returns The map with one type and one reference, and no name list.
      */
-    static juce::MemoryBlock getResourceMap (const juce::MemoryBlock& header);
+    static jam::MemoryBlock getResourceMap (const jam::MemoryBlock& header);
 
     /**
      * @brief Encodes the Finder information attribute.
@@ -76,7 +76,7 @@ private:
      * @returns The block of finderInfoSize bytes. It holds @p finderFlags
      *          at its flags offset and zero in each other byte.
      */
-    static juce::MemoryBlock getFinderInfo (juce::uint16 finderFlags);
+    static jam::MemoryBlock getFinderInfo (uint16_t finderFlags);
 
     /**
      * @brief Sets one extended attribute on a file.
@@ -88,24 +88,8 @@ private:
      * @param value         The attribute bytes.
      * @returns True when the attribute is set.
      */
-    static bool setAttribute (const juce::File& file, const char* attributeName, const juce::MemoryBlock& value);
+    static bool setAttribute (const jam::File& file, const char* attributeName, const jam::MemoryBlock& value);
 
-    /** Name of the icon file in the bundle root. */
-    static constexpr const char* iconFileName { "Icon\r" };
-    /** Name of the folder that holds the property list and the resources. */
-    static constexpr const char* contentsFolder { "Contents" };
-    /** Name of the folder that holds the icon file of the bundle. */
-    static constexpr const char* resourcesFolder { "Resources" };
-    /** Name of the property list file in the contents folder. */
-    static constexpr const char* propertyListName { "Info.plist" };
-    /** Property list key that names the icon file. */
-    static constexpr const char* iconKey { "CFBundleIconFile" };
-    /** XML tag of a property list dictionary. */
-    static constexpr const char* dictionaryTag { "dict" };
-    /** XML tag of a property list key. */
-    static constexpr const char* keyTag { "key" };
-    /** Type code of the icon resource. */
-    static constexpr const char* iconType { "icns" };
     /** Offset of the resource data in the fork, in bytes. */
     static constexpr int dataOffset { 256 };
     /** Length of the resource map, in bytes. */
@@ -129,14 +113,14 @@ private:
     /** Size of the Finder information attribute, in bytes. */
     static constexpr size_t finderInfoSize { 32 };
     /** Finder flag that marks a folder with a custom icon. */
-    static constexpr juce::uint16 customIconFlag { 0x0400 };
+    static constexpr uint16_t customIconFlag { 0x0400 };
     /** Finder flag that hides a file. */
-    static constexpr juce::uint16 invisibleFlag { 0x4000 };
+    static constexpr uint16_t invisibleFlag { 0x4000 };
     /** Size of the map fields that the fork does not use, in bytes. */
     static constexpr size_t mapReservedSize { 8 };
     /** Size of the reference fields after the name offset, in bytes. */
     static constexpr size_t referenceTailSize { 8 };
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (IconWriter)
+    JAM_DECLARE_NON_COPYABLE (IconWriter)
 };
 #endif

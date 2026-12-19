@@ -1,0 +1,16 @@
+== tree/
+mode drwxr-xr-x
+== tree/empty/
+mode drwxr-xr-x
+== tree/link
+mode lrwxr-xr-x
+sub/deep/file.txt== tree/run.sh
+mode -rwxr-xr-x
+#!/bin/sh
+== tree/sub/
+mode drwxr-xr-x
+== tree/sub/deep/
+mode drwxr-xr-x
+== tree/sub/deep/file.txt
+mode -rw-r--r--
+deep

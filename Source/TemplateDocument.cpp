@@ -6,9 +6,9 @@ TemplateDocument::TemplateDocument (const Model& model)
     {
         const auto symbol { model.getTableValue (*indexRow, Id::symbol) };
 
-        if (juce::File::createFileWithoutCheckingPath (symbol.toJuceString()).hasFileExtension (Extensions::cast))
+        if (jam::File { symbol }.hasFileExtension (Extensions::cast))
         {
-            if (const auto document { jam::MarkdownDocument::parse (jam::String { model.getFile (symbol).loadFileAsString() }, symbol) }; document != nullptr)
+            if (const auto document { jam::MarkdownDocument::parse (model.getFile (symbol).loadFileAsString(), symbol) }; document != nullptr)
             {
                 documents.emplace (symbol, std::move (*document));
 
@@ -96,13 +96,13 @@ const std::tm& TemplateDocument::getDate() noexcept
         const auto now { std::time (nullptr) };
         std::tm utc {};
 
-       #if JUCE_WINDOWS
+       #if JAM_WINDOWS
         [[maybe_unused]] const auto isConverted { gmtime_s (&utc, &now) == 0 };
        #else
         [[maybe_unused]] const auto isConverted { gmtime_r (&now, &utc) != nullptr };
        #endif
 
-        jassert (isConverted);
+        EXPECT (isConverted);
 
         return utc;
     }() };
@@ -124,27 +124,22 @@ bool TemplateDocument::isDateMarker (const jam::String& interior)
     return interior.startsWith (getDatePrefix()) and interior.endsWith (static_cast<char> (Chars::closeBracket));
 }
 
-jam::String TemplateDocument::getDateField (const std::tm& date, const char* conversion)
+jam::String TemplateDocument::getDateField (const std::tm& date, const jam::String& conversion)
 {
     static constexpr int fieldCapacity { 8 };
 
     std::array<char, fieldCapacity> field {};
-    std::strftime (field.data(), field.size(), conversion, &date);
+    std::strftime (field.data(), field.size(), conversion.c_str(), &date);
 
     return jam::String { field.data() };
 }
 
 jam::String TemplateDocument::getDateValue (const jam::String& interior, const std::tm& date)
 {
-    static constexpr std::array datePatterns { std::pair { "yyyy", "%Y" },
-                                               std::pair { "yy", "%y" },
-                                               std::pair { "mm", "%m" },
-                                               std::pair { "dd", "%d" } };
-
     auto value { interior.from (getDatePrefix(), false)
                      .upToLast (jam::String::charToString (Chars::closeBracket), false) };
 
-    for (const auto& [pattern, conversion] : datePatterns)
+    for (const auto& [pattern, conversion] : map::datePatterns)
         value = value.replace (pattern, getDateField (date, conversion));
 
     return value;

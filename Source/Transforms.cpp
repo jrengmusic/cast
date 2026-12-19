@@ -136,9 +136,9 @@ jam::String Transforms::getCommentSyntaxKey (const jam::String& file)
     static const auto dotText { jam::String::charToString (Chars::dot) };
     static const jam::SharedInstance<map::CommentSyntax> commentSyntax { std::in_place };
 
-    const auto outputFile { juce::File::createFileWithoutCheckingPath (file.toJuceString()) };
+    const auto outputFile { jam::File { file } };
 
-    if (auto syntaxEntry { map::manifestSyntax.find (jam::String { outputFile.getFileName() }) };
+    if (auto syntaxEntry { map::manifestSyntax.find (outputFile.getFileName()) };
         syntaxEntry != map::manifestSyntax.end())
     {
         const auto& [syntaxKey, extension] { *syntaxEntry };
@@ -176,24 +176,24 @@ jam::String Transforms::getTransformed (const jam::String& name,
                                     const jam::String& input,
                                     const jam::String& extension)
 {
-    jassert (contains (name));
+    EXPECT (contains (name));
 
     return getTransforms().get (name, input, extension);
 }
 
-bool Transforms::isWordBoundaryChar (juce::juce_wchar character) noexcept
+bool Transforms::isWordBoundaryChar (char32_t character) noexcept
 {
     return character == Chars::nullCharacter
-           or not (juce::CharacterFunctions::isLetterOrDigit (character) or character == Chars::underscore);
+           or not (jam::Codec::Ascii::isLetterOrDigit (character) or character == Chars::underscore);
 }
 
 int Transforms::getNextWholeWordMatch (const jam::String& text, const jam::String& word, int cursor)
 {
     for (auto position { text.indexOf (word, cursor) }; position >= 0; position = text.indexOf (word, cursor))
     {
-        const auto beforeChar { position > 0 ? static_cast<juce::juce_wchar> (static_cast<unsigned char> (text.at (static_cast<size_t> (position - 1)))) : Chars::nullCharacter };
+        const auto beforeChar { position > 0 ? static_cast<char32_t> (static_cast<unsigned char> (text.at (static_cast<size_t> (position - 1)))) : Chars::nullCharacter };
         const auto matchEnd { position + static_cast<int> (word.size()) };
-        const auto afterChar { matchEnd < static_cast<int> (text.size()) ? static_cast<juce::juce_wchar> (static_cast<unsigned char> (text.at (static_cast<size_t> (matchEnd)))) : Chars::nullCharacter };
+        const auto afterChar { matchEnd < static_cast<int> (text.size()) ? static_cast<char32_t> (static_cast<unsigned char> (text.at (static_cast<size_t> (matchEnd)))) : Chars::nullCharacter };
 
         if (isWordBoundaryChar (beforeChar) and isWordBoundaryChar (afterChar))
             return position;

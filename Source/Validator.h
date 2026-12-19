@@ -1,5 +1,5 @@
 #pragma once
-#include <JuceHeader.h>
+#include <jam.h>
 #include "Items.h"
 #include "Model.h"
 #include "Shapes.h"
@@ -18,6 +18,7 @@
  */
 struct Validator : jam::MarkdownValidator
 {
+private:
     /**
      * @brief Checks that @p line's own shape resolves to a code block in
      *        @p templateDocument.
@@ -31,12 +32,13 @@ struct Validator : jam::MarkdownValidator
      * @param column           The column @p line was authored under,
      *                         named in a failure's location.
      * @param line             The structure line whose shape is checked.
-     * @returns juce::Result::ok() when @p line's shape resolves, or a
+     * @returns jam::Result::ok() when @p line's shape resolves, or a
      *          failure naming @p line's own info.
      */
-    static juce::Result hasTemplate (const TemplateDocument& templateDocument, const Element& table,
+    static jam::Result hasTemplate (const TemplateDocument& templateDocument, const Element& table,
         const Element& row, const jam::Identifier& column, const Element& line);
 
+public:
     /**
      * @brief Runs every manifest-level check against @p model and
      *        @p templateDocument, in order, stopping at the first failure.
@@ -44,10 +46,10 @@ struct Validator : jam::MarkdownValidator
      * @param model            The parsed manifest and its data tables.
      * @param templateDocument The parsed template file the manifest wires
      *                         against.
-     * @returns juce::Result::ok() when every check passes, or the first
+     * @returns jam::Result::ok() when every check passes, or the first
      *          failing check's result.
      */
-    static juce::Result isValid (const Model& model, const TemplateDocument& templateDocument);
+    static jam::Result isValid (const Model& model, const TemplateDocument& templateDocument);
 
     /**
      * @brief Runs the Model-only checks against @p model: frontmatter
@@ -58,11 +60,12 @@ struct Validator : jam::MarkdownValidator
      * const TemplateDocument&) do not run here.
      *
      * @param model The parsed manifest and its data tables.
-     * @returns juce::Result::ok() when every check passes, or the first
+     * @returns jam::Result::ok() when every check passes, or the first
      *          failing check's result.
      */
-    static juce::Result isValid (const Model& model);
+    static jam::Result isValid (const Model& model);
 
+private:
     /**
      * @brief Invokes @p function once per bullet found by walking
      *        @p column's blockquote scopes, depth by depth, across every
@@ -73,23 +76,23 @@ struct Validator : jam::MarkdownValidator
      *                 lists to walk.
      * @param function Callable invoked as
      *                 @c function(table,row,bulletId,bulletValue) for each
-     *                 bullet found, returning a juce::Result.
-     * @returns juce::Result::ok() when @p function succeeds for every
+     *                 bullet found, returning a jam::Result.
+     * @returns jam::Result::ok() when @p function succeeds for every
      *          bullet, or the first failing invocation's result.
      */
     template <typename Function>
-    static juce::Result
-    forEachBinding (const Model& model, const jam::Identifier& column, Function&& function)
+    static jam::Result
+    applyToBindings (const Model& model, const jam::Identifier& column, Function&& function)
     {
         for (auto* table : model.getTables())
             if (model.isOutputTable (*table))
                 for (auto* row : model.getTableRows (*table))
                     if (auto* scope { model.getTableCell (*row, column) })
-                        if (const auto result { forEachBinding (*table, *row, *scope, function) };
+                        if (const auto result { applyToBindings (*table, *row, *scope, function) };
                             not result.wasOk())
                             return result;
 
-        return juce::Result::ok();
+        return jam::Result::ok();
     }
 
     /**
@@ -104,13 +107,13 @@ struct Validator : jam::MarkdownValidator
      * @param scope    The blockquote scope walked.
      * @param function Callable invoked as
      *                 @c function(table,row,bulletId,bulletValue) for each
-     *                 bullet found, returning a juce::Result.
-     * @returns juce::Result::ok() when @p function succeeds for every
+     *                 bullet found, returning a jam::Result.
+     * @returns jam::Result::ok() when @p function succeeds for every
      *          bullet, or the first failing invocation's result.
      */
     template <typename Function>
-    static juce::Result
-    forEachBinding (const Element& table, const Element& row, const Element& scope, Function&& function)
+    static jam::Result
+    applyToBindings (const Element& table, const Element& row, const Element& scope, Function&& function)
     {
         for (auto* child : scope)
         {
@@ -122,12 +125,12 @@ struct Validator : jam::MarkdownValidator
                         return result;
 
             if (child->isTag (Id::blockquote))
-                if (const auto result { forEachBinding (table, row, *child, function) };
+                if (const auto result { applyToBindings (table, row, *child, function) };
                     not result.wasOk())
                     return result;
         }
 
-        return juce::Result::ok();
+        return jam::Result::ok();
     }
 
     /**
@@ -139,12 +142,12 @@ struct Validator : jam::MarkdownValidator
      * @param model    The model whose non-index tables are walked.
      * @param function Callable invoked as
      *                 @c function(table,row,columnId,rawText) for each
-     *                 non-wiring cell, returning a juce::Result.
-     * @returns juce::Result::ok() when @p function succeeds for every
+     *                 non-wiring cell, returning a jam::Result.
+     * @returns jam::Result::ok() when @p function succeeds for every
      *          cell, or the first failing invocation's result.
      */
     template <typename Function>
-    static juce::Result forEachEntry (const Model& model, Function&& function)
+    static jam::Result applyToEntries (const Model& model, Function&& function)
     {
         for (auto* table : model.getTables())
             if (not table->isTag (Id::index))
@@ -159,7 +162,7 @@ struct Validator : jam::MarkdownValidator
                                 return result;
                         }
 
-        return juce::Result::ok();
+        return jam::Result::ok();
     }
 
     /**
@@ -167,11 +170,11 @@ struct Validator : jam::MarkdownValidator
      *        row's symbol names a file that exists on disk.
      *
      * @param model The model whose index table is checked.
-     * @returns juce::Result::ok() when the index exists and every entry
+     * @returns jam::Result::ok() when the index exists and every entry
      *          resolves to an existing file, or a failure naming the
      *          missing table, symbol, output, or template.
      */
-    static juce::Result isIndex (const Model& model);
+    static jam::Result isIndex (const Model& model);
 
     /**
      * @brief Checks that every output row declares a non-empty structure
@@ -182,11 +185,11 @@ struct Validator : jam::MarkdownValidator
      * @param model            The model whose output tables are checked.
      * @param templateDocument The template document each structure
      *                         line's shape is read from.
-     * @returns juce::Result::ok() when every row's structure resolves, or
+     * @returns jam::Result::ok() when every row's structure resolves, or
      *          a failure naming the missing structure or the missing
      *          template.
      */
-    static juce::Result isStructure (const Model& model, const TemplateDocument& templateDocument);
+    static jam::Result isStructure (const Model& model, const TemplateDocument& templateDocument);
 
     /**
      * @brief Checks that no two bindings under @p scope share the same
@@ -203,10 +206,10 @@ struct Validator : jam::MarkdownValidator
      * @param column The column @p scope was read from, named in a
      *               failure's location.
      * @param scope  The blockquote scope whose bindings are checked.
-     * @returns juce::Result::ok() when every scope's bindings are unique,
+     * @returns jam::Result::ok() when every scope's bindings are unique,
      *          or a failure naming the duplicate binding.
      */
-    static juce::Result isBindingCountValid (const Element& table, const Element& row,
+    static jam::Result isBindingCountValid (const Element& table, const Element& row,
         const jam::Identifier& column, const Element& scope);
 
     /**
@@ -215,10 +218,10 @@ struct Validator : jam::MarkdownValidator
      *        isBindingCountValid().
      *
      * @param model The model whose output tables are checked.
-     * @returns juce::Result::ok() when every row's bindings are unique, or
+     * @returns jam::Result::ok() when every row's bindings are unique, or
      *          the first failing row's result.
      */
-    static juce::Result isBindingCountValid (const Model& model);
+    static jam::Result isBindingCountValid (const Model& model);
 
     /**
      * @brief Checks that every shape line under @p structureScope
@@ -233,10 +236,10 @@ struct Validator : jam::MarkdownValidator
      *                         named in a failure's location.
      * @param structureScope   The structure scope whose shape lines are
      *                         checked.
-     * @returns juce::Result::ok() when every shape's markers pair, or a
+     * @returns jam::Result::ok() when every shape's markers pair, or a
      *          failure naming the unterminated shape.
      */
-    static juce::Result isMarkerCountValid (const TemplateDocument& templateDocument, const Element& table,
+    static jam::Result isMarkerCountValid (const TemplateDocument& templateDocument, const Element& table,
         const Element& row, const Element& structureScope);
 
     /**
@@ -246,10 +249,10 @@ struct Validator : jam::MarkdownValidator
      * @param model            The model whose output tables are checked.
      * @param templateDocument The template document each shape line's
      *                         code block is read from.
-     * @returns juce::Result::ok() when every row's markers pair, or the
+     * @returns jam::Result::ok() when every row's markers pair, or the
      *          first failing row's result.
      */
-    static juce::Result
+    static jam::Result
     isMarkerCountValid (const Model& model, const TemplateDocument& templateDocument);
 
     /**
@@ -266,10 +269,10 @@ struct Validator : jam::MarkdownValidator
      * @param column           The column @p scope was read from, named in a
      *                         failure's location.
      * @param scope            The blockquote scope walked.
-     * @returns juce::Result::ok() when every bracketed interior is a
+     * @returns jam::Result::ok() when every bracketed interior is a
      *          reserved name, or a failure naming the first unknown one.
      */
-    static juce::Result isReservedName (const TemplateDocument& templateDocument, const Element& table,
+    static jam::Result isReservedName (const TemplateDocument& templateDocument, const Element& table,
         const Element& row, const jam::Identifier& column, const Element& scope);
 
     /**
@@ -282,10 +285,10 @@ struct Validator : jam::MarkdownValidator
      * @param model            The model whose output tables are checked.
      * @param templateDocument The template document each shape is read
      *                         from.
-     * @returns juce::Result::ok() when every bracketed name is reserved,
+     * @returns jam::Result::ok() when every bracketed name is reserved,
      *          or the first failing entry's result.
      */
-    static juce::Result isReservedName (const Model& model, const TemplateDocument& templateDocument);
+    static jam::Result isReservedName (const Model& model, const TemplateDocument& templateDocument);
 
     /**
      * @brief Checks that @p precedingShape, when it is a list-item shape
@@ -301,11 +304,11 @@ struct Validator : jam::MarkdownValidator
      *                       under, named in a failure's location.
      * @param precedingShape The most recently seen shape line, checked
      *                       when it is a list-item shape.
-     * @returns juce::Result::ok() when @p precedingShape is a paragraph
+     * @returns jam::Result::ok() when @p precedingShape is a paragraph
      *          shape or its column-address source resolves, or a failure
      *          naming the unresolved reference.
      */
-    static juce::Result isShapeSupplied (const Model& model, const Element& table, const Element& row,
+    static jam::Result isShapeSupplied (const Model& model, const Element& table, const Element& row,
         const jam::Identifier& column, const Element& precedingShape);
 
     /**
@@ -330,10 +333,10 @@ struct Validator : jam::MarkdownValidator
      *                         at the next shape line.
      * @returns @p precedingShape's own successor -- the last shape line
      *          seen across @p scope and its nested blockquotes -- paired
-     *          with juce::Result::ok() when every checked shape resolves,
+     *          with jam::Result::ok() when every checked shape resolves,
      *          or the first failing check's result.
      */
-    static std::pair<juce::Result, const Element*> isPlaceholderScope (const Model& model,
+    static std::pair<jam::Result, const Element*> isPlaceholderScope (const Model& model,
         const TemplateDocument& templateDocument, const Element& table, const Element& row,
         const jam::Identifier& column, const Element& scope, const Element* precedingShape);
 
@@ -346,10 +349,10 @@ struct Validator : jam::MarkdownValidator
      * @param model            The model whose output tables are checked.
      * @param templateDocument The template document each shape line's
      *                         code block is read from.
-     * @returns juce::Result::ok() when every row's placeholders resolve,
+     * @returns jam::Result::ok() when every row's placeholders resolve,
      *          or the first failing row's result.
      */
-    static juce::Result
+    static jam::Result
     isPlaceholders (const Model& model, const TemplateDocument& templateDocument);
 
     /**
@@ -361,11 +364,11 @@ struct Validator : jam::MarkdownValidator
      * @param model            The model whose output tables are checked.
      * @param templateDocument The template document each shape line's
      *                         arity is read from.
-     * @returns juce::Result::ok() when every row's walk consumes all of
+     * @returns jam::Result::ok() when every row's walk consumes all of
      *          its source lines, or a failure naming the first row that
      *          leaves one.
      */
-    static juce::Result isSourceCountValid (const Model& model, const TemplateDocument& templateDocument);
+    static jam::Result isSourceCountValid (const Model& model, const TemplateDocument& templateDocument);
 
     /**
      * @brief Checks that no output row's 2-or-more-slot item shape
@@ -374,11 +377,11 @@ struct Validator : jam::MarkdownValidator
      * @param model            The model whose output tables are checked.
      * @param templateDocument The template document each shape line's
      *                         arity is read from.
-     * @returns juce::Result::ok() when every item shape's supplied column
+     * @returns jam::Result::ok() when every item shape's supplied column
      *          addresses stay within its own arity, or a failure naming
      *          the ambiguous row.
      */
-    static juce::Result isItemSourceCountValid (const Model& model, const TemplateDocument& templateDocument);
+    static jam::Result isItemSourceCountValid (const Model& model, const TemplateDocument& templateDocument);
 
     /**
      * @brief Checks that every expansion @c list bullet under @p scope,
@@ -404,10 +407,10 @@ struct Validator : jam::MarkdownValidator
      * @param column The column @p scope was read from, named in a
      *               failure's location.
      * @param scope  The blockquote scope walked.
-     * @returns juce::Result::ok() when every bullet pairs and resolves,
+     * @returns jam::Result::ok() when every bullet pairs and resolves,
      *          or a failure naming the orphan bullet.
      */
-    static juce::Result isPaired (const Model& model, const Element& table, const Element& row,
+    static jam::Result isPaired (const Model& model, const Element& table, const Element& row,
         const jam::Identifier& column, const Element& scope);
 
     /**
@@ -415,10 +418,10 @@ struct Validator : jam::MarkdownValidator
      *        @c list scopes, through the recursive overload.
      *
      * @param model The model whose output tables are checked.
-     * @returns juce::Result::ok() when every row's bullets pair and
+     * @returns jam::Result::ok() when every row's bullets pair and
      *          resolve, or the first failing row's result.
      */
-    static juce::Result isPaired (const Model& model);
+    static jam::Result isPaired (const Model& model);
 
     /**
      * @brief Checks that every @-sigiled entry resolves through hasTable().
@@ -437,10 +440,10 @@ struct Validator : jam::MarkdownValidator
      * any other bullet.
      *
      * @param model The model whose bullets and cells are checked.
-     * @returns juce::Result::ok() when every @-sigiled entry resolves,
+     * @returns jam::Result::ok() when every @-sigiled entry resolves,
      *          or the first failing entry's result.
      */
-    static juce::Result isReference (const Model& model);
+    static jam::Result isReference (const Model& model);
 
     /**
      * @brief Checks that every map bullet under @p scope carries a
@@ -454,11 +457,11 @@ struct Validator : jam::MarkdownValidator
      * @param row   The row @p scope belongs to, named in a failure's
      *              location.
      * @param scope The blockquote scope walked.
-     * @returns juce::Result::ok() when every map bullet resolves, or a
+     * @returns jam::Result::ok() when every map bullet resolves, or a
      *          failure naming the orphan map, missing table, or unknown
      *          column.
      */
-    static juce::Result
+    static jam::Result
     isMap (const Model& model, const Element& table, const Element& row, const Element& scope);
 
     /**
@@ -466,10 +469,10 @@ struct Validator : jam::MarkdownValidator
      *        through the recursive overload.
      *
      * @param model The model whose output tables are checked.
-     * @returns juce::Result::ok() when every row's map bullets resolve,
+     * @returns jam::Result::ok() when every row's map bullets resolve,
      *          or the first failing row's result.
      */
-    static juce::Result isMap (const Model& model);
+    static jam::Result isMap (const Model& model);
 
     /**
      * @brief Checks that @p entryValue's first segment resolves -- against
@@ -490,10 +493,10 @@ struct Validator : jam::MarkdownValidator
      *                   @c \@table\[:column\[=value\]\]. A filter's
      *                   @c =value suffix is stripped before the column
      *                   part is checked.
-     * @returns juce::Result::ok() when every declared part resolves, or a
+     * @returns jam::Result::ok() when every declared part resolves, or a
      *          failure naming the missing table or column.
      */
-    static juce::Result hasTable (const Model& model, const Element& table, const Element& row,
+    static jam::Result hasTable (const Model& model, const Element& table, const Element& row,
         const jam::Identifier& column, const jam::String& entryValue);
 
     /**
@@ -504,10 +507,10 @@ struct Validator : jam::MarkdownValidator
      *        row; this catches that case explicitly.
      *
      * @param model The model whose output tables are checked.
-     * @returns juce::Result::ok() when every row's region bindings are
+     * @returns jam::Result::ok() when every row's region bindings are
      *          paired, or a failure naming the unpaired row.
      */
-    static juce::Result isRegionPaired (const Model& model);
+    static jam::Result isRegionPaired (const Model& model);
 
     /**
      * @brief Checks that every region row's own declared file exists on
@@ -515,10 +518,10 @@ struct Validator : jam::MarkdownValidator
      *        patches.
      *
      * @param model The model whose output tables are checked.
-     * @returns juce::Result::ok() when every region row's own file
+     * @returns jam::Result::ok() when every region row's own file
      *          exists, or a failure naming the missing file.
      */
-    static juce::Result isRegionFilePresent (const Model& model);
+    static jam::Result isRegionFilePresent (const Model& model);
 
     /**
      * @brief Reads @p row's own region file once and checks that its own
@@ -532,10 +535,10 @@ struct Validator : jam::MarkdownValidator
      *                         failure's location.
      * @param row              The region row whose delimiters are
      *                         checked.
-     * @returns juce::Result::ok() when both delimiters match, in order,
+     * @returns jam::Result::ok() when both delimiters match, in order,
      *          or a failure naming @p row's own file.
      */
-    static juce::Result isRegionDelimited (
+    static jam::Result isRegionDelimited (
         const Model& model, const TemplateDocument& templateDocument, const Element& table, const Element& row);
 
     /**
@@ -562,11 +565,11 @@ struct Validator : jam::MarkdownValidator
      * @param model            The model whose output tables are checked.
      * @param templateDocument The template document each region row's own
      *                         bindings are resolved through.
-     * @returns juce::Result::ok() when every file's regions are disjoint
+     * @returns jam::Result::ok() when every file's regions are disjoint
      *          and consecutive, or a failure naming the first offending
      *          row.
      */
-    static juce::Result isRegionDisjoint (const Model& model, const TemplateDocument& templateDocument);
+    static jam::Result isRegionDisjoint (const Model& model, const TemplateDocument& templateDocument);
 
     /**
      * @brief Checks every region row's own delimiters through the
@@ -575,10 +578,10 @@ struct Validator : jam::MarkdownValidator
      * @param model            The model whose output tables are checked.
      * @param templateDocument The template document each region row's own
      *                         bindings are resolved through.
-     * @returns juce::Result::ok() when every region row's delimiters
+     * @returns jam::Result::ok() when every region row's delimiters
      *          match, in order, or the first failing row's result.
      */
-    static juce::Result isRegionDelimited (const Model& model, const TemplateDocument& templateDocument);
+    static jam::Result isRegionDelimited (const Model& model, const TemplateDocument& templateDocument);
 
     /**
      * @brief Checks that no declared @c file is shared between a region
@@ -588,11 +591,11 @@ struct Validator : jam::MarkdownValidator
      *        with it fails at that row's own location.
      *
      * @param model The model whose output tables are checked.
-     * @returns juce::Result::ok() when every declared file's rows agree
+     * @returns jam::Result::ok() when every declared file's rows agree
      *          on region-or-whole classification, or a failure naming the
      *          first row that disagrees.
      */
-    static juce::Result isRegionExclusive (const Model& model);
+    static jam::Result isRegionExclusive (const Model& model);
 
     /**
      * @brief Checks that no header row carries two adjacent @c format
@@ -600,11 +603,11 @@ struct Validator : jam::MarkdownValidator
      *        known transform.
      *
      * @param model The model whose tables are checked.
-     * @returns juce::Result::ok() when every table's @c format columns are
+     * @returns jam::Result::ok() when every table's @c format columns are
      *          well formed and every named transform is known, or a
      *          failure naming the adjacency or the unknown transform.
      */
-    static juce::Result isFormatted (const Model& model);
+    static jam::Result isFormatted (const Model& model);
 
     /**
      * @brief Checks that every row declaring a given @c file value stays
@@ -613,11 +616,11 @@ struct Validator : jam::MarkdownValidator
      *
      * @param model The model @p table belongs to.
      * @param table The output table whose rows are checked.
-     * @returns juce::Result::ok() when every file's rows stay contiguous,
+     * @returns jam::Result::ok() when every file's rows stay contiguous,
      *          or a failure naming the file that reappears after its group
      *          closed.
      */
-    static juce::Result isContiguous (const Model& model, const Element& table);
+    static jam::Result isContiguous (const Model& model, const Element& table);
 
     /**
      * @brief Checks that @p column's resolved, non-reference values are
@@ -632,10 +635,10 @@ struct Validator : jam::MarkdownValidator
      *               location.
      * @param rows   The rows whose @p column entries are checked.
      * @param column The column checked for duplicate values.
-     * @returns juce::Result::ok() when every non-reference value is
+     * @returns jam::Result::ok() when every non-reference value is
      *          unique, or a failure naming the duplicate value.
      */
-    static juce::Result isUniqueColumn (const Model& model, const Element& table,
+    static jam::Result isUniqueColumn (const Model& model, const Element& table,
         const jam::Array<const Element*>& rows, const jam::Identifier& column);
 
     /**
@@ -645,20 +648,20 @@ struct Validator : jam::MarkdownValidator
      *
      * @param model The model @p table belongs to.
      * @param table The table whose identity columns are checked.
-     * @returns juce::Result::ok() when every identity column is unique,
+     * @returns jam::Result::ok() when every identity column is unique,
      *          or the first failing column's result.
      */
-    static juce::Result isUniqueTable (const Model& model, const Element& table);
+    static jam::Result isUniqueTable (const Model& model, const Element& table);
 
     /**
      * @brief Checks that every table carrying an @c alias column declares
      *        each alias value once.
      *
      * @param model The model whose tables are checked.
-     * @returns juce::Result::ok() when every table's alias values are
+     * @returns jam::Result::ok() when every table's alias values are
      *          unique, or a failure naming the duplicate alias.
      */
-    static juce::Result isUniqueAlias (const Model& model);
+    static jam::Result isUniqueAlias (const Model& model);
 
     /**
      * @brief Checks every non-index, non-wiring table for column
@@ -667,10 +670,10 @@ struct Validator : jam::MarkdownValidator
      *        wiring tables are exempt.
      *
      * @param model The model whose data tables are checked.
-     * @returns juce::Result::ok() when every checked table is unique, or
+     * @returns jam::Result::ok() when every checked table is unique, or
      *          the first failing table's result.
      */
-    static juce::Result isUnique (const Model& model);
+    static jam::Result isUnique (const Model& model);
 
     /**
      * @brief Checks that every output row's @c structure, @c separator,
@@ -681,10 +684,10 @@ struct Validator : jam::MarkdownValidator
      *        group with no closing bracket fails the same gate.
      *
      * @param model The model whose output tables are checked.
-     * @returns juce::Result::ok() when every fence's bracket word is
+     * @returns jam::Result::ok() when every fence's bracket word is
      *          legal, or a failure naming the illegal word.
      */
-    static juce::Result isFencePrefix (const Model& model);
+    static jam::Result isFencePrefix (const Model& model);
 
     /**
      * @brief Checks that every declared @c ## toolchain table's header row
@@ -693,12 +696,13 @@ struct Validator : jam::MarkdownValidator
      *        when it reads a row's @c command and @c flag cells.
      *
      * @param model The model whose @c ## toolchain tables are checked.
-     * @returns juce::Result::ok() when every declared @c ## toolchain
+     * @returns jam::Result::ok() when every declared @c ## toolchain
      *          table carries both columns, or a failure naming the table
      *          missing one.
      */
-    static juce::Result isToolchain (const Model& model);
+    static jam::Result isToolchain (const Model& model);
 
+public:
     /**
      * @brief Checks every declared @c ## format table's header, column
      *        uniqueness, and every row's own @c width -- the invariant
@@ -712,11 +716,11 @@ struct Validator : jam::MarkdownValidator
      * (text::Diagnostics::failFormatWidth).
      *
      * @param model The model whose @c ## format tables are checked.
-     * @returns juce::Result::ok() when every declared @c ## format table
+     * @returns jam::Result::ok() when every declared @c ## format table
      *          carries both columns, is unique, and every row's own
      *          @c width is valid, or the first failure's result.
      */
-    static juce::Result isFormat (const Model& model);
+    static jam::Result isFormat (const Model& model);
 
     /**
      * @brief Validates frontmatter formatting metadata on @p model:
@@ -725,11 +729,12 @@ struct Validator : jam::MarkdownValidator
      *        @c (0, 1].
      *
      * @param model The model whose frontmatter formatting entries are checked.
-     * @returns juce::Result::ok() when every frontmatter formatting entry
+     * @returns jam::Result::ok() when every frontmatter formatting entry
      *          is valid, or the first failure's result.
      */
-    static juce::Result isFrontmatterFormat (const Model& model);
+    static jam::Result isFrontmatterFormat (const Model& model);
 
+private:
     /**
      * @brief Validates every manifest check in order and returns on the
      *        first failure -- the one driver isValid(const Model&,
@@ -738,12 +743,23 @@ struct Validator : jam::MarkdownValidator
      * @param model            The parsed manifest and its data tables.
      * @param templateDocument The parsed template file the manifest wires
      *                         against.
-     * @returns juce::Result::ok() when every check passes, or the first
+     * @returns jam::Result::ok() when every check passes, or the first
      *          failing check's result.
      */
-    static juce::Result isManifest (const Model& model, const TemplateDocument& templateDocument);
+    static jam::Result isManifest (const Model& model, const TemplateDocument& templateDocument);
 
 private:
+    /**
+     * @brief Returns true when @p text is the canonical decimal form of an integer greater than zero.
+     * @param text  Cell text.
+     * @returns True for a positive integer with no sign, leading zero or space.
+     */
     static bool isPositiveInteger (const jam::String& text) noexcept;
+
+    /**
+     * @brief Returns true when @p text is a number greater than 0 and at most 1, with no surrounding space.
+     * @param text  Cell text.
+     * @returns True for a valid width fraction.
+     */
     static bool isWidthFraction (const jam::String& text) noexcept;
 };

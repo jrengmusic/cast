@@ -1,4 +1,4 @@
-# cast v0.1.0
+# cast v0.0.1
 
 Codegen Annotated Source of Truth
 
@@ -13,7 +13,8 @@ Codegen Annotated Source of Truth
 
 | Platform | Architecture       | Format                            |
 | -------- | ------------------ | --------------------------------- |
-| macOS    | universal          | .pkg (signed, notarized)          |
+| macOS    | arm64              | .pkg (signed, notarized)          |
+| macOS    | x86_64             | .pkg (signed, notarized)          |
 | Windows  | x64                | .exe installer                    |
 | Windows  | arm64              | .exe installer                    |
 

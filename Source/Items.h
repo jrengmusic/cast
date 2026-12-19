@@ -1,5 +1,5 @@
 #pragma once
-#include <JuceHeader.h>
+#include <jam.h>
 #include "Model.h"
 #include "TemplateDocument.h"
 

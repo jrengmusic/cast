@@ -1,22 +1,21 @@
 /**
  * @file main.cpp
  * @brief `cast` CLI entry point: banner/help rendering and dispatch of
- *        the manifest, format, tables, sync, and pack requests.
+ *        the manifest, format, tables, sync, pack, binary, and icon requests.
  */
 
-#include <JuceHeader.h>
+#include <jam.h>
 #include "Processor.h"
 #include "Sync.h"
 #include "Pack.h"
 #include "BinaryDataWriter.h"
+#include "IconFileWriter.h"
 #include "CastApplication.h"
 
-#ifdef _WIN32
+#if JAM_WINDOWS
 #include <io.h>
 #include <fcntl.h>
 #include <windows.h>
-#else
-#include <unistd.h>
 #endif
 
 /// @brief Prints the generated banner rows to stdout.
@@ -37,12 +36,12 @@ static void printError (const jam::String& message)
     fprintf (stderr, "%s%s\n", Toolchain::getTreeGuide (Toolchain::getDepth() > 0 ? 1 : 0).c_str(), (jam::String { ProjectInfo::projectName } + Id::diagnosticSeparator + message).c_str());
 }
 
-static constexpr int flagArgIndex { 1 };///< argv's own index for a flag authored as the first argument.
-static constexpr int postFlagArgIndex { 2 };///< argv's own index for a flag authored after the manifest argument.
-static constexpr int flagOnlyArgumentCount { 2 };///< argc's own value when argv carries a flag and nothing else.
-static constexpr int postFlagArgumentCount { 3 };///< argc's own value when argv carries a manifest and a following flag.
+static constexpr int flagArgIndex { 0 };///< arguments' own index for a flag authored as the first argument.
+static constexpr int postFlagArgIndex { 1 };///< arguments' own index for a flag authored after the manifest argument.
+static constexpr int flagOnlyArgumentCount { 1 };///< arguments' own size when it carries a flag and nothing else.
+static constexpr int postFlagArgumentCount { 2 };///< arguments' own size when it carries a manifest and a following flag.
 static constexpr int invalidFlagValue { -1 };///< The value getFlagValue() returns when the flag's own text does not round-trip as a positive integer.
-static constexpr int absentFlagValue { 0 };///< The value getFlagValue() returns when the flag is absent from argv.
+static constexpr int absentFlagValue { 0 };///< The value getFlagValue() returns when the flag is absent from the arguments.
 
 /**
  * @brief The `--format` flag word.
@@ -114,32 +113,24 @@ static const jam::String& getPackFlag()
     return packFlag;
 }
 
+/**
+ * @brief The `--binary` flag word.
+ * @returns The `--binary` flag text.
+ */
 static const jam::String& getBinaryFlag()
 {
     static const jam::String binaryFlag { jam::String { Id::doubleDash.toStringView() } + Id::binary.toStringView() };
     return binaryFlag;
 }
 
-static const jam::String& getNamespaceFlag()
-{
-    static const jam::String namespaceFlag { jam::String { Id::doubleDash.toStringView() } + Id::namespaceName.toStringView() };
-    return namespaceFlag;
-}
-
-static const jam::String& getHeaderFlag()
-{
-    static const jam::String headerFlag { jam::String { Id::doubleDash.toStringView() } + Id::header.toStringView() };
-    return headerFlag;
-}
-
 /**
- * @brief The `--link` flag word, without its `=\<name\>=\<target\>` value.
- * @returns The `--link` flag text.
+ * @brief The `--icon` flag word.
+ * @returns The `--icon` flag text.
  */
-static const jam::String& getLinkFlag()
+static const jam::String& getIconFlag()
 {
-    static const jam::String linkFlag { jam::String { Id::doubleDash.toStringView() } + Id::link.toStringView() };
-    return linkFlag;
+    static const jam::String iconFlag { jam::String { Id::doubleDash.toStringView() } + Id::icon.toStringView() };
+    return iconFlag;
 }
 
 /**
@@ -206,53 +197,56 @@ static const jam::String& getStandardInputArgument()
 }
 
 /**
- * @brief The integer that follows @p flag in @p argv.
+ * @brief The integer that follows @p flag in @p arguments.
  *
- * @param argc          The argument count.
- * @param argv          The argument vector.
+ * @param arguments     The parsed command-line arguments.
  * @param flag          The flag whose following value is read.
- * @param fallbackValue The value returned when @p flag is absent from @p argv.
+ * @param fallbackValue The value returned when @p flag is absent from @p arguments.
  * @returns The integer following @p flag, @p fallbackValue when @p flag is
  *          absent, or invalidFlagValue when the following text does not
  *          round-trip as a positive integer.
  */
-static int getFlagValue (int argc, char* argv[], const jam::String& flag, int fallbackValue)
+static int getFlagValue (const jam::ArgumentList& arguments, const jam::String& flag, int fallbackValue)
 {
-    for (int index { 0 }; index < argc - 1; ++index)
-        if (jam::String { argv[index] }.compare (flag) == 0)
-        {
-            const jam::String text { argv[index + 1] };
-            const auto value { text.getIntValue() };
+    const auto flagIndex { arguments.indexOfOption (flag) };
 
-            return jam::String { value }.compare (text) == 0 and value > 0 ? value : invalidFlagValue;
-        }
+    if (flagIndex >= 0 and flagIndex + 1 < arguments.size())
+    {
+        const jam::String text { arguments[flagIndex + 1].text };
+        const auto value { text.getIntValue() };
+
+        return jam::String { value }.compare (text) == 0 and value > 0 ? value : invalidFlagValue;
+    }
+
     return fallbackValue;
 }
 
 /**
- * @brief Returns @p argv's own real index at filtered @p position, a
+ * @brief Returns the real index in @p arguments at filtered @p position, a
  *        `--line-wrap value` pair skipped as a single position.
  *
- * @param argc     The argument count.
- * @param argv     The argument vector.
- * @param position The 0-based position among @p argv's own arguments,
- *                  counting a `--line-wrap value` pair once.
- * @returns @p argv's own real index at @p position, or @p argc when
- *          @p argv carries fewer than @p position + 1 filtered arguments.
+ * @param arguments The parsed command-line arguments.
+ * @param position  The 0-based position among @p arguments, counting a
+ *                  `--line-wrap value` pair once.
+ * @returns The real index at @p position, or the size of @p arguments when
+ *          @p arguments carries fewer than @p position + 1 filtered
+ *          arguments.
  */
-static int getArgumentIndex (int argc, char* argv[], int position)
+static int getArgumentIndex (const jam::ArgumentList& arguments, int position)
 {
+    static constexpr int lineWrapPairSize { 2 };
+
     auto filteredPosition { 0 };
     auto index { 0 };
 
-    while (index < argc)
+    while (index < arguments.size())
     {
-        const auto isLineWrapPair { jam::String { argv[index] }.compare (getLineWrapFlag()) == 0
-                                    and index + 1 < argc };
+        const auto isLineWrapPair { arguments[index].text.compare (getLineWrapFlag()) == 0
+                                    and index + 1 < arguments.size() };
 
         if (isLineWrapPair)
         {
-            index += 2;
+            index += lineWrapPairSize;
         }
         else
         {
@@ -263,116 +257,111 @@ static int getArgumentIndex (int argc, char* argv[], int position)
         }
     }
 
-    return argc;
+    return arguments.size();
 }
 
 /**
- * @brief Returns @p argv's own flag-position argument -- the first CLI
+ * @brief Returns the flag-position argument of @p arguments -- the first CLI
  *        argument after the executable name.
  *
- * @param argc The CLI argument count.
- * @param argv The CLI argument vector.
- * @returns @p argv's own flag-position argument, or an empty string when
- *          @p argc declares none.
+ * @param arguments The parsed command-line arguments.
+ * @returns The flag-position argument, or an empty string when
+ *          @p arguments holds none.
  */
-static jam::String getFlagArgument (int argc, char* argv[])
+static jam::String getFlagArgument (const jam::ArgumentList& arguments)
 {
-    const auto index { getArgumentIndex (argc, argv, flagArgIndex) };
-    return index < argc ? jam::String { argv[index] } : jam::String {};
+    const auto index { getArgumentIndex (arguments, flagArgIndex) };
+    return index < arguments.size() ? arguments[index].text : jam::String {};
 }
 
 /**
- * @brief Returns @p argv's own post-flag-position argument -- the CLI
+ * @brief Returns the post-flag-position argument of @p arguments -- the CLI
  *        argument following the flag position.
  *
- * @param argc The CLI argument count.
- * @param argv The CLI argument vector.
- * @returns @p argv's own post-flag-position argument, or an empty string
- *          when @p argc declares none.
+ * @param arguments The parsed command-line arguments.
+ * @returns The post-flag-position argument, or an empty string when
+ *          @p arguments holds none.
  */
-static jam::String getPostFlagArgument (int argc, char* argv[])
+static jam::String getPostFlagArgument (const jam::ArgumentList& arguments)
 {
-    const auto index { getArgumentIndex (argc, argv, postFlagArgIndex) };
-    return index < argc ? jam::String { argv[index] } : jam::String {};
+    const auto index { getArgumentIndex (arguments, postFlagArgIndex) };
+    return index < arguments.size() ? arguments[index].text : jam::String {};
 }
 
 /**
- * @brief Answers whether @p argv declares the @c --format flag, at any
+ * @brief Answers whether @p arguments declares the @c --format flag, at any
  *        position on the line.
  *
- * @param argc The CLI argument count.
- * @param argv The CLI argument vector.
- * @returns @c true when @p argv declares @c --format.
+ * @param arguments The parsed command-line arguments.
+ * @returns @c true when @p arguments declares @c --format.
  */
-static bool isFormatOnly (int argc, char* argv[])
+static bool isFormatOnly (const jam::ArgumentList& arguments)
 {
-    return juce::ArgumentList { argc, argv }.containsOption (getFormatFlag().toJuceString());
+    return arguments.containsOption (getFormatFlag());
 }
 
 /**
- * @brief Answers whether @p argv declares the @c --tables flag, at any
+ * @brief Answers whether @p arguments declares the @c --tables flag, at any
  *        position on the line.
  *
- * @param argc The CLI argument count.
- * @param argv The CLI argument vector.
- * @returns @c true when @p argv declares @c --tables.
+ * @param arguments The parsed command-line arguments.
+ * @returns @c true when @p arguments declares @c --tables.
  */
-static bool isTablesFlag (int argc, char* argv[])
+static bool isTablesFlag (const jam::ArgumentList& arguments)
 {
-    return juce::ArgumentList { argc, argv }.containsOption (getTablesFlag().toJuceString());
+    return arguments.containsOption (getTablesFlag());
 }
 
 /**
- * @brief Answers whether @p argv declares the @c --no-format flag at
+ * @brief Answers whether @p arguments declares the @c --no-format flag at
  *        either the flag or post-flag position.
  *
- * @param argc The CLI argument count.
- * @param argv The CLI argument vector.
- * @returns @c true when @p argv declares @c --no-format.
+ * @param arguments The parsed command-line arguments.
+ * @returns @c true when @p arguments declares @c --no-format.
  */
-static bool isSkipFormat (int argc, char* argv[])
+static bool isSkipFormat (const jam::ArgumentList& arguments)
 {
-    return getFlagArgument (argc, argv).compare (getNoFormatFlag()) == 0
-           or getPostFlagArgument (argc, argv).compare (getNoFormatFlag()) == 0;
+    return getFlagArgument (arguments).compare (getNoFormatFlag()) == 0
+           or getPostFlagArgument (arguments).compare (getNoFormatFlag()) == 0;
 }
 
 /**
- * @brief Returns the argv index the manifest argument sits at -- the
+ * @brief Returns the filtered position of the manifest argument -- the
  *        post-flag position when the flag position declares @c --format
  *        or @c --no-format, the flag position otherwise.
  *
- * @param argc The CLI argument count.
- * @param argv The CLI argument vector.
- * @returns The manifest argument's own argv index.
+ * @param arguments The parsed command-line arguments.
+ * @returns The filtered position of the manifest argument, for
+ *          getArgumentIndex().
  */
-static int getManifestIndex (int argc, char* argv[])
+static int getManifestIndex (const jam::ArgumentList& arguments)
 {
-    const auto flagArgument { getFlagArgument (argc, argv) };
+    const auto flagArgument { getFlagArgument (arguments) };
 
     return (flagArgument.compare (getFormatFlag()) == 0 or flagArgument.compare (getNoFormatFlag()) == 0)
                ? postFlagArgIndex : flagArgIndex;
 }
 
 /**
- * @brief Returns @p argv's own manifest-slot argument -- the CLI argument
- *        naming a manifest path, a toolchain flag, or the version/help
- *        flags -- present only when @p argv carries exactly the post-flag
- *        argument count and getManifestIndex() places it at the flag
- *        position and @p argv does not declare @c --no-format there.
+ * @brief Returns the manifest-slot argument of @p arguments -- the CLI
+ *        argument naming an output directory, a toolchain flag, or the
+ *        version/help flags -- present only when @p arguments carries
+ *        exactly the post-flag argument count, getManifestIndex() places
+ *        the manifest at the flag position, and @p arguments does not
+ *        declare @c --no-format there.
  *
- * @param argc The CLI argument count.
- * @param argv The CLI argument vector.
- * @returns @p argv's own manifest-slot argument, or an empty string when
- *          @p argv declares none.
+ * @param arguments The parsed command-line arguments.
+ * @returns The manifest-slot argument, or an empty string when
+ *          @p arguments declares none.
  */
-static jam::String getManifestArgument (int argc, char* argv[])
+static jam::String getManifestArgument (const jam::ArgumentList& arguments)
 {
-    const auto isExactManifestSlot { getArgumentIndex (argc, argv, postFlagArgIndex) < argc
-                                     and getArgumentIndex (argc, argv, postFlagArgumentCount) == argc
-                                     and getManifestIndex (argc, argv) == flagArgIndex
-                                     and not isSkipFormat (argc, argv) };
+    const auto isExactManifestSlot { getArgumentIndex (arguments, postFlagArgIndex) < arguments.size()
+                                     and getArgumentIndex (arguments, postFlagArgumentCount) == arguments.size()
+                                     and getManifestIndex (arguments) == flagArgIndex
+                                     and not isSkipFormat (arguments) };
 
-    return isExactManifestSlot ? getPostFlagArgument (argc, argv) : jam::String {};
+    return isExactManifestSlot ? getPostFlagArgument (arguments) : jam::String {};
 }
 
 /**
@@ -384,25 +373,24 @@ static jam::String getManifestArgument (int argc, char* argv[])
  */
 static bool isToolchainArgument (const jam::String& manifestArgument)
 {
-    static const jam::Strings reservedFlags { getFormatFlag(), getNoFormatFlag(), getVersionFlag(), getHelpFlag(), getSyncFlag(), getPackFlag(), getBinaryFlag() };
+    static const jam::Strings reservedFlags { getFormatFlag(), getNoFormatFlag(), getVersionFlag(), getHelpFlag(), getSyncFlag(), getPackFlag(), getBinaryFlag(), getIconFlag() };
 
     return manifestArgument.startsWith (Id::doubleDash.toStringView())
            and not reservedFlags.contains (manifestArgument, false);
 }
 
 /**
- * @brief Returns @p argv's own toolchain argument -- its manifest-slot
- *        argument's own text after the double dash, when that argument is
- *        a toolchain selector.
+ * @brief Returns the toolchain argument of @p arguments -- the text of its
+ *        manifest-slot argument after the double dash, when that argument
+ *        is a toolchain selector.
  *
- * @param argc The CLI argument count.
- * @param argv The CLI argument vector.
- * @returns @p argv's own toolchain argument, or an empty string when its
+ * @param arguments The parsed command-line arguments.
+ * @returns The toolchain argument, or an empty string when the
  *          manifest-slot argument is not a toolchain selector.
  */
-static jam::String getToolchainArgument (int argc, char* argv[])
+static jam::String getToolchainArgument (const jam::ArgumentList& arguments)
 {
-    const auto manifestArgument { getManifestArgument (argc, argv) };
+    const auto manifestArgument { getManifestArgument (arguments) };
 
     return isToolchainArgument (manifestArgument)
                ? manifestArgument.substring (std::string_view { Id::doubleDash.toStringView() }.size())
@@ -410,89 +398,85 @@ static jam::String getToolchainArgument (int argc, char* argv[])
 }
 
 /**
- * @brief Returns @p argv's own output directory argument -- its
+ * @brief Returns the output directory argument of @p arguments -- its
  *        manifest-slot argument, when that argument is not a toolchain
  *        selector.
  *
- * @param argc The CLI argument count.
- * @param argv The CLI argument vector.
- * @returns @p argv's own output directory argument, or an empty string
- *          when its manifest-slot argument is a toolchain selector.
+ * @param arguments The parsed command-line arguments.
+ * @returns The output directory argument, or an empty string when the
+ *          manifest-slot argument is a toolchain selector.
  */
-static jam::String getOutputDirectory (int argc, char* argv[])
+static jam::String getOutputDirectory (const jam::ArgumentList& arguments)
 {
-    const auto manifestArgument { getManifestArgument (argc, argv) };
+    const auto manifestArgument { getManifestArgument (arguments) };
 
     return isToolchainArgument (manifestArgument) ? jam::String {} : manifestArgument;
 }
 
 /**
- * @brief Answers whether @p argv declares a manifest argument at the
+ * @brief Answers whether @p arguments declares a manifest argument at the
  *        position getManifestIndex() names.
  *
- * @param argc The CLI argument count.
- * @param argv The CLI argument vector.
+ * @param arguments The parsed command-line arguments.
  * @returns @c true when the manifest argument exists.
  */
-static bool isManifestDeclared (int argc, char* argv[])
+static bool isManifestDeclared (const jam::ArgumentList& arguments)
 {
-    return getArgumentIndex (argc, argv, getManifestIndex (argc, argv)) < argc;
+    return getArgumentIndex (arguments, getManifestIndex (arguments)) < arguments.size();
 }
 
 /**
- * @brief Resolves the manifest argument of @p argv at getManifestIndex()
- *        against the current working directory, then follows a symbolic
- *        link to its target with juce::File::getLinkedTarget().
+ * @brief Resolves the manifest argument of @p arguments at
+ *        getManifestIndex() against the current working directory, then
+ *        follows a symbolic link to its target with
+ *        jam::File::getLinkedTarget().
  *
  * A path that is not a link comes back unchanged on macOS and Linux.
  *
  * @pre isManifestDeclared() is @c true.
  *
- * @param argc The CLI argument count.
- * @param argv The CLI argument vector.
+ * @param arguments The parsed command-line arguments.
  * @returns The resolved manifest file.
  */
-static juce::File getDocumentFile (int argc, char* argv[])
+static jam::File getDocumentFile (const jam::ArgumentList& arguments)
 {
-    const auto manifestIndex { getArgumentIndex (argc, argv, getManifestIndex (argc, argv)) };
+    const auto manifestIndex { getArgumentIndex (arguments, getManifestIndex (arguments)) };
 
-    EXPECT (manifestIndex < argc);
+    EXPECT (manifestIndex < arguments.size());
 
-    return juce::File::getCurrentWorkingDirectory().getChildFile (juce::String::fromUTF8 (argv[manifestIndex])).getLinkedTarget();
+    return jam::File::getCurrentWorkingDirectory().getChildFile (arguments[manifestIndex].text).getLinkedTarget();
 }
 
 /**
- * @brief Answers whether @p argv requests the @c --version flag, either
- *        alone or at the manifest slot.
+ * @brief Answers whether @p arguments requests the @c --version flag,
+ *        either alone or at the manifest slot.
  *
- * @param argc The CLI argument count.
- * @param argv The CLI argument vector.
- * @returns @c true when @p argv requests @c --version.
+ * @param arguments The parsed command-line arguments.
+ * @returns @c true when @p arguments requests @c --version.
  */
-static bool isVersion (int argc, char* argv[])
+static bool isVersion (const jam::ArgumentList& arguments)
 {
-    const auto isFlagOnly { getArgumentIndex (argc, argv, flagArgIndex) < argc
-                            and getArgumentIndex (argc, argv, flagOnlyArgumentCount) == argc };
+    const auto isFlagOnly { getArgumentIndex (arguments, flagArgIndex) < arguments.size()
+                            and getArgumentIndex (arguments, flagOnlyArgumentCount) == arguments.size() };
 
-    return (getFlagArgument (argc, argv).compare (getVersionFlag()) == 0 and isFlagOnly)
-           or getManifestArgument (argc, argv).compare (getVersionFlag()) == 0;
+    return (getFlagArgument (arguments).compare (getVersionFlag()) == 0 and isFlagOnly)
+           or getManifestArgument (arguments).compare (getVersionFlag()) == 0;
 }
 
 /**
- * @brief Answers whether @p argv requests the @c --help flag, either
+ * @brief Answers whether @p arguments requests the @c --help flag, either
  *        alone or at the manifest slot.
  *
- * @param argc The CLI argument count.
- * @param argv The CLI argument vector.
- * @returns @c true when @p argv requests @c --help.
+ * @param arguments The parsed command-line arguments.
+ * @returns @c true when @p arguments requests @c --help.
  */
-static bool isHelp (int argc, char* argv[])
+static bool isHelp (const jam::ArgumentList& arguments)
 {
-    const auto isFlagOnly { getArgumentIndex (argc, argv, flagArgIndex) < argc
-                            and getArgumentIndex (argc, argv, flagOnlyArgumentCount) == argc };
+    const auto isFlagOnly { getArgumentIndex (arguments, flagArgIndex) < arguments.size()
+                            and getArgumentIndex (arguments, flagOnlyArgumentCount) == arguments.size() };
 
-    return (getFlagArgument (argc, argv).compare (getHelpFlag()) == 0 and isFlagOnly)
-           or getManifestArgument (argc, argv).compare (getHelpFlag()) == 0;
+    return (getFlagArgument (arguments).compare (getHelpFlag()) == 0 and isFlagOnly)
+           or getManifestArgument (arguments).compare (getHelpFlag()) == 0;
 }
 
 /**
@@ -511,31 +495,24 @@ static void writeVersion()
 }
 
 /**
- * @brief Whether stdout is a terminal -- the success line prints only then.
- * @returns @c true when stdout is a TTY.
- */
-static bool isTerminalOutput() noexcept
-{
-#ifdef _WIN32
-    return _isatty (_fileno (stdout)) != 0;
-#else
-    return isatty (fileno (stdout)) != 0;
-#endif
-}
-
-/**
  * @brief Prints `cast: done` to stdout when stdout is a terminal.
  */
 static void printDone()
 {
-    if (isTerminalOutput())
+    if (CastApplication::isTerminalOutput())
     {
         const auto doneLine { jam::String { ProjectInfo::projectName } + Id::diagnosticSeparator + text::Diagnostics::done };
         printf ("%s%s\n", Toolchain::getTreeGuide (Toolchain::getDepth() > 0 ? 1 : 0).c_str(), doneLine.c_str());
     }
 }
 
-static int printResult (const juce::Result& result)
+/**
+ * @brief Calls printDone() on success, or prints the error message of @p result.
+ *
+ * @param result The result of a lane.
+ * @returns 0 when @p result is ok, otherwise 1.
+ */
+static int printResult (const jam::Result& result)
 {
     if (result.wasOk())
     {
@@ -543,7 +520,7 @@ static int printResult (const juce::Result& result)
         return 0;
     }
 
-    printError (jam::String { result.getErrorMessage() });
+    printError (result.getErrorMessage());
     return 1;
 }
 
@@ -552,18 +529,18 @@ static int printResult (const juce::Result& result)
  *        exists directly under @p directory.
  *
  * @param directory The directory searched for a style file.
- * @returns The matching style file, or an empty juce::File when neither
+ * @returns The matching style file, or an empty jam::File when neither
  *          name exists under @p directory.
  */
-static juce::File getStyleFile (const juce::File& directory)
+static jam::File getStyleFile (const jam::File& directory)
 {
     static const jam::Strings styleNames { files::castFormat, files::castFormatAlternate };
 
     for (const auto& name : styleNames)
-        if (const auto file { directory.getChildFile (name.toJuceString()) }; file.existsAsFile())
+        if (const auto file { directory.getChildFile (name) }; file.existsAsFile())
             return file;
 
-    return juce::File {};
+    return jam::File {};
 }
 
 /**
@@ -578,9 +555,9 @@ static juce::File getStyleFile (const juce::File& directory)
  * @returns @p stylePath's own file when @p stylePath is not empty,
  *          @p searchedStyleFile otherwise.
  */
-static juce::File getStyleFile (const jam::String& stylePath, const juce::File& searchedStyleFile)
+static jam::File getStyleFile (const jam::String& stylePath, const jam::File& searchedStyleFile)
 {
-    return stylePath.isNotEmpty() ? juce::File::getCurrentWorkingDirectory().getChildFile (stylePath.toJuceString()) : searchedStyleFile;
+    return stylePath.isNotEmpty() ? jam::File::getCurrentWorkingDirectory().getChildFile (stylePath) : searchedStyleFile;
 }
 
 /**
@@ -591,9 +568,9 @@ static juce::File getStyleFile (const jam::String& stylePath, const juce::File& 
  *          value, or an empty string for @c --style=file or an absent
  *          flag.
  */
-static jam::String getStylePath (const juce::ArgumentList& arguments)
+static jam::String getStylePath (const jam::ArgumentList& arguments)
 {
-    return jam::String { arguments.getValueForOption (getStyleFlag().toJuceString()) }.from (getStyleFilePrefix(), false);
+    return jam::String { arguments.getValueForOption (getStyleFlag()) }.from (getStyleFilePrefix(), false);
 }
 
 /**
@@ -603,9 +580,9 @@ static jam::String getStylePath (const juce::ArgumentList& arguments)
  * @returns The @c --assume-filename value, or an empty string when
  *          @p arguments declares none.
  */
-static jam::String getAssumeFilename (const juce::ArgumentList& arguments)
+static jam::String getAssumeFilename (const jam::ArgumentList& arguments)
 {
-    return jam::String { arguments.getValueForOption (getAssumeFilenameFlag().toJuceString()) };
+    return jam::String { arguments.getValueForOption (getAssumeFilenameFlag()) };
 }
 
 /**
@@ -614,9 +591,9 @@ static jam::String getAssumeFilename (const juce::ArgumentList& arguments)
  * @param arguments The parsed command-line arguments.
  * @returns @c true when @p arguments declares @c -i.
  */
-static bool isInPlace (const juce::ArgumentList& arguments)
+static bool isInPlace (const jam::ArgumentList& arguments)
 {
-    return arguments.containsOption (getInPlaceFlag().toJuceString());
+    return arguments.containsOption (getInPlaceFlag());
 }
 
 /**
@@ -631,7 +608,7 @@ static bool isInPlace (const juce::ArgumentList& arguments)
  * @returns The first unknown option's own text, or an empty string when
  *          every option is accepted.
  */
-static jam::String getUnknownFlag (const juce::ArgumentList& arguments, const jam::Strings& flags)
+static jam::String getUnknownFlag (const jam::ArgumentList& arguments, const jam::Strings& flags)
 {
     static const jam::String styleFileFlag { getStyleFlag() + static_cast<char> (Chars::equals) + Id::file.toStringView() };
 
@@ -672,14 +649,10 @@ static bool isStandardInput (const jam::String& input)
  * @returns @p arguments' own input arguments, in authored order, or the
  *          stdin argument alone when none is authored.
  */
-static jam::Strings getInputFiles (const juce::ArgumentList& arguments)
+static jam::Strings getInputFiles (const jam::ArgumentList& arguments)
 {
     jam::Strings files;
-    auto lineWrapIndex { invalidFlagValue };
-
-    for (int index { 0 }; index < arguments.size(); ++index)
-        if (jam::String { arguments[index].text }.compare (getLineWrapFlag()) == 0)
-            lineWrapIndex = index;
+    const auto lineWrapIndex { arguments.indexOfOption (getLineWrapFlag()) };
 
     for (int index { 0 }; index < arguments.size(); ++index)
     {
@@ -690,11 +663,11 @@ static jam::Strings getInputFiles (const juce::ArgumentList& arguments)
             const auto argument { arguments[index] };
 
             if (not argument.isOption())
-                files.add (jam::String { argument.text });
+                files.add (argument.text);
         }
     }
 
-    if (files.size() == 0)
+    if (files.isEmpty())
         files.add (getStandardInputArgument());
 
     return files;
@@ -703,16 +676,16 @@ static jam::Strings getInputFiles (const juce::ArgumentList& arguments)
 /**
  * @brief Reads stdin to end of stream, in binary mode on Windows.
  *
- * @returns juce::Result::ok() paired with stdin's own decoded text, or a
+ * @returns jam::Result::ok() paired with stdin's own decoded text, or a
  *          failure naming the read error paired with an empty string.
  */
-static std::pair<juce::Result, jam::String> getStandardInputText()
+static std::pair<jam::Result, jam::String> getStandardInputText()
 {
-#ifdef _WIN32
+#if JAM_WINDOWS
     _setmode (_fileno (stdin), _O_BINARY);
 #endif
 
-    juce::MemoryOutputStream output;
+    jam::MemoryOutputStream output;
     std::array<char, BUFSIZ> buffer {};
     auto bytesRead { fread (buffer.data(), 1, buffer.size(), stdin) };
 
@@ -723,9 +696,9 @@ static std::pair<juce::Result, jam::String> getStandardInputText()
     }
 
     if (ferror (stdin) != 0)
-        return { juce::Result::fail (text::Diagnostics::failStandardInput), {} };
+        return { jam::Result::fail (text::Diagnostics::failStandardInput), {} };
 
-    return { juce::Result::ok(),
+    return { jam::Result::ok(),
         output.getDataSize() > 0
             ? jam::String { static_cast<const char*> (output.getData()), output.getDataSize() }
             : jam::String {} };
@@ -738,18 +711,18 @@ static std::pair<juce::Result, jam::String> getStandardInputText()
  *
  * @param input             One input argument: a file path or the stdin argument.
  * @param standardInputText The stdin read result, read once by
- *                          getProcessedTexts() before dispatch.
+ *                          applyToProcessors() before dispatch.
  * @returns For the stdin argument, @p standardInputText. Otherwise
- *          juce::Result::ok() paired with the text that
- *          juce::File::loadFileAsString() returns for the file.
+ *          jam::Result::ok() paired with the text that
+ *          jam::File::loadFileAsString() returns for the file.
  */
-static std::pair<juce::Result, jam::String> getInputText (const jam::String& input, const std::pair<juce::Result, jam::String>& standardInputText)
+static std::pair<jam::Result, jam::String> getInputText (const jam::String& input, const std::pair<jam::Result, jam::String>& standardInputText)
 {
     if (isStandardInput (input))
         return standardInputText;
 
-    const juce::File inputFile { juce::File::getCurrentWorkingDirectory().getChildFile (input.toJuceString()) };
-    return { juce::Result::ok(), jam::String { inputFile.loadFileAsString() } };
+    const jam::File inputFile { jam::File::getCurrentWorkingDirectory().getChildFile (input) };
+    return { jam::Result::ok(), inputFile.loadFileAsString() };
 }
 
 /**
@@ -758,25 +731,25 @@ static std::pair<juce::Result, jam::String> getInputText (const jam::String& inp
  *        stdin argument.
  *
  * @param name One candidate name to check.
- * @returns juce::Result::ok() when @p name qualifies, or a failure naming
+ * @returns jam::Result::ok() when @p name qualifies, or a failure naming
  *          @p name.
  */
-static juce::Result isFound (const jam::String& name)
+static jam::Result isFound (const jam::String& name)
 {
     const auto found { name.isEmpty() or isStandardInput (name)
-                       or juce::File::getCurrentWorkingDirectory().getChildFile (name.toJuceString()).existsAsFile() };
+                       or jam::File::getCurrentWorkingDirectory().getChildFile (name).existsAsFile() };
 
-    return found ? juce::Result::ok() : juce::Result::fail ((jam::String { text::Diagnostics::failNotFound } + Id::diagnosticSeparator + name).toJuceString());
+    return found ? jam::Result::ok() : jam::Result::fail (jam::String { text::Diagnostics::failNotFound } + Id::diagnosticSeparator + name);
 }
 
 /**
  * @brief Answers whether every one of @p names qualifies per isFound().
  *
  * @param names The candidate names to check.
- * @returns juce::Result::ok() when every name qualifies, or a failure
+ * @returns jam::Result::ok() when every name qualifies, or a failure
  *          naming the first one that does not.
  */
-static juce::Result isFound (const jam::Strings& names)
+static jam::Result isFound (const jam::Strings& names)
 {
     for (const auto& name : names)
     {
@@ -786,7 +759,7 @@ static juce::Result isFound (const jam::Strings& names)
             return result;
     }
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
 /**
@@ -794,11 +767,9 @@ static juce::Result isFound (const jam::Strings& names)
  *        the reflow widths it declares and a formatter built from them,
  *        then invokes @p function with both.
  *
- * @pre The JUCE GUI initialiser scope is open.
- *
  * @tparam Function A callable invoked as
  *                  @c function(formatter,reflowWidths), returning a
- *                  juce::Result.
+ *                  jam::Result.
  * @param lineWrap  The @c --line-wrap value, read once by main(); used
  *                  when positive, the style's own line wrap otherwise.
  * @param styleFile The style file to parse and validate.
@@ -808,7 +779,7 @@ static juce::Result isFound (const jam::Strings& names)
  *          failure.
  */
 template <typename Function>
-static juce::Result runStyled (int lineWrap, const juce::File& styleFile, Function&& function)
+static jam::Result applyStyle (int lineWrap, const jam::File& styleFile, Function&& function)
 {
     const auto style { Model::load (styleFile) };
     const auto result { Validator::isFormat (*style) };
@@ -853,16 +824,14 @@ static void printBannerAndHelp()
  * @returns @c 0 when every run step succeeds, or @c 1 after printing the
  *          first failure's error message.
  */
-static int runDocument (int lineWrap, const juce::File& documentFile, bool skipFormat,
+static int runDocument (int lineWrap, const jam::File& documentFile, bool skipFormat,
     const jam::String& outputDirectory, const jam::String& toolchainArgument)
 {
-    juce::ScopedJuceInitialiser_GUI libraryInitialiser;
-
-    const auto result { runStyled (lineWrap, Processor::getNearestStyleFile (documentFile.getParentDirectory()),
+    const auto result { applyStyle (lineWrap, Processor::getNearestStyleFile (documentFile.getParentDirectory()),
         [&documentFile, skipFormat, &outputDirectory, &toolchainArgument]
         (const jam::MarkdownWriter& formatter, jam::HashMap<jam::Identifier, double> reflowWidths)
         {
-            Processor processor { jam::String { documentFile.loadFileAsString() }, documentFile, std::move (reflowWidths) };
+            Processor processor { documentFile.loadFileAsString(), documentFile, std::move (reflowWidths) };
 
             if (skipFormat)
                 return processor.generate (outputDirectory, toolchainArgument);
@@ -882,43 +851,14 @@ static int runDocument (int lineWrap, const juce::File& documentFile, bool skipF
  * @param documentFile The manifest file that was not found.
  * @returns @c 1.
  */
-static int runDocumentNotFound (const juce::File& documentFile)
+static int runDocumentNotFound (const jam::File& documentFile)
 {
     printBannerAndHelp();
-    printError (jam::String { text::Diagnostics::failNotFound } + Id::diagnosticSeparator + jam::String { documentFile.getFileName() });
+    printError (jam::String { text::Diagnostics::failNotFound } + Id::diagnosticSeparator + documentFile.getFileName());
     return 1;
 }
 
 static constexpr int syncRootCount { 2 };///< The number of positional root arguments a `--sync` invocation takes.
-
-/**
- * @brief Answers whether @p argv requests @c --sync at the flag position.
- *
- * @param argc The CLI argument count.
- * @param argv The CLI argument vector.
- * @returns @c true when @p argv declares @c --sync.
- */
-static bool isSyncFlag (int argc, char* argv[])
-{
-    return getFlagArgument (argc, argv).compare (getSyncFlag()) == 0;
-}
-
-/**
- * @brief Answers whether @p argv requests @c --pack at the flag position.
- *
- * @param argc The CLI argument count.
- * @param argv The CLI argument vector.
- * @returns @c true when @p argv declares @c --pack.
- */
-static bool isPackFlag (int argc, char* argv[])
-{
-    return getFlagArgument (argc, argv).compare (getPackFlag()) == 0;
-}
-
-static bool isBinaryFlag (int argc, char* argv[])
-{
-    return getFlagArgument (argc, argv).compare (getBinaryFlag()) == 0;
-}
 
 /**
  * @brief Validates every one of @p files against its own resolved style,
@@ -937,24 +877,25 @@ static bool isBinaryFlag (int argc, char* argv[])
  */
 static int runFormatValidation (int lineWrap, const jam::Strings& files, const jam::String& stylePath)
 {
-    const auto workingDirectory { juce::File::getCurrentWorkingDirectory() };
+    const auto workingDirectory { jam::File::getCurrentWorkingDirectory() };
 
     for (const auto& name : files)
     {
-        const auto file { workingDirectory.getChildFile (name.toJuceString()).getLinkedTarget() };
+        const auto file { workingDirectory.getChildFile (name).getLinkedTarget() };
         const auto directory { file.getParentDirectory() };
         const auto styleFile { getStyleFile (stylePath, Processor::getNearestStyleFile (directory)) };
 
-        const auto formatResult { runStyled (lineWrap, styleFile,
+        const auto formatResult { applyStyle (lineWrap, styleFile,
             [&file] (const jam::MarkdownWriter& formatter, jam::HashMap<jam::Identifier, double> reflowWidths)
             {
-                Processor processor { jam::String { file.loadFileAsString() }, file, std::move (reflowWidths) };
-                return processor.getText (formatter).first;
+                Processor processor { file.loadFileAsString(), file, std::move (reflowWidths) };
+                const auto [processResult, canonicalText] { processor.getText (formatter) };
+                return processResult;
             }) };
 
         if (not formatResult.wasOk())
         {
-            printError (jam::String { formatResult.getErrorMessage() });
+            printError (formatResult.getErrorMessage());
             return 1;
         }
     }
@@ -974,23 +915,23 @@ static int runFormatValidation (int lineWrap, const jam::Strings& files, const j
  * @param stylePath An explicit @c --style=file:\<path\> path, or an empty
  *                  string to resolve each file's own nearest style file.
  * @param files     The files to reformat in place.
- * @returns juce::Result::ok() when every file reformats successfully, or
+ * @returns jam::Result::ok() when every file reformats successfully, or
  *          the first failure.
  */
-static juce::Result runFormatWrite (int lineWrap, const jam::String& stylePath, const jam::Strings& files)
+static jam::Result runFormatWrite (int lineWrap, const jam::String& stylePath, const jam::Strings& files)
 {
-    const auto workingDirectory { juce::File::getCurrentWorkingDirectory() };
+    const auto workingDirectory { jam::File::getCurrentWorkingDirectory() };
 
     for (const auto& name : files)
     {
-        const auto file { workingDirectory.getChildFile (name.toJuceString()).getLinkedTarget() };
+        const auto file { workingDirectory.getChildFile (name).getLinkedTarget() };
         const auto directory { file.getParentDirectory() };
         const auto styleFile { getStyleFile (stylePath, Processor::getNearestStyleFile (directory)) };
 
-        const auto formatResult { runStyled (lineWrap, styleFile,
+        const auto formatResult { applyStyle (lineWrap, styleFile,
             [&file] (const jam::MarkdownWriter& formatter, jam::HashMap<jam::Identifier, double> reflowWidths)
             {
-                Processor processor { jam::String { file.loadFileAsString() }, file, std::move (reflowWidths) };
+                Processor processor { file.loadFileAsString(), file, std::move (reflowWidths) };
                 return processor.format (formatter);
             }) };
 
@@ -998,7 +939,7 @@ static juce::Result runFormatWrite (int lineWrap, const jam::String& stylePath, 
             return formatResult;
     }
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
 /**
@@ -1012,10 +953,8 @@ static juce::Result runFormatWrite (int lineWrap, const jam::String& stylePath, 
  * @returns @c 0 when every file reformats successfully, or @c 1 after
  *          printing the first failure's error message.
  */
-static int runFormatInPlace (int lineWrap, const juce::ArgumentList& arguments, const jam::Strings& files)
+static int runFormatInPlace (int lineWrap, const jam::ArgumentList& arguments, const jam::Strings& files)
 {
-    juce::ScopedJuceInitialiser_GUI libraryInitialiser;
-
     const auto stylePath { getStylePath (arguments) };
     const auto filesFound { isFound (files) };
     const auto styleFound { isFound (stylePath) };
@@ -1027,14 +966,14 @@ static int runFormatInPlace (int lineWrap, const juce::ArgumentList& arguments, 
 
         if (const auto writeResult { runFormatWrite (lineWrap, stylePath, files) }; not writeResult.wasOk())
         {
-            printError (jam::String { writeResult.getErrorMessage() });
+            printError (writeResult.getErrorMessage());
             return 1;
         }
 
         return 0;
     }
 
-    printError (jam::String { filesFound.wasOk() ? styleFound.getErrorMessage() : filesFound.getErrorMessage() });
+    printError (filesFound.wasOk() ? styleFound.getErrorMessage() : filesFound.getErrorMessage());
     return 1;
 }
 
@@ -1051,7 +990,7 @@ static int runFormatInPlace (int lineWrap, const juce::ArgumentList& arguments, 
  *
  * @tparam Function A callable invoked as
  *                  @c getText(processor,formatter,file), returning
- *                  std::pair<juce::Result, juce::String>. @c file is the
+ *                  std::pair<jam::Result, jam::String>. @c file is the
  *                  origin for stdin, and @p input as authored otherwise.
  * @param lineWrap       The @c --line-wrap value, read once by main(); used
  *                       when positive, the style's own line wrap otherwise.
@@ -1063,7 +1002,7 @@ static int runFormatInPlace (int lineWrap, const juce::ArgumentList& arguments, 
  * @param input          One input argument: a file path or the stdin
  *                       argument.
  * @param standardInputText The stdin read result, read once by
- *                          getProcessedTexts() before dispatch. A stdin input
+ *                          applyToProcessors() before dispatch. A stdin input
  *                          uses it. A file input does not.
  * @param getText        The callable invoked once the Processor is built.
  * @returns The result of the style, the input read, or @p getText, paired
@@ -1071,16 +1010,16 @@ static int runFormatInPlace (int lineWrap, const juce::ArgumentList& arguments, 
  *          style or the input read fails.
  */
 template <typename Function>
-static std::pair<juce::Result, jam::String> getProcessedText (int lineWrap, const jam::String& stylePath,
-    const jam::String& assumeFilename, const jam::String& input, const std::pair<juce::Result, jam::String>& standardInputText, Function&& getText)
+static std::pair<jam::Result, jam::String> applyToProcessor (int lineWrap, const jam::String& stylePath,
+    const jam::String& assumeFilename, const jam::String& input, const std::pair<jam::Result, jam::String>& standardInputText, Function&& getText)
 {
-    const auto workingDirectory { juce::File::getCurrentWorkingDirectory() };
-    const auto assumedFile { workingDirectory.getChildFile (assumeFilename.toJuceString()) };
-    const auto inputFile { workingDirectory.getChildFile (input.toJuceString()).getLinkedTarget() };
-    const auto documentFile { isStandardInput (input) ? (assumeFilename.isNotEmpty() ? assumedFile : workingDirectory.getChildFile (files::standardInput.toString().toJuceString())) : inputFile };
+    const auto workingDirectory { jam::File::getCurrentWorkingDirectory() };
+    const auto assumedFile { workingDirectory.getChildFile (assumeFilename) };
+    const auto inputFile { workingDirectory.getChildFile (input).getLinkedTarget() };
+    const auto documentFile { isStandardInput (input) ? (assumeFilename.isNotEmpty() ? assumedFile : workingDirectory.getChildFile (files::standardInput.toString())) : inputFile };
     jam::String outputText;
 
-    const auto result { runStyled (lineWrap, getStyleFile (stylePath, Processor::getNearestStyleFile (documentFile.getParentDirectory())),
+    const auto result { applyStyle (lineWrap, getStyleFile (stylePath, Processor::getNearestStyleFile (documentFile.getParentDirectory())),
         [&input, &standardInputText, &documentFile, &outputText, &getText] (const jam::MarkdownWriter& formatter, jam::HashMap<jam::Identifier, double> reflowWidths)
         {
             const auto [textResult, text] { getInputText (input, standardInputText) };
@@ -1088,7 +1027,7 @@ static std::pair<juce::Result, jam::String> getProcessedText (int lineWrap, cons
             if (textResult.wasOk())
             {
                 Processor processor { text, documentFile, std::move (reflowWidths) };
-                const auto [processResult, processedText] { getText (processor, formatter, isStandardInput (input) ? jam::String { documentFile.getFileName() } : input) };
+                const auto [processResult, processedText] { getText (processor, formatter, isStandardInput (input) ? documentFile.getFileName() : input) };
                 outputText = processedText;
                 return processResult;
             }
@@ -1109,7 +1048,7 @@ static std::pair<juce::Result, jam::String> getProcessedText (int lineWrap, cons
  */
 static void writeTexts (const jam::Array<jam::String, jam::CriticalSection>& texts, std::string_view separator)
 {
-#ifdef _WIN32
+#if JAM_WINDOWS
     _setmode (_fileno (stdout), _O_BINARY);
 #endif
 
@@ -1124,31 +1063,29 @@ static void writeTexts (const jam::Array<jam::String, jam::CriticalSection>& tex
 }
 
 /**
- * @brief Runs getProcessedText() over every one of @p files and collects the
+ * @brief Runs applyToProcessor() over every one of @p files and collects the
  *        texts, once every file and any explicit style path exist.
  *
- * Opens its own JUCE GUI initialiser scope. When @p files names the stdin
+ * When @p files names the stdin
  * argument, stdin is read once on the calling thread before dispatch. The
  * per-input work runs in parallel through Jobs::run(). Each job writes only
  * its own slot of the text array and of the failure array, so the texts keep
  * input order. On failure, the result is the first failure by input order,
  * paired with an empty list.
  *
- * @tparam Function The callable passed through to getProcessedText().
+ * @tparam Function The callable passed through to applyToProcessor().
  * @param lineWrap  The @c --line-wrap value, read once by main().
  * @param arguments The parsed command-line arguments, read for @c --style
  *                  and @c --assume-filename.
  * @param files     The inputs to process, in order.
- * @param getText   The callable passed through to getProcessedText().
- * @returns juce::Result::ok() paired with one text per input, in order, or
+ * @param getText   The callable passed through to applyToProcessor().
+ * @returns jam::Result::ok() paired with one text per input, in order, or
  *          the first failure paired with an empty list.
  */
 template <typename Function>
-static std::pair<juce::Result, jam::Array<jam::String, jam::CriticalSection>> getProcessedTexts (int lineWrap, const juce::ArgumentList& arguments,
+static std::pair<jam::Result, jam::Array<jam::String, jam::CriticalSection>> applyToProcessors (int lineWrap, const jam::ArgumentList& arguments,
     const jam::Strings& files, Function&& getText)
 {
-    juce::ScopedJuceInitialiser_GUI libraryInitialiser;
-
     const auto stylePath { getStylePath (arguments) };
     const auto assumeFilename { getAssumeFilename (arguments) };
     const auto filesFound { isFound (files) };
@@ -1157,7 +1094,7 @@ static std::pair<juce::Result, jam::Array<jam::String, jam::CriticalSection>> ge
 
     if (filesFound.wasOk() and styleFound.wasOk())
     {
-        const auto standardInputText { files.contains (getStandardInputArgument(), false) ? getStandardInputText() : std::pair { juce::Result::ok(), jam::String {} } };
+        const auto standardInputText { files.contains (getStandardInputArgument(), false) ? getStandardInputText() : std::pair { jam::Result::ok(), jam::String {} } };
         jam::Array<jam::String, jam::CriticalSection> processFailures;
         processedTexts.resize (files.size());
         processFailures.resize (files.size());
@@ -1165,16 +1102,16 @@ static std::pair<juce::Result, jam::Array<jam::String, jam::CriticalSection>> ge
         Jobs::run (files.size(),
             [&files, &stylePath, &assumeFilename, &standardInputText, &processedTexts, &processFailures, &getText, lineWrap] (int index)
             {
-                const auto [processResult, text] { getProcessedText (lineWrap, stylePath, assumeFilename, files.at (index), standardInputText, getText) };
+                const auto [processResult, text] { applyToProcessor (lineWrap, stylePath, assumeFilename, files.at (index), standardInputText, getText) };
                 processedTexts.at (index) = text;
-                processFailures.at (index) = jam::String { processResult.getErrorMessage() };
+                processFailures.at (index) = processResult.getErrorMessage();
             });
 
         for (const auto& error : processFailures)
             if (error.isNotEmpty())
-                return { juce::Result::fail (error.toJuceString()), decltype (processedTexts) {} };
+                return { jam::Result::fail (error), decltype (processedTexts) {} };
 
-        return { juce::Result::ok(), std::move (processedTexts) };
+        return { jam::Result::ok(), std::move (processedTexts) };
     }
 
     return { filesFound.wasOk() ? styleFound : filesFound, decltype (processedTexts) {} };
@@ -1195,9 +1132,9 @@ static std::pair<juce::Result, jam::Array<jam::String, jam::CriticalSection>> ge
  * @returns @c 0 when every input renders successfully, or @c 1 after
  *          printing the first failure's error message.
  */
-static int runFormatOutput (int lineWrap, const juce::ArgumentList& arguments, const jam::Strings& files)
+static int runFormatOutput (int lineWrap, const jam::ArgumentList& arguments, const jam::Strings& files)
 {
-    const auto [formatResult, texts] { getProcessedTexts (lineWrap, arguments, files,
+    const auto [formatResult, texts] { applyToProcessors (lineWrap, arguments, files,
         [] (const Processor& processor, const jam::MarkdownWriter& formatter, const jam::String&)
         { return processor.getText (formatter); }) };
 
@@ -1207,7 +1144,7 @@ static int runFormatOutput (int lineWrap, const juce::ArgumentList& arguments, c
         return 0;
     }
 
-    printError (jam::String { formatResult.getErrorMessage() });
+    printError (formatResult.getErrorMessage());
     return 1;
 }
 
@@ -1216,22 +1153,20 @@ static int runFormatOutput (int lineWrap, const juce::ArgumentList& arguments, c
  *        in-place stdin request, then runs runFormatInPlace() or
  *        runFormatOutput() per @c -i.
  *
- * @param argc     The CLI argument count.
- * @param argv     The CLI argument vector.
- * @param lineWrap The @c --line-wrap value, read once by main().
+ * @param arguments The parsed command-line arguments.
+ * @param lineWrap  The @c --line-wrap value, read once by main().
  * @returns @c 0 when the selected run succeeds, or @c 1 after printing
  *          the first failure's error message.
  */
-static int runFormat (int argc, char* argv[], int lineWrap)
+static int runFormat (const jam::ArgumentList& arguments, int lineWrap)
 {
     static const jam::Strings formatFlags { getFormatFlag(), getInPlaceFlag(), getLineWrapFlag() };
 
-    const juce::ArgumentList arguments { argc, argv };
     const auto unknownFlag { getUnknownFlag (arguments, formatFlags) };
 
     if (unknownFlag.isEmpty())
     {
-        const auto files { getInputFiles (arguments) };
+        const auto files (getInputFiles (arguments));
         const auto isInPlaceInput { isInPlace (arguments) and files.contains (getStandardInputArgument(), false) };
 
         if (not isInPlaceInput)
@@ -1252,7 +1187,7 @@ static int runFormat (int argc, char* argv[], int lineWrap)
  *
  * The output is the per-input JSON objects, comma-separated, inside one
  * pair of brackets, followed by a newline. The style still resolves through
- * runStyled(), because its reflow widths tell the Model which column rows
+ * applyStyle(), because its reflow widths tell the Model which column rows
  * to join into one value. The JSON callable does not use the formatter.
  *
  * @param arguments The parsed command-line arguments, read for @c --style
@@ -1261,9 +1196,9 @@ static int runFormat (int argc, char* argv[], int lineWrap)
  * @returns @c 0 when every input renders successfully, or @c 1 after
  *          printing the first failure's error message.
  */
-static int runTablesOutput (const juce::ArgumentList& arguments, const jam::Strings& files)
+static int runTablesOutput (const jam::ArgumentList& arguments, const jam::Strings& files)
 {
-    const auto [tablesResult, texts] { getProcessedTexts (absentFlagValue, arguments, files,
+    const auto [tablesResult, texts] { applyToProcessors (absentFlagValue, arguments, files,
         [] (const Processor& processor, const jam::MarkdownWriter&, const jam::String& file)
         { return processor.getText (JsonWriter {}, file); }) };
 
@@ -1276,7 +1211,7 @@ static int runTablesOutput (const juce::ArgumentList& arguments, const jam::Stri
         return 0;
     }
 
-    printError (jam::String { tablesResult.getErrorMessage() });
+    printError (tablesResult.getErrorMessage());
     return 1;
 }
 
@@ -1285,16 +1220,14 @@ static int runTablesOutput (const juce::ArgumentList& arguments, const jam::Stri
  *        @c --tables grammar, then runs runTablesOutput() over
  *        getInputFiles().
  *
- * @param argc The CLI argument count.
- * @param argv The CLI argument vector.
+ * @param arguments The parsed command-line arguments.
  * @returns @c 0 when the tables run succeeds, or @c 1 after printing the
  *          first failure's error message.
  */
-static int runTables (int argc, char* argv[])
+static int runTables (const jam::ArgumentList& arguments)
 {
     static const jam::Strings tablesFlags { getTablesFlag() };
 
-    const juce::ArgumentList arguments { argc, argv };
     const auto unknownFlag { getUnknownFlag (arguments, tablesFlags) };
 
     if (unknownFlag.isEmpty())
@@ -1305,9 +1238,8 @@ static int runTables (int argc, char* argv[])
 }
 
 /**
- * @brief Runs Sync between @p sourceRoot and @p targetRoot, under a
- *        scoped JUCE GUI initialiser and the framework's shared-instance
- *        stamp, resolving @p stylePath or the target's own sync style
+ * @brief Runs Sync between @p sourceRoot and @p targetRoot, resolving
+ *        @p stylePath or the target's own sync style
  *        file, and prints the resulting error to stderr on failure.
  *
  * @param lineWrap   The @c --line-wrap value, read once by main().
@@ -1318,23 +1250,21 @@ static int runTables (int argc, char* argv[])
  * @returns @c 0 when the sync run succeeds, or @c 1 after printing the
  *          failure's error message.
  */
-static int runSync (int lineWrap, const juce::File& sourceRoot, const juce::File& targetRoot, const jam::String& stylePath)
+static int runSync (int lineWrap, const jam::File& sourceRoot, const jam::File& targetRoot, const jam::String& stylePath)
 {
-    juce::ScopedJuceInitialiser_GUI libraryInitialiser;
-
-    const auto styleFile { getStyleFile (stylePath, getStyleFile (targetRoot.getChildFile (files::castDirectory.toString().toJuceString()))) };
+    const auto styleFile { getStyleFile (stylePath, getStyleFile (targetRoot.getChildFile (files::castDirectory.toString()))) };
     const auto found { isFound (stylePath) };
 
     if (found.wasOk())
     {
-        const auto result { runStyled (lineWrap, styleFile,
+        const auto result { applyStyle (lineWrap, styleFile,
             [&sourceRoot, &targetRoot] (const jam::MarkdownWriter& formatter, const jam::HashMap<jam::Identifier, double>&)
             { return Sync::run (sourceRoot, targetRoot, formatter); }) };
 
         return printResult (result);
     }
 
-    printError (jam::String { found.getErrorMessage() });
+    printError (found.getErrorMessage());
     return 1;
 }
 
@@ -1344,287 +1274,109 @@ static int runSync (int lineWrap, const juce::File& sourceRoot, const juce::File
  *        removed first -- then dispatches to runSync(), or reports the
  *        arity fatal on stderr.
  *
- * @param argc     The CLI argument count.
- * @param argv     The CLI argument vector.
- * @param lineWrap The @c --line-wrap value, read once by main().
+ * @param arguments The parsed command-line arguments.
+ * @param lineWrap  The @c --line-wrap value, read once by main().
  * @returns @c 0 when the sync run succeeds, or @c 1 after printing the
  *          arity fatal or the sync run's own failure.
  */
-static int runSyncArguments (int argc, char* argv[], int lineWrap)
+static int runSyncArguments (const jam::ArgumentList& arguments, int lineWrap)
 {
-    juce::ArgumentList arguments { argc, argv };
-    const jam::String styleValue { arguments.getValueForOption (getStyleFlag().toJuceString()) };
-    const auto stylePath { getStylePath (arguments) };
-    const auto isStyleValid { not arguments.containsOption (getStyleFlag().toJuceString())
+    jam::ArgumentList syncArguments (arguments);
+    const jam::String styleValue { syncArguments.getValueForOption (getStyleFlag()) };
+    const auto stylePath { getStylePath (syncArguments) };
+    const auto isStyleValid { not syncArguments.containsOption (getStyleFlag())
                               or (styleValue.startsWith (getStyleFilePrefix()) and stylePath.isNotEmpty()) };
 
-    arguments.removeOptionIfFound (getSyncFlag().toJuceString());
-    arguments.removeValueForOption (getStyleFlag().toJuceString());
+    syncArguments.removeOptionIfFound (getSyncFlag());
+    syncArguments.removeValueForOption (getStyleFlag());
 
-    if (isStyleValid and arguments.size() == syncRootCount and not arguments[0].isOption() and not arguments[1].isOption())
-        return runSync (lineWrap, arguments[0].resolveAsFile(), arguments[1].resolveAsFile(), stylePath);
+    if (isStyleValid and syncArguments.size() == syncRootCount and not syncArguments[0].isOption() and not syncArguments[1].isOption())
+        return runSync (lineWrap, syncArguments[0].resolveAsFile(), syncArguments[1].resolveAsFile(), stylePath);
 
     printError (getSyncFlag() + Id::diagnosticSeparator + text::Diagnostics::failSyncArguments);
     return 1;
 }
 
-static constexpr int packArchiveCount { 1 };///< The number of leading positional paths a `--pack` invocation uses for the archive.
-
 /**
- * @brief Returns the arguments of @p arguments that are not options, in
- *        authored order.
- *
- * The first path is the archive. Each path after it belongs to a row.
+ * @brief Runs the @c --binary lane and prints its failure to stderr.
  *
  * @param arguments The parsed command-line arguments.
- * @returns The arguments without a leading dash, program name excluded.
+ * @returns @c 0 when BinaryDataWriter::toDirectory() succeeds, or @c 1 after
+ *          printing its failure.
  */
-static jam::Strings getPositionalPaths (const juce::ArgumentList& arguments)
+static int runBinaryArguments (const jam::ArgumentList& arguments)
 {
-    jam::Strings paths;
-
-    for (const auto& argument : arguments.arguments)
-        if (not argument.isOption())
-            paths.add (jam::String { argument.text });
-
-    return paths;
+    return printResult (BinaryDataWriter::toDirectory (arguments));
 }
 
 /**
- * @brief Answers whether every @c --link of @p arguments is well formed.
- *
- * A @c --link is well formed when it follows an item path, is the only
- * @c --link of that item, and has a non-empty name and a non-empty target
- * in its @c \<name\>=\<target\> value.
+ * @brief Runs the @c --icon lane and prints its failure to stderr.
  *
  * @param arguments The parsed command-line arguments.
- * @returns @c true when every @c --link is well formed.
+ * @returns @c 0 when IconFileWriter::toFile() succeeds, or @c 1 after
+ *          printing its failure.
  */
-static bool isLinkValid (const juce::ArgumentList& arguments)
+static int runIconArguments (const jam::ArgumentList& arguments)
 {
-    const auto linkSeparator { jam::String::charToString (Chars::equals) };
-    int pathCount { 0 };
-    bool isRowLinked { false };
-
-    for (const auto& argument : arguments.arguments)
-    {
-        if (not argument.isOption())
-        {
-            ++pathCount;
-            isRowLinked = false;
-        }
-        else if (argument.isLongOption (getLinkFlag().toJuceString()))
-        {
-            const jam::String value { argument.getLongOptionValue() };
-
-            if (pathCount <= packArchiveCount or isRowLinked
-                or value.upTo (linkSeparator, false).isEmpty()
-                or value.from (linkSeparator, false).isEmpty()) return false;
-
-            isRowLinked = true;
-        }
-    }
-
-    return true;
+    return printResult (IconFileWriter::toFile (arguments));
 }
 
 /**
- * @brief Returns the rows of @p arguments, flat.
- *
- * Each path after the archive adds one row of Pack::tripleSize values: the
- * item path, the link name, and the link target. The link name and the link
- * target are empty when the item has no @c --link.
- *
- * @param arguments The parsed command-line arguments. Every @c --link is
- *                  well formed.
- * @returns The rows, flat.
+ * @brief Returns true when stdin is an interactive terminal and stdout is a
+ *        terminal, so a manifest run opens the terminal view.
  */
-static jam::Strings getPackRows (const juce::ArgumentList& arguments)
+static bool shouldRunConsole()
 {
-    EXPECT (isLinkValid (arguments));
-
-    const auto linkSeparator { jam::String::charToString (Chars::equals) };
-    jam::Strings rows;
-    int pathCount { 0 };
-
-    for (const auto& argument : arguments.arguments)
-    {
-        if (not argument.isOption())
-        {
-            ++pathCount;
-
-            if (pathCount > packArchiveCount)
-            {
-                rows.add (jam::String { argument.text });
-                rows.add ({});
-                rows.add ({});
-            }
-        }
-        else if (argument.isLongOption (getLinkFlag().toJuceString()))
-        {
-            const jam::String value { argument.getLongOptionValue() };
-            const auto rowStart { (rows.size() / Pack::tripleSize - 1) * Pack::tripleSize };
-
-            rows.set (rowStart + Pack::linkNameOffset, value.upTo (linkSeparator, false));
-            rows.set (rowStart + Pack::linkTargetOffset, value.from (linkSeparator, false));
-        }
-    }
-
-    return rows;
+    return CastApplication::isInteractiveInput() and CastApplication::isTerminalOutput();
 }
 
 /**
- * @brief Runs Pack::toArchive() under a scoped JUCE GUI initialiser and
- *        the framework's shared-instance stamp, and prints the resulting
- *        error to stderr on failure.
+ * @brief Dispatches the version, help, format, or manifest request of
+ *        @p arguments.
  *
- * @param arguments The parsed command-line arguments.
- * @param archive   The archive to write.
- * @param triples   The rows, flat: item path, link name, link target for
- *                  each row.
- * @returns @c 0 when the pack succeeds, or @c 1 after printing the
- *          failure's error message.
- */
-static int runPack (const juce::ArgumentList& arguments, const juce::File& archive, const jam::Strings& triples)
-{
-    juce::ScopedJuceInitialiser_GUI libraryInitialiser;
-
-    const auto result { Pack::toArchive (arguments, archive, triples) };
-
-    return printResult (result);
-}
-
-/**
- * @brief Answers @c --pack's own arity requirement -- one archive path and
- *        at least one item, each item with at most one well-formed
- *        @c --link=\<name\>=\<target\> -- and its layout options requirement
- *        -- an integer value for each -- then dispatches to runPack(), or
- *        reports the failure on stderr.
- *
- * The arity fails when no archive or no item is given, when a @c --link
- * precedes the first item, when one item has a second @c --link, or when a
- * @c --link has an empty name or an empty target.
- *
- * @param argc The CLI argument count.
- * @param argv The CLI argument vector.
- * @returns @c 0 when the pack succeeds, or @c 1 after printing the arity
- *          fatal, the layout value fatal, or the pack's own failure.
- */
-static int runPackArguments (int argc, char* argv[])
-{
-    const juce::ArgumentList arguments { argc, argv };
-    const auto paths { getPositionalPaths (arguments) };
-
-    if (paths.size() > packArchiveCount and isLinkValid (arguments))
-    {
-        if (BinaryWriter::isLayoutValid (arguments))
-        {
-            const auto archive { juce::File::getCurrentWorkingDirectory().getChildFile (paths.at (0).toJuceString()) };
-
-            return runPack (arguments, archive, getPackRows (arguments));
-        }
-
-        printError (getPackFlag() + Id::diagnosticSeparator + text::Diagnostics::failFlagValue);
-        return 1;
-    }
-
-    printError (getPackFlag() + Id::diagnosticSeparator + text::Diagnostics::failPackArguments);
-    return 1;
-}
-
-static int runBinary (const juce::File& outputDirectory, const jam::String& namespaceName, const jam::String& headerName, const juce::Array<juce::File>& inputFiles)
-{
-    const auto result { BinaryDataWriter::toDirectory (outputDirectory, namespaceName, headerName, inputFiles) };
-
-    return printResult (result);
-}
-
-static int runBinaryArguments (int argc, char* argv[])
-{
-    static constexpr int binaryOutputDirectoryCount { 1 };
-    const juce::ArgumentList arguments { argc, argv };
-    const auto paths (getPositionalPaths (arguments));
-
-    if (paths.size() > binaryOutputDirectoryCount)
-    {
-        const auto cwd { juce::File::getCurrentWorkingDirectory() };
-        const auto outputDirectory { cwd.getChildFile (paths.at (0).toJuceString()) };
-        juce::Array<juce::File> inputFiles;
-
-        for (int index { binaryOutputDirectoryCount }; index < paths.size(); ++index)
-            inputFiles.add (cwd.getChildFile (paths.at (index).toJuceString()));
-
-        const jam::String namespaceOption { arguments.getValueForOption (getNamespaceFlag().toJuceString()) };
-        const jam::String headerOption { arguments.getValueForOption (getHeaderFlag().toJuceString()) };
-        const jam::String namespaceName { namespaceOption.isEmpty() ? jam::String { BinaryDataWriter::defaultNamespace } : namespaceOption };
-        const jam::String headerName { headerOption.isEmpty() ? jam::String { BinaryDataWriter::defaultHeader } : headerOption };
-
-        return runBinary (outputDirectory, namespaceName, headerName, inputFiles);
-    }
-
-    printError (getBinaryFlag() + Id::diagnosticSeparator + text::Diagnostics::failBinaryArguments);
-    return 1;
-}
-
-/**
- * @brief Dispatches @p argv's own version, help, format, or document
- *        request.
- *
- * When @p argv declares no manifest, prints the banner and the guide and
- * returns @c 0, the same as the help request. A declared manifest that does
- * not exist goes to runDocumentNotFound(). main() dispatches the pack, sync,
+ * A manifest that exists runs in CastApplication when shouldRunConsole()
+ * is true, and through runDocument() otherwise. A declared manifest that
+ * does not exist goes to runDocumentNotFound(). When @p arguments declares
+ * no manifest, prints the banner and the help text and returns @c 0, the
+ * same as the help request. main() dispatches the pack, binary, icon, sync,
  * and tables requests before this function is reached.
  *
- * @param argc     The CLI argument count.
- * @param argv     The CLI argument vector.
- * @param lineWrap The @c --line-wrap value, read once by main().
+ * @param argc      The CLI argument count, passed to CastApplication::run().
+ * @param argv      The CLI argument vector, passed to CastApplication::run().
+ * @param arguments The parsed command-line arguments.
+ * @param lineWrap  The @c --line-wrap value, read once by main().
  * @returns @c 0 when the selected dispatch succeeds, or @c 1 after
  *          printing its own failure.
  */
-static bool shouldRunConsole (int argc, char* argv[])
+static int runCommandLine (int argc, char* argv[], const jam::ArgumentList& arguments, int lineWrap)
 {
-    return CastApplication::isInteractiveInput()
-           and isTerminalOutput()
-           and not CastApplication::isHeadlessEnvironment()
-           and isManifestDeclared (argc, argv)
-           and not isVersion (argc, argv)
-           and not isHelp (argc, argv)
-           and not isFormatOnly (argc, argv)
-           and not isPackFlag (argc, argv)
-           and not isSyncFlag (argc, argv)
-           and not isTablesFlag (argc, argv)
-           and getDocumentFile (argc, argv).existsAsFile();
-}
-
-static int runCommandLine (int argc, char* argv[], int lineWrap)
-{
-    if (isVersion (argc, argv))
+    if (isVersion (arguments))
     {
         writeVersion();
         return 0;
     }
 
-    if (isHelp (argc, argv))
+    if (isHelp (arguments))
     {
         printBannerAndHelp();
         return 0;
     }
 
-    if (isFormatOnly (argc, argv))
-        return runFormat (argc, argv, lineWrap);
+    if (isFormatOnly (arguments))
+        return runFormat (arguments, lineWrap);
 
-    if (isManifestDeclared (argc, argv))
+    if (isManifestDeclared (arguments))
     {
-        const auto documentFile { getDocumentFile (argc, argv) };
+        const auto documentFile { getDocumentFile (arguments) };
 
         if (documentFile.existsAsFile())
         {
-            const auto skipFormat { isSkipFormat (argc, argv) };
-            const auto outputDirectory { getOutputDirectory (argc, argv) };
-            const auto toolchainArgument { getToolchainArgument (argc, argv) };
+            const auto skipFormat { isSkipFormat (arguments) };
+            const auto outputDirectory { getOutputDirectory (arguments) };
+            const auto toolchainArgument { getToolchainArgument (arguments) };
 
-            if (shouldRunConsole (argc, argv))
-                return CastApplication::run (argc, argv, { documentFile, skipFormat, outputDirectory, toolchainArgument, lineWrap });
+            if (shouldRunConsole())
+                return CastApplication::run (argc, argv, documentFile, skipFormat, outputDirectory, toolchainArgument, lineWrap);
 
             return runDocument (lineWrap, documentFile, skipFormat, outputDirectory, toolchainArgument);
         }
@@ -1636,28 +1388,47 @@ static int runCommandLine (int argc, char* argv[], int lineWrap)
     return 0;
 }
 
+/**
+ * @brief Dispatches the command line: the @c --pack, @c --binary, @c --icon
+ *        and @c --sync lanes, the tables request, or runCommandLine().
+ *
+ * @param argc Argument count.
+ * @param argv Argument vector.
+ * @returns The exit code of the lane, or 1 for an invalid @c --line-wrap value.
+ */
 int main (int argc, char* argv[])
 {
-#ifdef _WIN32
+    static const jam::Function::Map<jam::String, jam::Function::pointerCapacity, int (const jam::ArgumentList&, int)> flagLanes {
+        []()
+        {
+            jam::Function::Map<jam::String, jam::Function::pointerCapacity, int (const jam::ArgumentList&, int)> lanes;
+
+            lanes.add (getPackFlag(), [] (const jam::String&, const jam::ArgumentList& arguments, int) { return printResult (Pack::toArchive (arguments)); });
+            lanes.add (getBinaryFlag(), [] (const jam::String&, const jam::ArgumentList& arguments, int) { return runBinaryArguments (arguments); });
+            lanes.add (getIconFlag(), [] (const jam::String&, const jam::ArgumentList& arguments, int) { return runIconArguments (arguments); });
+            lanes.add (getSyncFlag(), [] (const jam::String&, const jam::ArgumentList& arguments, int lineWrap) { return runSyncArguments (arguments, lineWrap); });
+
+            return lanes;
+        }()
+    };
+
+#if JAM_WINDOWS
     SetConsoleOutputCP (CP_UTF8);
 #endif
 
-    const auto lineWrap { getFlagValue (argc, argv, getLineWrapFlag(), absentFlagValue) };
+    const jam::ArgumentList arguments { argc, argv };
+    const auto lineWrap { getFlagValue (arguments, getLineWrapFlag(), absentFlagValue) };
 
-    if (isPackFlag (argc, argv))
-        return runPackArguments (argc, argv);
+    const auto flag { getFlagArgument (arguments) };
 
-    if (isBinaryFlag (argc, argv))
-        return runBinaryArguments (argc, argv);
+    if (flagLanes.contains (flag))
+        return flagLanes.get (flag, arguments, lineWrap);
 
-    if (isSyncFlag (argc, argv))
-        return runSyncArguments (argc, argv, lineWrap);
-
-    if (isTablesFlag (argc, argv))
-        return runTables (argc, argv);
+    if (isTablesFlag (arguments))
+        return runTables (arguments);
 
     if (lineWrap != invalidFlagValue)
-        return runCommandLine (argc, argv, lineWrap);
+        return runCommandLine (argc, argv, arguments, lineWrap);
 
     printError (text::Diagnostics::failFlagValue);
     return 1;

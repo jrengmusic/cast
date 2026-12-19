@@ -1,118 +1,133 @@
 #include "PropertyListWriter.h"
 
-juce::MemoryBlock PropertyListWriter::getPropertyList (const juce::NamedValueSet& properties)
+jam::MemoryBlock PropertyListWriter::getPropertyList (const jam::HashMap<jam::String, jam::PropertyValue>& properties)
 {
     constexpr int dictMarker { 0xd0 };
-    const auto count { properties.size() };
-    jassert (2 * count + 1 < oneByteLimit);
+    const auto count { static_cast<int> (properties.size()) };
+    EXPECT (2 * count + 1 < oneByteLimit);
 
-    juce::MemoryOutputStream list;
-    juce::MemoryOutputStream table;
-    const auto addObject = [&list, &table] (const juce::var& object)
+    jam::MemoryBlock encodedList;
+    jam::MemoryOutputStream list (encodedList, false);
+    jam::MemoryBlock encodedTable;
+    jam::MemoryOutputStream table (encodedTable, false);
+    const auto addObject { [&list, &table] (const jam::PropertyValue& object)
     {
         table.writeShortBigEndian (static_cast<short> (list.getDataSize()));
         list << getObject (object);
-    };
+    } };
 
-    list << propertyListMagic;
+    list.writeText (text::Tokens::propertyListMagic);
     table.writeShortBigEndian (static_cast<short> (list.getDataSize()));
     list << getMarker (dictMarker, count);
 
     for (int ref { 1 }; ref <= 2 * count; ++ref) list.writeByte (static_cast<char> (ref));
-    for (const auto& property : properties) addObject (property.name.toString());
-    for (const auto& property : properties) addObject (property.value);
+    for (const auto& [propertyName, propertyValue] : properties) addObject (propertyName);
+    for (const auto& [propertyName, propertyValue] : properties) addObject (propertyValue);
 
-    const auto tableOffset { static_cast<juce::int64> (list.getDataSize()) };
-    list << table.getMemoryBlock();
+    const auto tableOffset { static_cast<int64_t> (list.getDataSize()) };
+    list << encodedTable;
     list << getTrailer (2 * count + 1, tableOffset);
-    return list.getMemoryBlock();
+    return encodedList;
 }
 
-juce::MemoryBlock PropertyListWriter::getObject (const juce::var& value)
+jam::MemoryBlock PropertyListWriter::getObject (const jam::PropertyValue& value)
 {
     static constexpr int falseMarker { 0x08 };
     static constexpr int trueMarker { 0x09 };
-    static const std::array<std::pair<bool (*) (const juce::var&), juce::MemoryBlock (*) (const juce::var&)>, 3> encodings {
-        { { [] (const juce::var& candidate) { return candidate.isBool(); },
-            [] (const juce::var& boolean)
-            {
-                const auto marker { static_cast<char> (boolean ? trueMarker : falseMarker) };
-                return juce::MemoryBlock (&marker, 1);
-            } },
-          { [] (const juce::var& candidate) { return candidate.isString(); },
-            [] (const juce::var& text) { return getString (text.toString()); } },
-          { [] (const juce::var& candidate) { return candidate.isBinaryData(); },
-            [] (const juce::var& bytes) { return getData (*bytes.getBinaryData()); } } }
-    };
 
-    for (const auto& [isType, encode] : encodings)
-        if (isType (value)) return encode (value);
+    return std::visit ([] (const auto& alternative) -> jam::MemoryBlock
+    {
+        using Alternative = std::decay_t<decltype (alternative)>;
 
-    return getNumber (value);
+        if constexpr (std::is_same_v<Alternative, bool>)
+        {
+            const auto marker { static_cast<char> (alternative ? trueMarker : falseMarker) };
+            return jam::MemoryBlock (&marker, 1);
+        }
+
+        if constexpr (std::is_same_v<Alternative, int>)
+            return getNumber (alternative);
+
+        if constexpr (std::is_same_v<Alternative, double>)
+            return getNumber (alternative);
+
+        if constexpr (std::is_same_v<Alternative, jam::String>)
+            return getString (alternative);
+
+        if constexpr (std::is_same_v<Alternative, jam::MemoryBlock>)
+            return getData (alternative);
+
+        EXPECT_FALSE;
+        return jam::MemoryBlock {};
+    }, value);
 }
 
-juce::MemoryBlock PropertyListWriter::getNumber (const juce::var& value)
+jam::MemoryBlock PropertyListWriter::getNumber (int value)
 {
     constexpr int intMarker { 0x10 };
     constexpr int shortIntMarker { 0x11 };
-    constexpr int realMarker { 0x23 };
 
-    juce::MemoryOutputStream number;
+    EXPECT (value >= 0 and value < twoByteLimit);
 
-    if (value.isInt())
+    jam::MemoryBlock encoded;
+    jam::MemoryOutputStream number (encoded, false);
+
+    if (value < oneByteLimit)
     {
-        const auto integer { static_cast<int> (value) };
-        jassert (integer >= 0 and integer < twoByteLimit);
-
-        if (integer < oneByteLimit)
-        {
-            number.writeByte (static_cast<char> (intMarker));
-            number.writeByte (static_cast<char> (integer));
-        }
-        else
-        {
-            number.writeByte (static_cast<char> (shortIntMarker));
-            number.writeShortBigEndian (static_cast<short> (integer));
-        }
+        number.writeByte (static_cast<char> (intMarker));
+        number.writeByte (static_cast<char> (value));
     }
     else
     {
-        number.writeByte (static_cast<char> (realMarker));
-        number.writeDoubleBigEndian (static_cast<double> (value));
+        number.writeByte (static_cast<char> (shortIntMarker));
+        number.writeShortBigEndian (static_cast<short> (value));
     }
 
-    return number.getMemoryBlock();
+    return encoded;
 }
 
-juce::MemoryBlock PropertyListWriter::getString (const juce::String& text)
+jam::MemoryBlock PropertyListWriter::getNumber (double value)
+{
+    constexpr int realMarker { 0x23 };
+
+    jam::MemoryBlock encoded;
+    jam::MemoryOutputStream number (encoded, false);
+    number.writeByte (static_cast<char> (realMarker));
+    number.writeDoubleBigEndian (value);
+    return encoded;
+}
+
+jam::MemoryBlock PropertyListWriter::getString (const jam::String& text)
 {
     constexpr int stringMarker { 0x50 };
 
-    jassert (juce::CharPointer_ASCII::isValidString (text.toRawUTF8(), static_cast<int> (text.getNumBytesAsUTF8()))
-             and text.length() < twoByteLimit);
+    EXPECT (jam::Codec::Ascii::isValid (text) and text.length() < twoByteLimit);
 
-    juce::MemoryOutputStream string;
+    jam::MemoryBlock encoded;
+    jam::MemoryOutputStream string (encoded, false);
     string << getMarker (stringMarker, text.length());
-    string << text.toRawUTF8();
-    return string.getMemoryBlock();
+    string << text;
+    return encoded;
 }
 
-juce::MemoryBlock PropertyListWriter::getData (const juce::MemoryBlock& bytes)
+jam::MemoryBlock PropertyListWriter::getData (const jam::MemoryBlock& bytes)
 {
     constexpr int dataMarker { 0x40 };
 
     const auto length { static_cast<int> (bytes.getSize()) };
-    jassert (length < twoByteLimit);
+    EXPECT (length < twoByteLimit);
 
-    juce::MemoryOutputStream data;
+    jam::MemoryBlock encoded;
+    jam::MemoryOutputStream data (encoded, false);
     data << getMarker (dataMarker, length);
     data << bytes;
-    return data.getMemoryBlock();
+    return encoded;
 }
 
-juce::MemoryBlock PropertyListWriter::getMarker (int typeMarker, int length)
+jam::MemoryBlock PropertyListWriter::getMarker (int typeMarker, int length)
 {
-    juce::MemoryOutputStream marker;
+    jam::MemoryBlock encoded;
+    jam::MemoryOutputStream marker (encoded, false);
 
     if (length < maxShortLength)
     {
@@ -124,21 +139,22 @@ juce::MemoryBlock PropertyListWriter::getMarker (int typeMarker, int length)
         marker << getNumber (length);
     }
 
-    return marker.getMemoryBlock();
+    return encoded;
 }
 
-juce::MemoryBlock PropertyListWriter::getTrailer (int objectCount, juce::int64 tableOffset)
+jam::MemoryBlock PropertyListWriter::getTrailer (int objectCount, int64_t tableOffset)
 {
     constexpr size_t trailerPadding { 6 };
     constexpr int offsetIntSize { 2 };
     constexpr int objectRefSize { 1 };
 
-    juce::MemoryOutputStream trailer;
+    jam::MemoryBlock encoded;
+    jam::MemoryOutputStream trailer (encoded, false);
     trailer.writeRepeatedByte (0, trailerPadding);
     trailer.writeByte (static_cast<char> (offsetIntSize));
     trailer.writeByte (static_cast<char> (objectRefSize));
     trailer.writeInt64BigEndian (objectCount);
     trailer.writeInt64BigEndian (0);
     trailer.writeInt64BigEndian (tableOffset);
-    return trailer.getMemoryBlock();
+    return encoded;
 }

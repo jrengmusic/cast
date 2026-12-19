@@ -14,7 +14,7 @@
                          FOR YOUR EYES ONLY, DO NOT EDIT
 ********************************************************************************/
 
-#include <JuceHeader.h>
+#include <jam.h>
 #include "Generated.h"
 
 namespace Id
@@ -48,6 +48,8 @@ namespace Id
     const jam::Identifier pack              { "pack" };
     const jam::Identifier binary            { "binary" };
     const jam::Identifier header            { "header" };
+    const jam::Identifier icns              { "icns" };
+    const jam::Identifier ico               { "ico" };
     const jam::Identifier namespaceName     { "namespace" };
     const jam::Identifier rowSpacing        { "row-spacing" };
     const jam::Identifier syncBoundary      { "boundary" };
@@ -84,7 +86,7 @@ namespace Id
     const jam::Identifier toFileName        { "to file name" };
     const jam::Identifier toHex             { "to hex" };
     const jam::Identifier toKebab           { "to kebab" };
-    const jam::Identifier tokenModule       { "module" };
+    const jam::Identifier tokenModule       { "modules" };
     const jam::Identifier toolchain         { "toolchain" };
     const jam::Identifier toLiteral         { "to literal" };
     const jam::Identifier toPascal          { "to pascal" };
@@ -125,10 +127,11 @@ const jam::Identifier castFormat          { ".cast-format" };
 const jam::Identifier castFormatAlternate { "_cast-format" };
 const jam::Identifier castHelp            { "HELP.frame" };
 const jam::Identifier castOutput          { "cast-output.md" };
+const jam::Identifier configDirectory     { ".config" };
 const jam::Identifier standardInput       { "<stdin>" };
 const jam::Identifier parameters          { "parameters.md" };
 const jam::Identifier settings            { "settings.md" };
-const jam::Identifier userModulesInfo     { "user-modules-info.md" };
+const jam::Identifier modulesInfo         { "modules.md" };
 
 /**______________________________END OF NAMESPACE______________________________*/
 }// namespace files
@@ -153,6 +156,13 @@ const jam::HashMap<jam::String, jam::String> manifestSyntax
     { "bunfig.toml",    ".toml" },
     { "Cargo.toml",     ".toml" },
     { "go.mod",         ".mod" },
+};
+const jam::HashMap<jam::String, jam::String> datePatterns
+{
+    { "yyyy", "%Y" },
+    { "yy",   "%y" },
+    { "mm",   "%m" },
+    { "dd",   "%d" },
 };
 
 /**______________________________END OF NAMESPACE______________________________*/

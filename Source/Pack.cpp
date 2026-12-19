@@ -1,5 +1,5 @@
 #include "Pack.h"
-#if JUCE_MAC
+#if JAM_MAC
 #include <copyfile.h>
 #endif
 
@@ -9,22 +9,28 @@ const jam::String& Pack::getBackgroundFlag()
     return backgroundFlag;
 }
 
-juce::Result Pack::toArchive (const juce::ArgumentList& arguments, const juce::File& archive, const jam::Strings& triples)
+const jam::String& Pack::getLinkFlag()
 {
-    jassert (triples.size() > 0 and triples.size() % tripleSize == 0);
+    static const jam::String linkFlag { jam::String { Id::doubleDash.toStringView() } + Id::link.toStringView() };
+    return linkFlag;
+}
 
-    static const jam::Function::Map<jam::String, jam::Function::pointerCapacity, juce::Result (const juce::ArgumentList&, const juce::File&, const juce::Array<juce::File>&, const jam::Strings&)> archiveFormats {
+jam::Result Pack::toArchive (const jam::ArgumentList& arguments, const jam::File& archive, const jam::Strings& triples)
+{
+    EXPECT (triples.size() > 0 and triples.size() % tripleSize == 0);
+
+    static const jam::Function::Map<jam::String, jam::Function::pointerCapacity, jam::Result (const jam::ArgumentList&, const jam::File&, const jam::Array<jam::File>&, const jam::Strings&)> archiveFormats {
         []()
         {
-            jam::Function::Map<jam::String, jam::Function::pointerCapacity, juce::Result (const juce::ArgumentList&, const juce::File&, const juce::Array<juce::File>&, const jam::Strings&)> formats;
+            jam::Function::Map<jam::String, jam::Function::pointerCapacity, jam::Result (const jam::ArgumentList&, const jam::File&, const jam::Array<jam::File>&, const jam::Strings&)> formats;
 
             formats.add (Id::zip,
-                [] (const jam::String&, const juce::ArgumentList& arguments, const juce::File& archive, const juce::Array<juce::File>& items, const jam::Strings& triples)
+                [] (const jam::String&, const jam::ArgumentList& arguments, const jam::File& archive, const jam::Array<jam::File>& items, const jam::Strings& triples)
                 {
                     return toZip (arguments, archive, items, triples);
                 });
             formats.add (Id::dmg,
-                [] (const jam::String&, const juce::ArgumentList& arguments, const juce::File& archive, const juce::Array<juce::File>& items, const jam::Strings& triples)
+                [] (const jam::String&, const jam::ArgumentList& arguments, const jam::File& archive, const jam::Array<jam::File>& items, const jam::Strings& triples)
                 {
                     return toDmg (arguments, archive, items, triples);
                 });
@@ -36,8 +42,7 @@ juce::Result Pack::toArchive (const juce::ArgumentList& arguments, const juce::F
     const jam::String extension { archive.getFileExtension().substring (1) };
 
     if (not archiveFormats.contains (extension))
-        return juce::Result::fail ((jam::String { archive.getFullPathName() } + Id::diagnosticSeparator
-                                    + text::Diagnostics::failArchiveExtension).toJuceString());
+        return jam::Result::fail (archive.getFullPathName() + Id::diagnosticSeparator + text::Diagnostics::failArchiveExtension);
 
     const auto items (getItems (triples));
     const auto found { isFound (arguments, items) };
@@ -48,19 +53,100 @@ juce::Result Pack::toArchive (const juce::ArgumentList& arguments, const juce::F
                : unique;
 }
 
-juce::Array<juce::File> Pack::getItems (const jam::Strings& triples)
+jam::Result Pack::toArchive (const jam::ArgumentList& arguments)
 {
-    juce::Array<juce::File> items;
+    const auto paths (arguments.getPositionalArguments());
+
+    if (paths.size() > packArchiveCount and isLinkValid (arguments))
+    {
+        if (BinaryWriter::isLayoutValid (arguments))
+        {
+            const auto archive { jam::File::getCurrentWorkingDirectory().getChildFile (paths.at (0)) };
+
+            return toArchive (arguments, archive, getPackRows (arguments));
+        }
+
+        return jam::Result::fail (jam::String { Id::doubleDash.toStringView() } + Id::pack.toStringView() + Id::diagnosticSeparator + text::Diagnostics::failFlagValue);
+    }
+
+    return jam::Result::fail (jam::String { Id::doubleDash.toStringView() } + Id::pack.toStringView() + Id::diagnosticSeparator + text::Diagnostics::failPackArguments);
+}
+
+bool Pack::isLinkValid (const jam::ArgumentList& arguments)
+{
+    const auto linkSeparator { jam::String::charToString (Chars::equals) };
+    int pathCount { 0 };
+    bool isRowLinked { false };
+
+    for (const auto& argument : arguments.arguments)
+    {
+        if (not argument.isOption())
+        {
+            ++pathCount;
+            isRowLinked = false;
+        }
+        else if (argument.isLongOption (getLinkFlag()))
+        {
+            const jam::String value { argument.getLongOptionValue() };
+
+            if (pathCount <= packArchiveCount or isRowLinked
+                or value.upTo (linkSeparator, false).isEmpty()
+                or value.from (linkSeparator, false).isEmpty()) return false;
+
+            isRowLinked = true;
+        }
+    }
+
+    return true;
+}
+
+jam::Strings Pack::getPackRows (const jam::ArgumentList& arguments)
+{
+    EXPECT (isLinkValid (arguments));
+
+    const auto linkSeparator { jam::String::charToString (Chars::equals) };
+    jam::Strings rows;
+    int pathCount { 0 };
+
+    for (const auto& argument : arguments.arguments)
+    {
+        if (not argument.isOption())
+        {
+            ++pathCount;
+
+            if (pathCount > packArchiveCount)
+            {
+                rows.add (argument.text);
+                rows.add ({});
+                rows.add ({});
+            }
+        }
+        else if (argument.isLongOption (getLinkFlag()))
+        {
+            const jam::String value { argument.getLongOptionValue() };
+            const auto rowStart { (rows.size() / Pack::tripleSize - 1) * Pack::tripleSize };
+
+            rows.set (rowStart + Pack::linkNameOffset, value.upTo (linkSeparator, false));
+            rows.set (rowStart + Pack::linkTargetOffset, value.from (linkSeparator, false));
+        }
+    }
+
+    return rows;
+}
+
+jam::Array<jam::File> Pack::getItems (const jam::Strings& triples)
+{
+    jam::Array<jam::File> items;
 
     for (int row { 0 }; row < triples.size() / tripleSize; ++row)
-        items.add (juce::File::getCurrentWorkingDirectory().getChildFile (triples.at (row * tripleSize).toJuceString()));
+        items.add (jam::File::getCurrentWorkingDirectory().getChildFile (triples.at (row * tripleSize)));
 
     return items;
 }
 
-juce::File Pack::getBackground (const juce::ArgumentList& arguments)
+jam::File Pack::getBackground (const jam::ArgumentList& arguments)
 {
-    return juce::File::getCurrentWorkingDirectory().getChildFile (arguments.getValueForOption (getBackgroundFlag().toJuceString()));
+    return jam::File::getCurrentWorkingDirectory().getChildFile (arguments.getValueForOption (getBackgroundFlag()));
 }
 
 jam::String Pack::getLinkName (const jam::Strings& triples, int row)
@@ -78,33 +164,31 @@ bool Pack::hasLink (const jam::Strings& triples, int row)
     return getLinkName (triples, row).isNotEmpty() and getLinkTarget (triples, row).isNotEmpty();
 }
 
-juce::Result Pack::isFound (const juce::ArgumentList& arguments, const juce::Array<juce::File>& items)
+jam::Result Pack::isFound (const jam::ArgumentList& arguments, const jam::Array<jam::File>& items)
 {
     for (const auto& item : items)
         if (not item.exists())
-            return juce::Result::fail ((jam::String { item.getFullPathName() } + Id::diagnosticSeparator
-                                        + text::Diagnostics::failNotFound).toJuceString());
+            return jam::Result::fail (item.getFullPathName() + Id::diagnosticSeparator + text::Diagnostics::failNotFound);
 
-    if (arguments.containsOption (getBackgroundFlag().toJuceString()))
+    if (arguments.containsOption (getBackgroundFlag()))
     {
         const auto background { getBackground (arguments) };
 
         return background.existsAsFile()
-                   ? juce::Result::ok()
-                   : juce::Result::fail ((jam::String { background.getFullPathName() } + Id::diagnosticSeparator
-                                          + text::Diagnostics::failNotFound).toJuceString());
+                   ? jam::Result::ok()
+                   : jam::Result::fail (background.getFullPathName() + Id::diagnosticSeparator + text::Diagnostics::failNotFound);
     }
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Result Pack::isUnique (const juce::File& archive, const juce::Array<juce::File>& items, const jam::Strings& triples)
+jam::Result Pack::isUnique (const jam::File& archive, const jam::Array<jam::File>& items, const jam::Strings& triples)
 {
     jam::Strings rootNames;
 
     for (int row { 0 }; row < items.size(); ++row)
     {
-        rootNames.add (jam::String { items.getReference (row).getFileName() });
+        rootNames.add (jam::String { items.at (row).getFileName() });
 
         if (hasLink (triples, row))
             rootNames.add (getLinkName (triples, row));
@@ -112,40 +196,38 @@ juce::Result Pack::isUnique (const juce::File& archive, const juce::Array<juce::
 
     for (int index { 0 }; index < rootNames.size(); ++index)
         if (rootNames.indexOf (rootNames.at (index)) != index)
-            return juce::Result::fail ((jam::String { archive.getFullPathName() }
-                                        + Id::diagnosticSeparator
-                                        + text::Diagnostics::failDuplicate + rootNames.at (index)
-                                        + static_cast<char> (Chars::doubleQuote)).toJuceString());
+            return jam::Result::fail (archive.getFullPathName()
+                                      + Id::diagnosticSeparator
+                                      + text::Diagnostics::failDuplicate + rootNames.at (index)
+                                      + static_cast<char> (Chars::doubleQuote));
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Result Pack::toZip (const juce::ArgumentList& arguments, const juce::File& archive, const juce::Array<juce::File>& items, const jam::Strings& triples)
+jam::Result Pack::toZip (const jam::ArgumentList& arguments, const jam::File& archive, const jam::Array<jam::File>& items, const jam::Strings& triples)
 {
-    if (BinaryWriter::hasLayout (arguments) or arguments.containsOption (getBackgroundFlag().toJuceString()))
-        return juce::Result::fail ((jam::String { archive.getFullPathName() } + Id::diagnosticSeparator
-                                    + text::Diagnostics::failPackOption).toJuceString());
+    if (BinaryWriter::hasLayout (arguments) or arguments.containsOption (getBackgroundFlag()))
+        return jam::Result::fail (archive.getFullPathName() + Id::diagnosticSeparator + text::Diagnostics::failPackOption);
 
-    juce::StringPairArray links { false };
+    jam::HashMap<jam::String, jam::String> links;
 
     for (int row { 0 }; row < items.size(); ++row)
         if (hasLink (triples, row))
-            links.set (getLinkName (triples, row).toJuceString(), getLinkTarget (triples, row).toJuceString());
+            links.set (getLinkName (triples, row), getLinkTarget (triples, row));
 
     return ZipWriter::toFile (archive, items, links);
 }
 
-juce::Result Pack::toDmg (const juce::ArgumentList& arguments, const juce::File& archive, const juce::Array<juce::File>& items, const jam::Strings& triples)
+jam::Result Pack::toDmg (const jam::ArgumentList& arguments, const jam::File& archive, const jam::Array<jam::File>& items, const jam::Strings& triples)
 {
-   #if JUCE_MAC
+   #if JAM_MAC
     const auto stage { archive.getSiblingFile (archive.getFileNameWithoutExtension()).getNonexistentSibling (false) };
-    const auto stageFailure { juce::Result::fail ((jam::String { stage.getFullPathName() } + Id::diagnosticSeparator
-                                                   + text::Diagnostics::failOutputWrite).toJuceString()) };
+    const auto stageFailure { jam::Result::fail (stage.getFullPathName() + Id::diagnosticSeparator + text::Diagnostics::failOutputWrite) };
 
     if (stage.createDirectory().wasOk())
     {
         const auto stagedItems (getStagedItems (stage, items));
-        juce::Result created { addStageItems (items, stagedItems) };
+        jam::Result created { addStageItems (items, stagedItems) };
 
         if (created.wasOk())
             created = addStage (arguments, stage, archive, items, triples);
@@ -154,41 +236,32 @@ juce::Result Pack::toDmg (const juce::ArgumentList& arguments, const juce::File&
         {
             const auto imageArguments { getImageArguments (stage, archive) };
 
-            created = Toolchain::runProcess (imageArguments, juce::File::getCurrentWorkingDirectory(), imageArguments.joinIntoString (jam::String::charToString (Chars::space)));
+            created = Toolchain::runProcess (imageArguments, jam::File::getCurrentWorkingDirectory(), imageArguments.joinIntoString (jam::String::charToString (Chars::space)));
         }
 
         const auto removed { stage.deleteRecursively() };
 
-        return created.wasOk() ? (removed ? juce::Result::ok() : stageFailure) : created;
+        return created.wasOk() ? (removed ? jam::Result::ok() : stageFailure) : created;
     }
 
     return stageFailure;
    #else
-    juce::ignoreUnused (arguments, items, triples);
+    jam::ignoreUnused (arguments, items, triples);
 
-    return juce::Result::fail ((jam::String { archive.getFullPathName() } + Id::diagnosticSeparator
-                                + text::Diagnostics::failArchiveHost).toJuceString());
+    return jam::Result::fail (archive.getFullPathName() + Id::diagnosticSeparator + text::Diagnostics::failArchiveHost);
    #endif
 }
-#if JUCE_MAC
-jam::Strings Pack::getImageArguments (const juce::File& stage, const juce::File& archiveFile)
-{
-    static constexpr const char* createVerb { "create" };
-    static constexpr const char* overwriteFlag { "-ov" };
-    static constexpr const char* sourceFolderFlag { "-srcfolder" };
-    static constexpr const char* volumeNameFlag { "-volname" };
-    static constexpr const char* fileSystemFlag { "-fs" };
-    static constexpr const char* fileSystem { "HFS+" };
-    static constexpr const char* formatFlag { "-format" };
-    static constexpr const char* compressedFormat { "UDZO" };
 
-    return jam::Strings { Id::hdiutil, createVerb, overwriteFlag, sourceFolderFlag, stage.getFullPathName().toRawUTF8(),
-                          volumeNameFlag, archiveFile.getFileNameWithoutExtension().toRawUTF8(),
-                          fileSystemFlag, fileSystem,
-                          formatFlag, compressedFormat, archiveFile.getFullPathName().toRawUTF8() };
+#if JAM_MAC
+jam::Strings Pack::getImageArguments (const jam::File& stage, const jam::File& archiveFile)
+{
+    return jam::Strings { Id::hdiutil, text::Tokens::createVerb, text::Tokens::overwriteFlag, text::Tokens::sourceFolderFlag, stage.getFullPathName().c_str(),
+                          text::Tokens::volumeNameFlag, archiveFile.getFileNameWithoutExtension().c_str(),
+                          text::Tokens::fileSystemFlag, text::Tokens::fileSystem,
+                          text::Tokens::formatFlag, text::Tokens::compressedFormat, archiveFile.getFullPathName().c_str() };
 }
 
-juce::Result Pack::addStage (const juce::ArgumentList& arguments, const juce::File& stage, const juce::File& archive, const juce::Array<juce::File>& items, const jam::Strings& triples)
+jam::Result Pack::addStage (const jam::ArgumentList& arguments, const jam::File& stage, const jam::File& archive, const jam::Array<jam::File>& items, const jam::Strings& triples)
 {
     if (const auto result { addStageLinks (stage, triples, items.size()) }; not result.wasOk())
         return result;
@@ -199,45 +272,43 @@ juce::Result Pack::addStage (const juce::ArgumentList& arguments, const juce::Fi
     return addStageLayout (arguments, stage, archive, items, triples);
 }
 
-juce::Result Pack::addStageItems (const juce::Array<juce::File>& items, const juce::Array<juce::File>& stagedItems)
+jam::Result Pack::addStageItems (const jam::Array<jam::File>& items, const jam::Array<jam::File>& stagedItems)
 {
     for (int index { 0 }; index < items.size(); ++index)
     {
-        const auto& item { items.getReference (index) };
-        const auto& copy { stagedItems.getReference (index) };
+        const auto& item { items.at (index) };
+        const auto& copy { stagedItems.at (index) };
 
-        if (copyfile (item.getFullPathName().toRawUTF8(), copy.getFullPathName().toRawUTF8(), nullptr,
+        if (copyfile (item.getFullPathName().c_str(), copy.getFullPathName().c_str(), nullptr,
                       COPYFILE_CLONE | COPYFILE_RECURSIVE) != 0)
-            return juce::Result::fail ((jam::String { copy.getFullPathName() } + Id::diagnosticSeparator
-                                        + text::Diagnostics::failOutputWrite).toJuceString());
+            return jam::Result::fail (copy.getFullPathName() + Id::diagnosticSeparator + text::Diagnostics::failOutputWrite);
 
         if (const auto result { IconWriter::toBundle (copy) }; not result.wasOk())
             return result;
     }
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Result Pack::addStageLinks (const juce::File& stage, const jam::Strings& triples, int rowCount)
+jam::Result Pack::addStageLinks (const jam::File& stage, const jam::Strings& triples, int rowCount)
 {
     for (int row { 0 }; row < rowCount; ++row)
     {
         if (hasLink (triples, row))
         {
-            const auto linkFile { stage.getChildFile (getLinkName (triples, row).toJuceString()) };
+            const auto linkFile { stage.getChildFile (getLinkName (triples, row)) };
 
-            if (not juce::File::createSymbolicLink (linkFile, getLinkTarget (triples, row).toJuceString(), true))
-                return juce::Result::fail ((jam::String { linkFile.getFullPathName() } + Id::diagnosticSeparator
-                                            + text::Diagnostics::failOutputWrite).toJuceString());
+            if (not jam::File::createSymbolicLink (linkFile, getLinkTarget (triples, row), true))
+                return jam::Result::fail (linkFile.getFullPathName() + Id::diagnosticSeparator + text::Diagnostics::failOutputWrite);
         }
     }
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Array<juce::File> Pack::getStagedItems (const juce::File& stage, const juce::Array<juce::File>& items)
+jam::Array<jam::File> Pack::getStagedItems (const jam::File& stage, const jam::Array<jam::File>& items)
 {
-    juce::Array<juce::File> stagedItems;
+    jam::Array<jam::File> stagedItems;
 
     for (const auto& item : items)
         stagedItems.add (stage.getChildFile (item.getFileName()));
@@ -245,45 +316,43 @@ juce::Array<juce::File> Pack::getStagedItems (const juce::File& stage, const juc
     return stagedItems;
 }
 
-jam::String Pack::getBackgroundName (const juce::ArgumentList& arguments)
+jam::String Pack::getBackgroundName (const jam::ArgumentList& arguments)
 {
-    return arguments.containsOption (getBackgroundFlag().toJuceString())
+    return arguments.containsOption (getBackgroundFlag())
                ? Id::backgroundPrefix + jam::String { getBackground (arguments).getFileExtension() }
                : jam::String {};
 }
 
-juce::Result Pack::addStageBackground (const juce::ArgumentList& arguments, const juce::File& stage)
+jam::Result Pack::addStageBackground (const jam::ArgumentList& arguments, const jam::File& stage)
 {
-    if (arguments.containsOption (getBackgroundFlag().toJuceString()))
+    if (arguments.containsOption (getBackgroundFlag()))
     {
         const auto background { getBackground (arguments) };
-        const auto backgroundCopy { stage.getChildFile (getBackgroundName (arguments).toJuceString()) };
+        const auto backgroundCopy { stage.getChildFile (getBackgroundName (arguments)) };
 
-        if (copyfile (background.getFullPathName().toRawUTF8(), backgroundCopy.getFullPathName().toRawUTF8(), nullptr, COPYFILE_CLONE) != 0)
-            return juce::Result::fail ((jam::String { backgroundCopy.getFullPathName() } + Id::diagnosticSeparator
-                                        + text::Diagnostics::failOutputWrite).toJuceString());
+        if (copyfile (background.getFullPathName().c_str(), backgroundCopy.getFullPathName().c_str(), nullptr, COPYFILE_CLONE) != 0)
+            return jam::Result::fail (backgroundCopy.getFullPathName() + Id::diagnosticSeparator + text::Diagnostics::failOutputWrite);
     }
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Result Pack::addStageLayout (const juce::ArgumentList& arguments, const juce::File& stage, const juce::File& archive, const juce::Array<juce::File>& items, const jam::Strings& triples)
+jam::Result Pack::addStageLayout (const jam::ArgumentList& arguments, const jam::File& stage, const jam::File& archive, const jam::Array<jam::File>& items, const jam::Strings& triples)
 {
-    const auto dsStore { stage.getChildFile (Id::dsStore.toString().toJuceString()) };
+    const auto dsStore { stage.getChildFile (Id::dsStore.toString()) };
     jam::Strings itemNames;
     jam::Strings linkNames;
 
     for (int row { 0 }; row < items.size(); ++row)
     {
-        itemNames.add (jam::String { items.getReference (row).getFileName() });
+        itemNames.add (jam::String { items.at (row).getFileName() });
         linkNames.add (hasLink (triples, row) ? getLinkName (triples, row) : jam::String {});
     }
 
     const auto store { BinaryWriter::getStore (arguments, itemNames, linkNames, jam::String { archive.getFileNameWithoutExtension() }, getBackgroundName (arguments)) };
 
-    return store.has_value() and dsStore.replaceWithData (store->getData(), store->getSize())
-               ? juce::Result::ok()
-               : juce::Result::fail ((jam::String { dsStore.getFullPathName() } + Id::diagnosticSeparator
-                                      + text::Diagnostics::failOutputWrite).toJuceString());
+    return store.has_value() and dsStore.replaceWithData (*store).wasOk()
+               ? jam::Result::ok()
+               : jam::Result::fail (dsStore.getFullPathName() + Id::diagnosticSeparator + text::Diagnostics::failOutputWrite);
 }
 #endif

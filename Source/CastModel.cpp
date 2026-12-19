@@ -16,13 +16,12 @@ CastModel::CastModel()
     addInt64 (consoleTag, Id::winsize, int64_t { 0 });
 }
 
-juce::File CastModel::getConfigFile (const jam::String& fileName)
+jam::File CastModel::getConfigFile (const jam::String& fileName)
 {
-    static constexpr const char* configDirectoryName { ".config" };
-    const auto directory { juce::File::getSpecialLocation (juce::File::userHomeDirectory)
-                               .getChildFile (configDirectoryName)
+    const auto directory { jam::File::getUserHomeDirectory()
+                               .getChildFile (files::configDirectory.toString())
                                .getChildFile (ProjectInfo::projectName) };
-    return fileName.isEmpty() ? directory : directory.getChildFile (fileName.toJuceString());
+    return fileName.isEmpty() ? directory : directory.getChildFile (fileName);
 }
 
 jam::Properties CastModel::getConfigTable (const jam::ConfigDocument& document, const jam::Identifier& tableId)
@@ -48,16 +47,12 @@ jam::Properties CastModel::getUserTree (const jam::ConfigDocument& document)
     {
         const auto keyType { jam::Identifier::toType (commandIds->get (commandId)) };
 
-        if (keysTable.hasProperty (keyType))
+        const auto& sourceTable { keysTable.hasProperty (keyType) ? keysTable : defaultKeysTable };
+
+        if (sourceTable.hasProperty (keyType))
         {
             jam::Properties entry { keyType };
-            entry.setProperty (Id::value, keysTable.getProperty (keyType), nullptr);
-            keys.appendChild (entry, nullptr);
-        }
-        else if (defaultKeysTable.hasProperty (keyType))
-        {
-            jam::Properties entry { keyType };
-            entry.setProperty (Id::value, defaultKeysTable.getProperty (keyType), nullptr);
+            entry.setProperty (Id::value, sourceTable.getProperty (keyType), nullptr);
             keys.appendChild (entry, nullptr);
         }
     }
@@ -100,13 +95,13 @@ const jam::String& CastModel::getOrCreateDefaultThemeText()
     return defaultText;
 }
 
-jam::Properties CastModel::getOrCreateConfigTree (const juce::File& file,
+jam::Properties CastModel::getOrCreateConfigTree (const jam::File& file,
                                                   const jam::ConfigDocument& defaultDocument,
-                                                  const std::function<jam::String()>& getDefaultText,
-                                                  const std::function<jam::Properties (const jam::ConfigDocument&)>& getTree,
+                                                  const jam::FixedSizeFunction<jam::Function::pointerCapacity, jam::String()>& getDefaultText,
+                                                  const jam::FixedSizeFunction<jam::Function::pointerCapacity, jam::Properties (const jam::ConfigDocument&)>& getTree,
                                                   jam::Properties defaultTree)
 {
-    if (const auto fileDocument { jam::ConfigDocument::getOrCreateFileDocument (jam::File { file.getFullPathName().toRawUTF8() }, defaultDocument, getDefaultText) }; fileDocument != nullptr)
+    if (const auto fileDocument { jam::ConfigDocument::getOrCreateFileDocument (file, defaultDocument, getDefaultText) }; fileDocument != nullptr)
     {
         jam::Document::Validator::Rules rules {};
         jam::ConfigValidator::addRules (rules, defaultDocument);

@@ -16,7 +16,9 @@ case "$(uname -s)" in
         while IFS='=' read -r key value; do
             key="${key//$'\r'/}"
             value="${value//$'\r'/}"
-            if [[ -n "$key" ]]; then
+            if [[ "$key" == "PATH" ]]; then
+                export PATH="$(cygpath -up "$value")"
+            elif [[ "$key" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
                 export "$key=$value"
             fi
         done < <(cmd.exe //c "call \"$VCVARSALL\" x64 >nul 2>&1 && set")
@@ -26,7 +28,7 @@ case "$(uname -s)" in
 esac
 
 echo "Configuring cast (Release)..."
-cmake -S "$ROOT" -B "$BUILD_DIR" -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake -S "$ROOT" -B "$BUILD_DIR" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCAST_SIGN=OFF
 
 echo "Building cast..."
 ninja -C "$BUILD_DIR"

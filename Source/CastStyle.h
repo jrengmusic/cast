@@ -4,7 +4,7 @@
  */
 
 #pragma once
-#include <JuceHeader.h>
+#include <jam.h>
 #include "generated/Generated.h"
 
 /**
@@ -22,8 +22,8 @@ public:
      * @param area      Target row bounds in local or content space.
      * @param progress  Completion fraction clamped to `[0.0f, 1.0f]`.
      */
-    static void drawProgressBar (const jam::StyleSheet& style, jam::Graphics& g, juce::Rectangle<int> area, float progress);
+    static void drawProgressBar (const jam::StyleSheet& style, jam::Graphics& g, jam::Rectangle<int> area, float progress);
 
 private:
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (CastStyle)
+    JAM_DECLARE_NON_COPYABLE (CastStyle)
 };

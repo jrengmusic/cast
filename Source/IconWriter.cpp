@@ -1,41 +1,41 @@
 #include "IconWriter.h"
-#if JUCE_MAC
+#if JAM_MAC
 #include <sys/xattr.h>
 
-juce::Result IconWriter::toBundle (const juce::File& bundle)
+jam::Result IconWriter::toBundle (const jam::File& bundle)
 {
-    const auto propertyList { bundle.getChildFile (contentsFolder).getChildFile (propertyListName) };
+    const auto propertyList { bundle.getChildFile (text::Tokens::contentsFolder).getChildFile (text::Tokens::propertyListName) };
     const auto iconName { getIconName (propertyList) };
 
     if (iconName.isNotEmpty())
     {
-        const auto icon { bundle.getChildFile (contentsFolder).getChildFile (resourcesFolder).getChildFile (iconName) };
+        const auto icon { bundle.getChildFile (text::Tokens::contentsFolder).getChildFile (text::Tokens::resourcesFolder).getChildFile (iconName) };
 
         return toIconFile (bundle, icon);
     }
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::String IconWriter::getIconName (const juce::File& propertyList)
+jam::String IconWriter::getIconName (const jam::File& propertyList)
 {
     if (propertyList.existsAsFile())
     {
-        const auto document { juce::XmlDocument::parse (propertyList) };
-        jassert (document != nullptr);
+        const auto propertyListText { propertyList.loadFileAsString() };
+        const auto document { jam::XmlDocument::parse (propertyListText) };
+        EXPECT (document != nullptr);
 
         if (document != nullptr)
         {
-            if (const auto* dictionary { document->getChildByName (dictionaryTag) })
+            if (const auto* dictionary { document->getRoot()->getChildByID (jam::Identifier { text::Tokens::dictionaryTag }) })
             {
-                for (const auto* element { dictionary->getFirstChildElement() }; element != nullptr;
-                     element = element->getNextElement())
+                for (const auto* element : *dictionary)
                 {
-                    if (element->hasTagName (keyTag) and element->getAllSubText().compare (iconKey) == 0)
+                    if (element->id == text::Tokens::keyTag and element->getAllSubText().compare (text::Tokens::iconKey) == 0)
                     {
-                        jassert (element->getNextElement() != nullptr);
+                        EXPECT (element->nextSibling != nullptr);
 
-                        if (const auto* value { element->getNextElement() })
+                        if (const auto* value { element->nextSibling })
                             return value->getAllSubText();
                     }
                 }
@@ -43,86 +43,87 @@ juce::String IconWriter::getIconName (const juce::File& propertyList)
         }
     }
 
-    return juce::String();
+    return jam::String {};
 }
 
-juce::Result IconWriter::toIconFile (const juce::File& bundle, const juce::File& icon)
+jam::Result IconWriter::toIconFile (const jam::File& bundle, const jam::File& icon)
 {
-    juce::MemoryBlock iconData;
-
-    if (icon.loadFileAsData (iconData))
+    if (const auto source { icon.createInputStream() })
     {
-        const auto iconFile { bundle.getChildFile (iconFileName) };
+        const auto iconData { source->readIntoMemoryBlock() };
+        const auto iconFile { bundle.getChildFile (text::Tokens::iconFileName) };
 
-        if (iconFile.deleteFile()
+        if ((not iconFile.exists() or iconFile.deleteFile())
             and iconFile.create().wasOk()
             and setAttribute (iconFile, XATTR_RESOURCEFORK_NAME, getResourceFork (iconData))
             and setAttribute (iconFile, XATTR_FINDERINFO_NAME, getFinderInfo (invisibleFlag)))
         {
             if (setAttribute (bundle, XATTR_FINDERINFO_NAME, getFinderInfo (customIconFlag)))
-                return juce::Result::ok();
+                return jam::Result::ok();
 
-            return juce::Result::fail (bundle.getFullPathName() + Id::diagnosticSeparator.toString().toJuceString()
-                                       + jam::String { text::Diagnostics::failOutputWrite }.toJuceString());
+            return jam::Result::fail (bundle.getFullPathName() + Id::diagnosticSeparator + text::Diagnostics::failOutputWrite);
         }
 
-        return juce::Result::fail (iconFile.getFullPathName() + Id::diagnosticSeparator.toString().toJuceString()
-                                   + jam::String { text::Diagnostics::failOutputWrite }.toJuceString());
+        return jam::Result::fail (iconFile.getFullPathName() + Id::diagnosticSeparator + text::Diagnostics::failOutputWrite);
     }
 
-    return juce::Result::fail (icon.getFullPathName() + Id::diagnosticSeparator.toString().toJuceString()
-                               + text::Diagnostics::failNotFound);
+    return jam::Result::fail (icon.getFullPathName() + Id::diagnosticSeparator + text::Diagnostics::failNotFound);
 }
 
-juce::MemoryBlock IconWriter::getResourceFork (const juce::MemoryBlock& icon)
+jam::MemoryBlock IconWriter::getResourceFork (const jam::MemoryBlock& icon)
 {
     const auto dataLength { static_cast<int> (resourceLengthSize + icon.getSize()) };
 
-    juce::MemoryOutputStream header;
+    jam::MemoryBlock encodedHeader;
+    jam::MemoryOutputStream header (encodedHeader, false);
     header.writeIntBigEndian (dataOffset);
     header.writeIntBigEndian (dataOffset + dataLength);
     header.writeIntBigEndian (dataLength);
     header.writeIntBigEndian (mapLength);
 
-    juce::MemoryOutputStream fork;
-    fork << header.getMemoryBlock();
+    jam::MemoryBlock encoded;
+    jam::MemoryOutputStream fork (encoded, false);
+    fork.write (encodedHeader.getData(), encodedHeader.getSize());
     fork.writeRepeatedByte (0, static_cast<size_t> (dataOffset) - fork.getDataSize());
     fork.writeIntBigEndian (static_cast<int> (icon.getSize()));
-    fork << icon;
-    fork << getResourceMap (header.getMemoryBlock());
-    return fork.getMemoryBlock();
+    fork.write (icon.getData(), icon.getSize());
+    const auto resourceMap { getResourceMap (encodedHeader) };
+    fork.write (resourceMap.getData(), resourceMap.getSize());
+    return encoded;
 }
 
-juce::MemoryBlock IconWriter::getResourceMap (const juce::MemoryBlock& header)
+jam::MemoryBlock IconWriter::getResourceMap (const jam::MemoryBlock& header)
 {
-    juce::MemoryOutputStream map;
-    map << header;
+    jam::MemoryBlock encoded;
+    jam::MemoryOutputStream map (encoded, false);
+    map.write (header.getData(), header.getSize());
     map.writeRepeatedByte (0, mapReservedSize);
     map.writeShortBigEndian (typeListOffset);
     map.writeShortBigEndian (nameListOffset);
     map.writeShortBigEndian (lastEntryIndex);
-    map << iconType;
+    map << text::Tokens::iconType;
     map.writeShortBigEndian (lastEntryIndex);
     map.writeShortBigEndian (referenceListOffset);
     map.writeShortBigEndian (customIconId);
     map.writeShortBigEndian (noName);
     map.writeRepeatedByte (0, referenceTailSize);
-    jassert (map.getDataSize() == static_cast<size_t> (mapLength));
-    return map.getMemoryBlock();
+    EXPECT (map.getDataSize() == static_cast<size_t> (mapLength));
+    return encoded;
 }
 
-juce::MemoryBlock IconWriter::getFinderInfo (juce::uint16 finderFlags)
+jam::MemoryBlock IconWriter::getFinderInfo (uint16_t finderFlags)
 {
-    juce::MemoryOutputStream finderInfo;
+    jam::MemoryBlock encoded;
+    jam::MemoryOutputStream finderInfo (encoded, false);
     finderInfo.writeRepeatedByte (0, finderFlagsOffset);
     finderInfo.writeShortBigEndian (static_cast<short> (finderFlags));
     finderInfo.writeRepeatedByte (0, finderInfoSize - finderInfo.getDataSize());
-    return finderInfo.getMemoryBlock();
+    return encoded;
 }
 
-bool IconWriter::setAttribute (const juce::File& file, const char* attributeName, const juce::MemoryBlock& value)
+bool IconWriter::setAttribute (const jam::File& file, const char* attributeName, const jam::MemoryBlock& value)
 {
-    return setxattr (file.getFullPathName().toRawUTF8(), attributeName, value.getData(), value.getSize(), 0,
+    return setxattr (file.getFullPathName().c_str(), attributeName, value.getData(), value.getSize(), 0,
                      XATTR_NOFOLLOW) == 0;
 }
 #endif

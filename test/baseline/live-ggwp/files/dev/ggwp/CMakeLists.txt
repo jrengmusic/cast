@@ -58,8 +58,6 @@ foreach(CAST_LANGUAGE ${CAST_LANGUAGES})
     set(CMAKE_${CAST_LANGUAGE}_COMPILER_LAUNCHER "${CAST_CCACHE}")
 endforeach()
 
-message(STATUS "\nggwp")
-
 execute_process(
     COMMAND git rev-parse --short HEAD
     WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
@@ -116,6 +114,8 @@ set(CAST_JUCE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../../JUCE")
 set(CAST_USER_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../jam")
 
 set(CAST_JUCE_VERSION 8.0.17)
+
+include("${CAST_USER_MODULE_PATH}/generated/jam_Banner.cmake")
 
 find_package(Git REQUIRED)
 

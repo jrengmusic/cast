@@ -317,7 +317,7 @@ bool Shapes::isListMarkerInline (const TemplateDocument& templateDocument, const
     const auto& shapeTokens { *templateDocument.getCodeBlock (sourceLine)
                                     ->get<jam::Document::Identifiers> (Id::placeholder) };
 
-    if (std::find (shapeTokens.begin(), shapeTokens.end(), listMarker) == shapeTokens.end())
+    if (not shapeTokens.contains (listMarker))
         return false;
 
     const auto& shapeValue {
@@ -410,7 +410,7 @@ jam::String Shapes::getFill (const Model& model, const TemplateDocument& templat
         {
             auto* sourceLine { getSourceLine (
                 model, templateDocument, *structureLine, occurrence - skippedCount) };
-            jassert (sourceLine != nullptr);
+            EXPECT (sourceLine != nullptr);
 
             if (sourceLine->isTag (Id::p))
             {

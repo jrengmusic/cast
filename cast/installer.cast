@@ -151,7 +151,8 @@ SectionEnd
 
 | Platform | Architecture       | Format                            |
 | -------- | ------------------ | --------------------------------- |
-| macOS    | universal          | .pkg (signed, notarized)          |
+| macOS    | arm64              | .pkg (signed, notarized)          |
+| macOS    | x86_64             | .pkg (signed, notarized)          |
 | Windows  | x64                | .exe installer                    |
 | Windows  | arm64              | .exe installer                    |
 

@@ -22,6 +22,12 @@
 | binary-default | binary-inputs | --binary out first.bin second.bin |  | 0 |
 | binary-namespace-header | binary-inputs | --binary out --namespace=TestData --header=TestData.h first.bin |  | 0 |
 | binary-no-args |  | --binary |  | 1 |
+| icon-icns | icon | --icon out.icns icon.png |  | 0 |
+| icon-ico | icon | --icon out.ico icon.png |  | 0 |
+| icon-extension | icon | --icon out.png icon.png |  | 1 |
+| icon-missing | icon | --icon out.icns absent.png |  | 1 |
+| icon-arguments | icon | --icon out.icns |  | 1 |
+| icon-not-square | icon | --icon out.icns wide.png |  | 1 |
 | pack-zip | pack-items | --pack out.zip item.txt |  | 0 |
 | pack-zip-background | pack-items | --pack out.zip --background=bg.png item.txt |  | 1 |
 | pack-link-before-item | pack-items | --pack out.zip --link=x=y item.txt |  | 1 |
@@ -30,6 +36,19 @@
 | pack-no-args |  | --pack |  | 1 |
 | sync-one-root |  | --sync onlyone |  | 1 |
 | pack-dmg | pack-items | --pack out.dmg item.txt --link=Apps=/Applications |  | 0 |
+| format-crlf | format-crlf | --format crlf.md |  | 0 |
+| format-lone-cr | format-lone-cr | --format -i lone-cr.md |  | 0 |
+| format-bom-utf8 | format-bom-utf8 | --format bom.md |  | 0 |
+| format-utf16-le | format-utf16 | --format le.md |  | 0 |
+| format-utf16-be | format-utf16 | --format be.md |  | 0 |
+| format-windows-1252 | format-windows-1252 | --format cp1252.md |  | 0 |
+| generate-crlf-region | generate-crlf-region | spell.md |  | 0 |
+| pack-zip-nested | pack-nested | --pack out.zip tree |  | 0 |
+| pack-zip-link | pack-items | --pack out.zip item.txt --link=Docs=/Applications |  | 0 |
+| pack-dmg-layout | pack-items | --pack out.dmg --icon-size=96 --bundle-column=140 --link-column=420 --first-row=90 --row-spacing=110 --window-left=120 --window-top=130 --background=bg.png item.txt --link=Apps=/Applications |  | 0 |
+| sync-nested | sync-nested | --sync src dst |  | 1 |
+| sync-unreadable-file | sync-unreadable-file | --sync src dst |  | 1 |
+| sync-empty-file | sync-empty-file | --sync src dst |  | 0 |
 | lane-debug | live | dev/whatdbg/cast/spell.md --debug |  | 0 |
 | sync-synthetic | sync-clean | --sync src dst |  | 0 |
 | live-caroline | live | dev/caroline/cast/spell.md |  | 0 |

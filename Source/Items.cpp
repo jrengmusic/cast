@@ -330,20 +330,22 @@ jam::String Items::getMarker (const jam::String& text, const jam::Identifier& na
 jam::String Items::getPaddedLiteral (const jam::String& literal, const jam::Identifier& previousName,
     const jam::String& previousValue, const jam::HashMap<jam::Identifier, size_t>& columnWidths)
 {
-    const juce::CharPointer_UTF8 literalStart { literal.c_str() };
-    const auto whitespaceStart { juce::CharacterFunctions::trimBegin (literalStart,
-        literalStart.findTerminatingNull(),
-        [] (const auto& character)
-        { return not juce::CharacterFunctions::isWhitespace (*character); }) };
-    const auto whitespaceEnd { juce::CharacterFunctions::findEndOfWhitespace (whitespaceStart) };
-    const auto headBytes { static_cast<size_t> (whitespaceEnd.getAddress() - literalStart.getAddress()) };
+    const std::string_view literalView { literal };
+    size_t headBytes { 0 };
+
+    while (headBytes < literalView.size() and not jam::Codec::Ascii::isWhitespace (literalView.at (headBytes)))
+        ++headBytes;
+
+    while (headBytes < literalView.size() and jam::Codec::Ascii::isWhitespace (literalView.at (headBytes)))
+        ++headBytes;
+
     const auto fillWidth { columnWidths.at (previousName) - previousValue.size() };
-    jam::String padded { std::string_view { literal }.substr (0, headBytes) };
+    jam::String padded { literalView.substr (0, headBytes) };
 
     for (size_t count { 0 }; count < fillWidth; ++count)
         padded += static_cast<char> (Chars::space);
 
-    padded += whitespaceEnd.getAddress();
+    padded += literalView.substr (headBytes);
     return padded;
 }
 

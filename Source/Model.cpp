@@ -1,11 +1,11 @@
 #include "Model.h"
 
-std::unique_ptr<Model> Model::load (const juce::File& documentFile)
+std::unique_ptr<Model> Model::load (const jam::File& documentFile)
 {
-    return std::make_unique<Model> (jam::String { documentFile.loadFileAsString() }, documentFile, jam::HashMap<jam::Identifier, double> {});
+    return std::make_unique<Model> (documentFile.loadFileAsString(), documentFile, jam::HashMap<jam::Identifier, double> {});
 }
 
-std::unique_ptr<Model> Model::fromString (const jam::String& text, const juce::File& documentFile, jam::HashMap<jam::Identifier, double> reflowWidths)
+std::unique_ptr<Model> Model::fromString (const jam::String& text, const jam::File& documentFile, jam::HashMap<jam::Identifier, double> reflowWidths)
 {
     return std::make_unique<Model> (text, documentFile, std::move (reflowWidths));
 }
@@ -103,8 +103,7 @@ jam::String Model::getColumnValue (const Element& row, const jam::Identifier& co
 bool Model::isShape (const Element& row, const jam::String& value) const
 {
     return isAddress (value)
-           and juce::File::createFileWithoutCheckingPath (
-                   getValue (row, jam::String::getPreColon (value).trim()).toJuceString())
+           and jam::File { getValue (row, jam::String::getPreColon (value).trim()) }
                    .hasFileExtension (Extensions::cast);
 }
 
@@ -334,12 +333,12 @@ bool Model::isRegionRow (const Element& row) const
     return hasRegionBegin (row) and hasRegionEnd (row);
 }
 
-juce::File Model::getFile (std::string_view relativePath) const
+jam::File Model::getFile (std::string_view relativePath) const
 {
-    return documentFile.getParentDirectory().getChildFile (juce::String { relativePath.data(), relativePath.size() });
+    return documentFile.getParentDirectory().getChildFile (relativePath);
 }
 
-juce::File Model::getFile (const Element& row) const
+jam::File Model::getFile (const Element& row) const
 {
     return getFile (getOrigin (row));
 }
@@ -473,7 +472,7 @@ Model::getTableOrigins (const Model& document, const jam::String& manifestOrigin
     {
         const auto pathCell { document.getTableValue (*indexRow, Id::symbol) };
 
-        if (juce::File::createFileWithoutCheckingPath (pathCell.toJuceString()).hasFileExtension (
+        if (jam::File { pathCell }.hasFileExtension (
                 Extensions::md)
             and pathCell.compare (manifestOrigin) != 0)
             tableOrigins.add (pathCell);
@@ -482,7 +481,7 @@ Model::getTableOrigins (const Model& document, const jam::String& manifestOrigin
     return tableOrigins;
 }
 
-Model::Model (const jam::String& text, const juce::File& newDocumentFile, jam::HashMap<jam::Identifier, double> newReflowWidths)
+Model::Model (const jam::String& text, const jam::File& newDocumentFile, jam::HashMap<jam::Identifier, double> newReflowWidths)
     : documentFile { newDocumentFile }
     , reflowWidths (std::move (newReflowWidths))
 {
@@ -621,7 +620,7 @@ void Model::addDescriptions (Model& document)
     }
 }
 
-void Model::addTables (const juce::File& parent, const jam::Array<jam::String>& tableOrigins)
+void Model::addTables (const jam::File& parent, const jam::Array<jam::String>& tableOrigins)
 {
     jam::Array<std::unique_ptr<jam::MarkdownDocument>> parsedTables;
     parsedTables.resize (tableOrigins.size());
@@ -630,10 +629,10 @@ void Model::addTables (const juce::File& parent, const jam::Array<jam::String>& 
         [&parent, &tableOrigins, &parsedTables] (int index)
         {
             const auto& origin { tableOrigins.at (index) };
-            const auto file { parent.getChildFile (origin.toJuceString()) };
+            const auto file { parent.getChildFile (origin) };
 
             parsedTables.at (index) = jam::MarkdownDocument::parse (
-                jam::String { file.loadFileAsString() }, origin);
+                file.loadFileAsString(), origin);
         });
     for (auto& table : parsedTables)
         if (table != nullptr)
@@ -1013,7 +1012,7 @@ const Model::Element* Model::getUnnamedTable (const jam::String& declaredPath) c
     if (fileTables.size() == 1)
         return fileTables.at (0);
 
-    const jam::String fileStem { juce::File::createFileWithoutCheckingPath (declaredPath.toJuceString())
+    const jam::String fileStem { jam::File { declaredPath }
                                      .getFileNameWithoutExtension() };
 
     for (auto* candidate : fileTables)

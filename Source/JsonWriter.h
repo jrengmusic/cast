@@ -1,5 +1,5 @@
 #pragma once
-#include <JuceHeader.h>
+#include <jam.h>
 #include "Model.h"
 
 /**
@@ -33,25 +33,25 @@ struct JsonWriter
 
 private:
     /**
-     * @brief Encodes @p table as one JSON object: its name, its columns, and
-     *        one object per row.
+     * @brief Appends @p table to @p json as one JSON object: its name, its
+     *        columns, and one object per row.
      *
+     * @param json    The JSON text that receives the object.
      * @param model   The model the rows are read through.
      * @param table   The table encoded. Its header row names the columns.
      * @param heading The most recent heading block that precedes @p table,
      *                or @c nullptr when none precedes it.
-     * @returns A JSON object with name, columns, and rows members.
      */
     static void appendTable (jam::String& json, const Model& model, const Model::Element& table, const Model::Element* heading);
 
     /**
-     * @brief Encodes @p row as one JSON object, keyed by each header cell's
-     *        text and valued by that cell's authored text.
+     * @brief Appends @p row to @p json as one JSON object, keyed by each
+     *        header cell's text and valued by that cell's authored text.
      *
+     * @param json      The JSON text that receives the object.
      * @param model     The model the authored text is read through.
      * @param headerRow The header row of @p row's table.
      * @param row       The row encoded.
-     * @returns A JSON object with one member for each cell of @p row.
      */
     static void appendRow (jam::String& json, const Model& model, const Model::Element& headerRow, const Model::Element& row);
 };

@@ -1,5 +1,5 @@
 #pragma once
-#include <JuceHeader.h>
+#include <jam.h>
 #include "generated/Generated.h"
 #include "Model.h"
 #include "Validator.h"
@@ -36,7 +36,7 @@ struct Processor
      * @param reflowWidths The style's own @c name/@c width pairs, stamped
      *                     onto the parsed Model at creation.
      */
-    Processor (const jam::String& text, const juce::File& documentFile, jam::HashMap<jam::Identifier, double> reflowWidths);
+    Processor (const jam::String& text, const jam::File& documentFile, jam::HashMap<jam::Identifier, double> reflowWidths);
 
     /**
      * @brief Validates the parsed manifest's full structure through
@@ -52,24 +52,24 @@ struct Processor
      *                           directory.
      * @param toolchainArgument  The CLI-selected toolchain group, passed
      *                           through to run().
-     * @returns juce::Result::ok() when validation, writes, and toolchain succeed, or the first failure.
+     * @returns jam::Result::ok() when validation, writes, and toolchain succeed, or the first failure.
      */
-    juce::Result generate (const jam::String& output = {}, const jam::String& toolchainArgument = {});
+    jam::Result generate (const jam::String& output = {}, const jam::String& toolchainArgument = {});
     /**
      * @brief Validates the manifest, stamps chains, and writes declared outputs without running toolchain rows.
      * @param output  Output directory path relative to the manifest directory, or empty for the manifest directory.
-     * @returns juce::Result::ok() when validation and all output writes succeed, or the first failure.
+     * @returns jam::Result::ok() when validation and all output writes succeed, or the first failure.
      */
-    juce::Result generateOutputs (const jam::String& output = {});
+    jam::Result generateOutputs (const jam::String& output = {});
 
     /**
      * @brief Invokes @p callback for every `## toolchain` row matching @p toolchainArgument.
      * @param toolchainArgument  Selected toolchain group argument, or empty for default rows.
-     * @param callback           Visitor receiving verbatim `(command, flag, workingDirectory)` and returning `juce::Result`.
-     * @returns juce::Result::ok() when all matched rows succeed, or the first callback/lookup failure.
+     * @param callback           Visitor receiving verbatim `(command, flag, workingDirectory)` and returning `jam::Result`.
+     * @returns jam::Result::ok() when all matched rows succeed, or the first callback/lookup failure.
      */
-    juce::Result applyToolchainRows (const jam::String& toolchainArgument,
-                                     const std::function<juce::Result (const jam::String&, const jam::String&, const juce::File&)>& callback) const;
+    jam::Result applyToolchainRows (const jam::String& toolchainArgument,
+                                    const jam::FixedSizeFunction<jam::Function::pointerCapacity, jam::Result (const jam::String&, const jam::String&, const jam::File&)>& callback) const;
 
     /**
      * @brief Returns the unquoted `projectName` value from `## project info`, or the manifest filename if absent.
@@ -80,9 +80,9 @@ struct Processor
     /**
      * @brief Walks @p directory and its ancestors for the nearest `.cast-format` or `_cast-format` style file.
      * @param directory  Starting directory for the upward walk.
-     * @returns Matching style file, or an empty `juce::File` when none exists.
+     * @returns Matching style file, or an empty `jam::File` when none exists.
      */
-    static juce::File getNearestStyleFile (const juce::File& directory);
+    static jam::File getNearestStyleFile (const jam::File& directory);
 
     /**
      * @brief Re-canonicalizes every origin file the manifest declares,
@@ -91,11 +91,11 @@ struct Processor
      *
      * @param formatter The formatter every changed origin's canonical text
      *                  is read from.
-     * @returns juce::Result::ok() when the manifest's own markdown
+     * @returns jam::Result::ok() when the manifest's own markdown
      *          validates and every changed file writes successfully, or a
      *          failure naming every file that failed to write.
      */
-    juce::Result format (const jam::MarkdownWriter& formatter);
+    jam::Result format (const jam::MarkdownWriter& formatter);
 
     /**
      * @brief Returns the manifest origin's own canonical text, paired with
@@ -103,11 +103,11 @@ struct Processor
      *
      * @param formatter The formatter the manifest origin's canonical text
      *                  is read from.
-     * @returns juce::Result::ok() paired with the canonical text when the
+     * @returns jam::Result::ok() paired with the canonical text when the
      *          markdown validation passes, or the failure paired with an
      *          empty string.
      */
-    std::pair<juce::Result, jam::String> getText (const jam::MarkdownWriter& formatter) const;
+    std::pair<jam::Result, jam::String> getText (const jam::MarkdownWriter& formatter) const;
 
     /**
      * @brief Returns the manifest origin's own tables as JSON text, encoded
@@ -120,11 +120,11 @@ struct Processor
      *
      * @param tablesWriter The writer that encodes the tables.
      * @param file         The file name written into the JSON output.
-     * @returns juce::Result::ok() paired with the JSON text when both checks
+     * @returns jam::Result::ok() paired with the JSON text when both checks
      *          pass, or the first failing check's result paired with an
      *          empty string.
      */
-    std::pair<juce::Result, jam::String> getText (const JsonWriter& tablesWriter, const jam::String& file) const;
+    std::pair<jam::Result, jam::String> getText (const JsonWriter& tablesWriter, const jam::String& file) const;
 
 private:
     /**
@@ -140,11 +140,11 @@ private:
      *                          only the @c ## toolchain rows whose
      *                          @c argument column equals this value;
      *                          empty selects the blank-cell, default rows.
-     * @returns juce::Result::ok() when @p toolchainArgument matches at
+     * @returns jam::Result::ok() when @p toolchainArgument matches at
      *          least one row when non-empty and every selected row starts
      *          and exits zero, or the first failure encountered.
      */
-    juce::Result run (const jam::String& toolchainArgument);
+    jam::Result run (const jam::String& toolchainArgument);
 
     /**
      * @brief Returns every spliced block's own origin file, deduplicated.
@@ -177,10 +177,10 @@ private:
      * @param formatFailures Every output-file group's own writeOriginIfChanged()
      *                       result, one per origin, empty when that origin
      *                       wrote successfully or needed no write.
-     * @returns juce::Result::ok() when every entry is empty, or a failure
+     * @returns jam::Result::ok() when every entry is empty, or a failure
      *          naming every file that failed to write.
      */
-    juce::Result getWriteResult (const jam::Array<jam::String>& formatFailures) const;
+    jam::Result getWriteResult (const jam::Array<jam::String>& formatFailures) const;
 
 
     //==============================================================================
@@ -193,5 +193,5 @@ private:
     /** Validates an origin file's own markdown structure during format(). */
     const jam::MarkdownValidator validator;
     //==============================================================================
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Processor)
+    JAM_DECLARE_NON_COPYABLE (Processor)
 };

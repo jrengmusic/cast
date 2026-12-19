@@ -1,5 +1,5 @@
 #pragma once
-#include <JuceHeader.h>
+#include <jam.h>
 #include "generated/Generated.h"
 
 /**
@@ -194,7 +194,7 @@ struct Transforms
      * @returns @c true when @p character is absent or not a letter,
      *          digit, or underscore.
      */
-    static bool isWordBoundaryChar (juce::juce_wchar character) noexcept;
+    static bool isWordBoundaryChar (char32_t character) noexcept;
 
     /**
      * @brief Finds @p word's own next whole-word match in @p text at or

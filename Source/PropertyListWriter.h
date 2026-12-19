@@ -1,5 +1,6 @@
 #pragma once
-#include <JuceHeader.h>
+#include <jam.h>
+#include "generated/Generated.h"
 
 /**
  * @struct PropertyListWriter
@@ -22,7 +23,7 @@ struct PropertyListWriter
      * @returns The magic, the dictionary, the object table, and the
      *          trailer.
      */
-    static juce::MemoryBlock getPropertyList (const juce::NamedValueSet& properties);
+    static jam::MemoryBlock getPropertyList (const jam::HashMap<jam::String, jam::PropertyValue>& properties);
 
 private:
     /**
@@ -31,16 +32,24 @@ private:
      * @param value A boolean, a string, or a number.
      * @returns The marker and payload of @p value.
      */
-    static juce::MemoryBlock getObject (const juce::var& value);
+    static jam::MemoryBlock getObject (const jam::PropertyValue& value);
 
     /**
-     * @brief Encodes a number.
+     * @brief Encodes an integer.
      *
-     * @param value An integer from 0 to 65535, or a real.
-     * @returns A one-byte or two-byte integer object, or an eight-byte real
-     *          object.
+     * @param value An integer from 0 to 65535.
+     * @returns A one-byte integer object below 256, otherwise a two-byte
+     *          integer object.
      */
-    static juce::MemoryBlock getNumber (const juce::var& value);
+    static jam::MemoryBlock getNumber (int value);
+
+    /**
+     * @brief Encodes a real.
+     *
+     * @param value Any double.
+     * @returns An eight-byte big-endian real object.
+     */
+    static jam::MemoryBlock getNumber (double value);
 
     /**
      * @brief Encodes an ASCII string.
@@ -49,7 +58,7 @@ private:
      * @returns The marker, the length object when @p text has 15
      *          characters or more, and the characters.
      */
-    static juce::MemoryBlock getString (const juce::String& text);
+    static jam::MemoryBlock getString (const jam::String& text);
 
     /**
      * @brief Encodes binary data.
@@ -58,7 +67,7 @@ private:
      * @returns The marker, the length object when @p bytes has 15 bytes or
      *          more, and @p bytes.
      */
-    static juce::MemoryBlock getData (const juce::MemoryBlock& bytes);
+    static jam::MemoryBlock getData (const jam::MemoryBlock& bytes);
 
     /**
      * @brief Encodes the marker byte of an object with a length.
@@ -69,7 +78,7 @@ private:
      *          15 or more, the low bits are 15 and an integer object with
      *          the length follows.
      */
-    static juce::MemoryBlock getMarker (int typeMarker, int length);
+    static jam::MemoryBlock getMarker (int typeMarker, int length);
 
     /**
      * @brief Returns the trailer.
@@ -79,7 +88,7 @@ private:
      * @returns The padding, the offset and reference sizes, @p objectCount,
      *          the top object index, and @p tableOffset.
      */
-    static juce::MemoryBlock getTrailer (int objectCount, juce::int64 tableOffset);
+    static jam::MemoryBlock getTrailer (int objectCount, int64_t tableOffset);
 
     /** Length that the low bits of a marker hold. A longer length follows as an integer object. */
     static constexpr int maxShortLength { 15 };
@@ -88,8 +97,5 @@ private:
     /** First value that does not fit in two bytes. */
     static constexpr int twoByteLimit { 65536 };
 
-    /** Magic that opens every binary property list. */
-    static constexpr const char* propertyListMagic { "bplist00" };
-
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PropertyListWriter)
+    JAM_DECLARE_NON_COPYABLE (PropertyListWriter)
 };

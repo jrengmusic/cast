@@ -32,6 +32,7 @@ The engine hardcodes these items and no other items:
   and `.dmg`, the `hdiutil` command, the file name `.DS_Store` and its record set, and the file name
   `.background.<ext>` (§2.1, §6.12)
 - the `--binary` flag word, the `--namespace` and `--header` option words, the default namespace `BinaryData`, the default header `BinaryData.h`, and the source file name `BinaryData.cpp` (§2.1, §6.13)
+- the `--icon` flag word, the output extensions `icns` and `ico`, the file type `icns`, and the chunk types `icp4`, `icp5`, `icp6`, `ic07`, `ic08`, `ic09` and `ic10` (§2.1, §6.14)
 - the style file names `.cast-format` and `_cast-format`, its `## format` table name, its columns
   `name` and `width`, the reserved row name `line-wrap`, and the sync style directory `cast` (§6.11,
   §2.2)
@@ -40,7 +41,7 @@ The engine hardcodes these items and no other items:
 - the `--tables` flag word and its output keys `file`, `tables`, `name`, `columns` and `rows` (§2.1)
 - the manifest-syntax table name (§5.4)
 - the operation keywords
-- the sync file name `user-modules-info.md`, its table names `identity`, `module`, and `ignore`, the
+- the sync file name `modules.md`, its table names `identity`, `modules`, `submodule`, `cast`, `resources`, `patch`, `region` and `ignore`, the
   columns `key`, `class`, and `boundary`, the class keywords `kernel` and `provision`, the boundary
   keyword `word`, and the composed identity keys `namespace`, `filePrefix`, and `macroPrefix` (§2.2)
 - the `.cast` extension, which marks an index symbol as a template file (§4.2), the `.md` extension,
@@ -96,6 +97,7 @@ cast <manifest> [<directory> | --no-format | --<word>] [--line-wrap n]
 cast --sync [--style=file:<path>] <source-root> <target-root>
 cast --pack <archive> [--<layout-key>=<n> ...] [--background=<path>] <item> [--link=<name>=<target>] [...]
 cast --binary <output-dir> [--namespace=<ns>] [--header=<name>] <file> [...]
+cast --icon <output> <image> [...]
 cast --version
 cast --help
 ```
@@ -144,6 +146,7 @@ cast --help
   integer is fatal (§10.1). A layout option or `--background` with a `.zip` archive is fatal
   (§10.1).
 - `--binary`: no manifest. The run encodes one or more input files into one C++ header and one C++ source file in `<output-dir>` (§6.13). `--namespace=<ns>` names the namespace (default `BinaryData`). `--header=<name>` names the header file (default `BinaryData.h`). A line with no `<output-dir>` or no input file is fatal (§10.1).
+- `--icon`: no manifest. The run encodes one or more input images into one icon file. The output extension selects the format, `icns` or `ico` (§6.14). A line with no `<output>` or no input image is fatal (§10.1). An output extension that is neither `icns` nor `ico` is fatal (§10.1).
 - `--version`: the version and the source commit — the same stamp that the banners embed.
 - `--help`: the guide. HELP.md is derived from this specification and has no authority of its own
   (§1).
@@ -224,12 +227,13 @@ Thus `-i`, `--line-wrap`, `--format`, `--no-format` and `--<word>` are fatal on 
 ### 2.2 Sync
 
 `cast --sync <source-root> <target-root>` mirrors one framework's kernel onto another's. Each root
-carries a `user-modules-info.md` file at its top level, with five tables: `## identity`
-(`key | value | boundary`), `## module` (`name | class`, plus data columns that manifest wiring
-reads, never sync), `## submodule` (`module | path | class`, plus data columns that manifest wiring
-reads, never sync), `## region` (`begin | end`), and `## ignore` (`value`). Sync reads the two info
-files and no manifest. The two roots must differ (§10.1). Sync reads exactly these five tables — any
-other table in the file belongs to the manifest and is never read by sync.
+carries a `modules.md` file at its top level, with eight tables: `## identity`
+(`key | value | boundary`), `## modules` (`name | class`, plus data columns that manifest wiring
+reads, never sync), `## submodule` (`path | class`, plus data columns that manifest wiring reads,
+never sync), the directory tables `## cast`, `## resources` and `## patch` (`path | class`),
+`## region` (`begin | end`), and `## ignore` (`value`). Sync reads the two info files and no
+manifest. The two roots must differ (§10.1). Sync reads exactly these eight tables — any other
+table in the file belongs to the manifest and is never read by sync.
 
 **The transform is one ordered replacement list, longest source first** — sources of equal length
 order by their text, descending, and sources with equal text keep their authored row order, so the
@@ -244,13 +248,14 @@ path segment — directory names and file names alike. A row whose `boundary` ce
 whole words only: the characters before and after the match are absent or outside `[A-Za-z0-9_]`.
 Every other row matches plain text.
 
-**The walk.** A `## module` row whose class is `kernel` names a directory; every other class value
+**The walk.** A `## modules` row whose class is `kernel` names a directory; every other class value
 is provision. At each root, every kernel row's directory must exist, and every `<filePrefix>*`
 directory on disk must be declared (§10.1). After the path transform, the two files' kernel module
 sets must correspond one to one (§10.1). Root-relative paths use `/` on every host.
 
-**The listing.** A `## submodule` row names one file: its `module` cell names the kernel directory,
-and its `path` cell names the path inside that directory. At each root, the files under the kernel
+**The listing.** A `## submodule` row names one file: its `path` cell names the root-relative path
+`<module>/<relative-path>`. A directory-table row names the file `<table>/<path>`, and a kernel row
+makes `<table>` a kernel directory. At each root, the files under the kernel
 directories, less each file whose root-relative path matches an `## ignore` row (`*` wildcards),
 must be exactly the files that the `## submodule` rows name (§10.1) — except that at the target, a
 kernel row's file can be absent, because sync writes it. A row whose class is `kernel` is a kernel
@@ -1154,6 +1159,16 @@ The pack signs nothing. The build system signs, notarizes and staples the archiv
 - The source `<output-dir>/BinaryData.cpp` defines each byte array with a trailing NUL byte. It exports `namedResourceList` and `originalFilenames`. It implements `getNamedResource` and `getNamedResourceOriginalFilename`.
 - Both files use LF line ends. A file is written only when its content differs from the file on disk.
 
+### 6.14 Icon
+
+`--icon <output> <image> [...]` writes one icon file. The output extension selects the format: `icns` or `ico`. Any other extension is fatal (§10.1).
+
+- Each input image resolves against the working directory. Each input image must exist, must decode, and must be square, or the run is fatal (§10.1). The check runs before the first write.
+- A `.icns` file holds the word `icns`, then the total file size as a big-endian 32-bit integer, then one chunk for each size that the largest input covers. A chunk holds a four-character type, a big-endian 32-bit chunk size that counts the eight header bytes, and PNG bytes. The sizes and types are 16 `icp4`, 32 `icp5`, 64 `icp6`, 128 `ic07`, 256 `ic08`, 512 `ic09`, 1024 `ic10`.
+- A `.ico` file holds the sizes 16, 32, 48, and 256. The 256 entry holds PNG bytes. Each smaller entry holds a 32-bit bitmap and a 1-bit mask.
+- A size larger than the largest input is not written. Each size comes from the smallest input that is at least that size, scaled to the exact size with high-quality resampling.
+- All bytes go into one buffer, and the file is written from that buffer in one operation.
+
 ---
 
 ## 7. Templates
@@ -1383,6 +1398,12 @@ These, and nothing else:
 | a `--pack` layout value that is not an integer, or a layout option or `--background` with a `.zip` archive                                      | §2.1       |
 | a `--pack` archive whose extension is neither `zip` nor `dmg`                                                                                   | §6.12      |
 | a `.dmg` archive on a host other than macOS                                                                                                     | §6.12      |
+| a `--binary` line with no output directory or no input file                                                                                    | §2.1       |
+| a `--binary` input file that does not exist                                                                                                     | §6.13      |
+| two `--binary` input files with one original filename                                                                                           | §6.13      |
+| an `--icon` line with no output or no input image                                                                                               | §2.1       |
+| an `--icon` output extension that is neither `icns` nor `ico`                                                                                   | §6.14      |
+| an `--icon` input image that is absent, does not decode, or is not square                                                                       | §6.14      |
 | a `--pack` item or background file that does not exist                                                                                          | §6.12      |
 | a bundle icon that its `Info.plist` names and that does not exist                                                                               | §6.12      |
 | two rows of one archive that give its root one name                                                                                             | §6.12      |
@@ -1404,7 +1425,7 @@ These, and nothing else:
 | a region delimiter value matching no line, or `[end]` matching at or before `[begin]`                                                           | §6.10      |
 | a file shared between region rows and whole-file rows                                                                                           | §6.10      |
 | two regions of one file that overlap, or one region written by rows that are not consecutive                                                    | §6.10      |
-| `user-modules-info.md` absent at a sync root                                                                                                    | §2.2       |
+| `modules.md` absent at a sync root                                                                                                              | §2.2       |
 | a composed identity key absent from either sync file                                                                                            | §2.2       |
 | a kernel row naming no directory at its root, or a `<filePrefix>*` directory undeclared — checked at each root                                  | §2.2       |
 | kernel sets not corresponding one to one after the path transform                                                                               | §2.2       |

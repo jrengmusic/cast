@@ -111,6 +111,49 @@
 
 ## SPRINT HISTORY
 
+## Sprint 21: cast Free From JUCE — Stage 3 Parts A to E, `cast --icon`, Adversary Audit F1 to F91 ✅
+
+**Date:** 2026-12-19
+**Plan:** `PLAN-cast-juce-free.md` (locked 2026-12-18); grand scheme `jam/PLAN-jam-clean-room-juce.md` Stage 3; tracker `jam/TODO-jam-clean-room-juce.md`
+
+### Agents Participated
+- CONDUCTOR: executed the locked plan, validated each Engineer return by its own reads, validated and resolved the adversary findings F1 to F91, ran the doxygen pass with Housekeeper, read each suite log, wrote the Adversary Report, the tracker and the grand-scheme updates, and logged Sprint 21.
+- Engineer (`haiku`): implemented the migration and the finding fixes, and ran the conformance suites, the self-build and the `build.sh` bootstrap in the foreground.
+- ORACLE (independent adversary session): audited the sprint code (`ADVERSARY-cast-juce-free.md`, F1 to F91).
+- Housekeeper (`caroline`): doxygen template on each audited header; `git-status` evidence.
+- Instrumentalist (`caroline`): Debug, unsigned Release and signed Release `cast` builds.
+
+### Files Modified
+- `cast` (108 modified, 6 deleted, 37 untracked): every `Source/` object moved from JUCE to JAM types; `Source/IconFileWriter.{h,cpp}` (new, `cast --icon`); `binary/BinaryDataSource.cpp` (new, build from nothing); `help/HelpFrames.cpp`; `cast/{cmake.cast,spell.md,files.md,text.md,identifiers.md,installer.cast,source.cast}`; `project-info.md`; `build.sh`; `gh.cmake`; `SPEC.md`; `Source/HELP.md`; `test/Source/*` (`ProcessRunner` deleted), `test/cases.md` (88 cases), new baselines and fixtures; `PLAN-cast-juce-free.md`; `ADVERSARY-cast-juce-free.md`.
+- `jam` (37 modified): `jam_core` (`ChildProcess`, `File`, `File_posix`, `SystemStats`, `ArgumentList`, `OutputStream`, `InputStream`, `String`, `CodecAscii`, `Array`, `Document`, `ZipFile`, `SharedInstance`), `jam_events/messages/jam_ApplicationBase.{h,cpp}`, `jam_markdown/document/*` (`ConfigDocument`, `SettingsDocument`, `MarkdownBlockParser`, `MarkdownInlineParser`, `MarkdownDocument`), `cast/core.md`, `generated/jam_Core.h`, the tracker and the grand scheme.
+
+### Alignment Check
+- [x] BLESSED principles followed
+- [x] NAMES.md adhered
+- [x] MANIFESTO.md principles applied
+
+### Problems Solved
+- G3: no `juce::`, `JUCE_` or `JuceHeader` in `Source/`, `help/`, `binary/`, `test/Source/`, `cast/`, `project-info.md` and `CMakeLists.txt`.
+- G4: Debug 88 of 88, no leak. G6: unsigned Release 88 of 88, no stripping. G8: installed signed binary 88 of 88, byte-identical to `Builds/Release/cast`.
+- Self-build: 0 differences in the generated files, `caroline` builds; its suite differs only in `cli-version` (no `.git` in the staged copy).
+- Build from nothing: `build.sh` on a copy of the tree, with no `cast` on `PATH`, builds `cast`; its BinaryData sources equal those of `cast --binary`.
+- Signed, notarized `cast 0.0.1` installed and uploaded by `cmake -P gh.cmake`.
+- `cast --icon` writes `.icns` (`icp4` to `ic10`) and `.ico` (16, 32, 48, 256).
+- Adversary audit: F1 to F91 resolved, except F19, F21 and F41 (rejected) and F10, F17 and F46 (partly resolved), each with its read in the Adversary Report.
+
+### State for Continuation
+- `cli-version` holds the commit hash `96a824c`; after this commit, record the baseline again with the next build.
+- `CastAppProcessor` keeps `bool hasStarted`: `jam_TerminalAppProcessor.h:17-80` has no hook for a view that is ready.
+- Open in Stage 3: Step 23 (application bundle blocks) and the Windows build.
+
+### Debts Paid
+- None
+
+### Debts Deferred
+- None
+
+---
+
 ## Sprint 20: Add `cast --binary` and Replace `juce_add_binary_data` ✅
 
 **Date:** 2026-12-12

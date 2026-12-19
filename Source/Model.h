@@ -1,5 +1,5 @@
 #pragma once
-#include <JuceHeader.h>
+#include <jam.h>
 #include "generated/Identifiers.h"
 #include "Jobs.h"
 #include "Transforms.h"
@@ -34,7 +34,7 @@ public:
      * @param documentFile The manifest file to load.
      * @returns The new Model.
      */
-    static std::unique_ptr<Model> load (const juce::File& documentFile);
+    static std::unique_ptr<Model> load (const jam::File& documentFile);
 
     /**
      * @brief Builds a Model from @p text, the source of @p documentFile, with
@@ -49,7 +49,7 @@ public:
      *                     parsing.
      * @returns The Model built from @p text.
      */
-    static std::unique_ptr<Model> fromString (const jam::String& text, const juce::File& documentFile, jam::HashMap<jam::Identifier, double> reflowWidths);
+    static std::unique_ptr<Model> fromString (const jam::String& text, const jam::File& documentFile, jam::HashMap<jam::Identifier, double> reflowWidths);
 
     /**
      * @brief Parses @p text as the manifest of @p newDocumentFile, then splices in
@@ -67,7 +67,7 @@ public:
      * @param newReflowWidths Column width fractions in @c (0, 1] (or positive
      *                        column counts) set on the Model before parsing.
      */
-    Model (const jam::String& text, const juce::File& newDocumentFile, jam::HashMap<jam::Identifier, double> newReflowWidths);
+    Model (const jam::String& text, const jam::File& newDocumentFile, jam::HashMap<jam::Identifier, double> newReflowWidths);
 
     /**
      * @brief Returns every @c ## format row's own resolved @c name mapped
@@ -501,7 +501,7 @@ public:
      *                     directory.
      * @returns The resolved file.
      */
-    juce::File getFile (std::string_view relativePath) const;
+    jam::File getFile (std::string_view relativePath) const;
 
     /**
      * @brief Returns the file that holds the table of @p row, so that a row
@@ -515,7 +515,7 @@ public:
      * @returns The file that holds the table of @p row, resolved against the
      *          manifest's own directory.
      */
-    juce::File getFile (const Element& row) const;
+    jam::File getFile (const Element& row) const;
 
     /**
      * @brief Returns the file name of @p path, resolved against the
@@ -792,7 +792,7 @@ private:
      *                     paths are resolved against.
      * @param tableOrigins The data files' own relative paths to parse.
      */
-    void addTables (const juce::File& parent, const jam::Array<jam::String>& tableOrigins);
+    void addTables (const jam::File& parent, const jam::Array<jam::String>& tableOrigins);
 
     /**
      * @brief Stamps every binding item under @p scope with its resolved
@@ -1186,7 +1186,7 @@ private:
      * The manifest file. Its parent directory resolves every relative path, and
      * its file name is the manifest origin.
      */
-    const juce::File documentFile;
+    const jam::File documentFile;
 
     /**
      * The column width fractions in @c (0, 1] (or positive column counts) the reader joins by, set at creation.
@@ -1194,5 +1194,5 @@ private:
     const jam::HashMap<jam::Identifier, double> reflowWidths;
 
     //==============================================================================
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Model)
+    JAM_DECLARE_NON_COPYABLE (Model)
 };

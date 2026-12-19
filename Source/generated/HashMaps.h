@@ -361,5 +361,9 @@ struct CommentSyntax : public jam::HashMap<jam::String, const jam::HashMap<jam::
 
 extern const jam::HashMap<jam::String, jam::String> manifestSyntax;
 
+//==============================================================================
+
+extern const jam::HashMap<jam::String, jam::String> datePatterns;
+
 /**______________________________END OF NAMESPACE______________________________*/
 }// namespace map

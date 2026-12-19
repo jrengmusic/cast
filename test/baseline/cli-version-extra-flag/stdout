@@ -43,6 +43,10 @@
 [0;39;49m     [0;38;2;255;0;255;48;2;18;18;18margument[0;38;2;255;255;255;49m cell equals [0;38;2;255;0;255;48;2;18;18;18mword[0;38;2;255;255;255;49m; the default-flow rows do not run[0m
 [0;39;49m     [0;38;2;255;255;255;49m• [0;38;2;255;0;255;48;2;18;18;18mcast --pack <archive> … <item> [--link=<name>=<target>] …[0;38;2;255;255;255;49m — write one archive, [0;38;2;255;0;255;48;2;18;18;18mzip[0;38;2;255;255;255;49m or [0;38;2;255;0;255;48;2;18;18;18mdmg[0;38;2;255;255;255;49m,[0m
 [0;39;49m     [0;38;2;255;255;255;49mfrom the items on the line; no manifest (see pack)[0m
+[0;39;49m     [0;38;2;255;255;255;49m• [0;38;2;255;0;255;48;2;18;18;18mcast --binary <output-dir> … <file> …[0;38;2;255;255;255;49m — write one C++ header and one C++ source that hold the[0m
+[0;39;49m     [0;38;2;255;255;255;49mbytes of the files; no manifest (see binary)[0m
+[0;39;49m     [0;38;2;255;255;255;49m• [0;38;2;255;0;255;48;2;18;18;18mcast --icon <output> <image> …[0;38;2;255;255;255;49m — write one icon file, [0;38;2;255;0;255;48;2;18;18;18micns[0;38;2;255;255;255;49m or [0;38;2;255;0;255;48;2;18;18;18mico[0;38;2;255;255;255;49m, from the images; no[0m
+[0;39;49m     [0;38;2;255;255;255;49mmanifest (see icon)[0m
 [0;39;49m     [0;38;2;255;255;255;49m• [0;38;2;255;0;255;48;2;18;18;18mcast --version[0;38;2;255;255;255;49m — the version and the source commit, the same stamp that the generated banners[0m
 [0;39;49m     [0;38;2;255;255;255;49membed[0m
 [0;39;49m     [0;38;2;255;255;255;49m• [0;38;2;255;0;255;48;2;18;18;18mcast --help[0;38;2;255;255;255;49m — this guide[0m
@@ -135,12 +139,12 @@
 [0;39;49m  [0;38;2;255;255;255;49mcolumn reflows, wrap 100). Sync does no directory search. A style file in the source root has no[0m
 [0;39;49m  [0;38;2;255;255;255;49meffect.[0m
 [0m
-[0;39;49m  [0;38;2;255;255;255;49mEach root carries a [0;38;2;255;0;255;48;2;18;18;18muser-modules-info.md[0;38;2;255;255;255;49m file at its top level: [0;38;2;255;0;255;48;2;18;18;18m## identity[0;38;2;255;255;255;49m ([0;38;2;255;0;255;48;2;18;18;18mkey | value |[0m
-[0;39;49m  [0;38;2;255;0;255;48;2;18;18;18mboundary[0;38;2;255;255;255;49m), [0;38;2;255;0;255;48;2;18;18;18m## module[0;38;2;255;255;255;49m ([0;38;2;255;0;255;48;2;18;18;18mname | class[0;38;2;255;255;255;49m, plus data columns manifest wiring reads, never sync), [0;38;2;255;0;255;48;2;18;18;18m##[0m
-[0;39;49m  [0;38;2;255;0;255;48;2;18;18;18msubmodule[0;38;2;255;255;255;49m ([0;38;2;255;0;255;48;2;18;18;18mpath | class[0;38;2;255;255;255;49m, plus data columns manifest wiring reads, never sync), [0;38;2;255;0;255;48;2;18;18;18m## cast[0;38;2;255;255;255;49m ([0;38;2;255;0;255;48;2;18;18;18mpath |[0m
-[0;39;49m  [0;38;2;255;0;255;48;2;18;18;18mclass[0;38;2;255;255;255;49m), [0;38;2;255;0;255;48;2;18;18;18m## resources[0;38;2;255;255;255;49m ([0;38;2;255;0;255;48;2;18;18;18mpath | class[0;38;2;255;255;255;49m), [0;38;2;255;0;255;48;2;18;18;18m## patch[0;38;2;255;255;255;49m ([0;38;2;255;0;255;48;2;18;18;18mpath | class[0;38;2;255;255;255;49m), [0;38;2;255;0;255;48;2;18;18;18m## region[0;38;2;255;255;255;49m ([0;38;2;255;0;255;48;2;18;18;18mbegin | end[0;38;2;255;255;255;49m), and [0;38;2;255;0;255;48;2;18;18;18m##[0m
-[0;39;49m  [0;38;2;255;0;255;48;2;18;18;18mignore[0;38;2;255;255;255;49m ([0;38;2;255;0;255;48;2;18;18;18mvalue[0;38;2;255;255;255;49m). The two roots must differ. Sync reads exactly these eight tables — any other table[0m
-[0;39;49m  [0;38;2;255;255;255;49min the file belongs to the manifest and is never read by sync.[0m
+[0;39;49m  [0;38;2;255;255;255;49mEach root carries a [0;38;2;255;0;255;48;2;18;18;18mmodules.md[0;38;2;255;255;255;49m file at its top level: [0;38;2;255;0;255;48;2;18;18;18m## identity[0;38;2;255;255;255;49m ([0;38;2;255;0;255;48;2;18;18;18mkey | value | boundary[0;38;2;255;255;255;49m), [0;38;2;255;0;255;48;2;18;18;18m##[0m
+[0;39;49m  [0;38;2;255;0;255;48;2;18;18;18mmodules[0;38;2;255;255;255;49m ([0;38;2;255;0;255;48;2;18;18;18mname | class[0;38;2;255;255;255;49m, plus data columns manifest wiring reads, never sync), [0;38;2;255;0;255;48;2;18;18;18m## submodule[0;38;2;255;255;255;49m ([0;38;2;255;0;255;48;2;18;18;18mpath |[0m
+[0;39;49m  [0;38;2;255;0;255;48;2;18;18;18mclass[0;38;2;255;255;255;49m, plus data columns manifest wiring reads, never sync), [0;38;2;255;0;255;48;2;18;18;18m## cast[0;38;2;255;255;255;49m ([0;38;2;255;0;255;48;2;18;18;18mpath | class[0;38;2;255;255;255;49m), [0;38;2;255;0;255;48;2;18;18;18m## resources[0m
+[0;39;49m  [0;38;2;255;255;255;49m([0;38;2;255;0;255;48;2;18;18;18mpath | class[0;38;2;255;255;255;49m), [0;38;2;255;0;255;48;2;18;18;18m## patch[0;38;2;255;255;255;49m ([0;38;2;255;0;255;48;2;18;18;18mpath | class[0;38;2;255;255;255;49m), [0;38;2;255;0;255;48;2;18;18;18m## region[0;38;2;255;255;255;49m ([0;38;2;255;0;255;48;2;18;18;18mbegin | end[0;38;2;255;255;255;49m), and [0;38;2;255;0;255;48;2;18;18;18m## ignore[0;38;2;255;255;255;49m ([0;38;2;255;0;255;48;2;18;18;18mvalue[0;38;2;255;255;255;49m). The two[0m
+[0;39;49m  [0;38;2;255;255;255;49mroots must differ. Sync reads exactly these eight tables — any other table in the file belongs to[0m
+[0;39;49m  [0;38;2;255;255;255;49mthe manifest and is never read by sync.[0m
 [0m
 [0;39;49m  [0;38;2;255;255;255;49mThe transform is one ordered replacement list, longest source first — sources of equal length order[0m
 [0;39;49m  [0;38;2;255;255;255;49mby their text, descending, and sources with equal text keep their authored row order, so the list[0m
@@ -154,7 +158,7 @@
 [0;39;49m  [0;38;2;255;255;255;49malike. A row whose [0;38;2;255;0;255;48;2;18;18;18mboundary[0;38;2;255;255;255;49m cell is [0;38;2;255;0;255;48;2;18;18;18mword[0;38;2;255;255;255;49m matches whole words only; every other row matches plain[0m
 [0;39;49m  [0;38;2;255;255;255;49mtext.[0m
 [0m
-[0;39;49m  [0;38;2;255;255;255;49mA [0;38;2;255;0;255;48;2;18;18;18m## module[0;38;2;255;255;255;49m row whose class is [0;38;2;255;0;255;48;2;18;18;18mkernel[0;38;2;255;255;255;49m names a directory — every other class value is provision. At[0m
+[0;39;49m  [0;38;2;255;255;255;49mA [0;38;2;255;0;255;48;2;18;18;18m## modules[0;38;2;255;255;255;49m row whose class is [0;38;2;255;0;255;48;2;18;18;18mkernel[0;38;2;255;255;255;49m names a directory — every other class value is provision. At[0m
 [0;39;49m  [0;38;2;255;255;255;49meach root, every kernel row's directory must exist, and every [0;38;2;255;0;255;48;2;18;18;18m<filePrefix>*[0;38;2;255;255;255;49m directory on disk must[0m
 [0;39;49m  [0;38;2;255;255;255;49mbe declared. After the path transform, the two files' kernel module sets must correspond one to[0m
 [0;39;49m  [0;38;2;255;255;255;49mone. Root-relative paths use [0;38;2;255;0;255;48;2;18;18;18m/[0;38;2;255;255;255;49m on every host. A [0;38;2;255;0;255;48;2;18;18;18m## submodule[0;38;2;255;255;255;49m row names one file: [0;38;2;255;0;255;48;2;18;18;18mpath[0;38;2;255;255;255;49m names its[0m
@@ -461,7 +465,7 @@
 [0;39;49m  [0;39;48;2;18;18;18m [0;38;2;255;255;255;48;2;18;18;18m| alias   | symbol           |[0;39;48;2;18;18;18m                                                                    [0m
 [0;39;49m  [0;39;48;2;18;18;18m [0;38;2;255;255;255;48;2;18;18;18m+=========+==================+[0;39;48;2;18;18;18m                                                                    [0m
 [0;39;49m  [0;39;48;2;18;18;18m [0;38;2;255;255;255;48;2;18;18;18m| @id     | jam::Identifier  |[0;39;48;2;18;18;18m                                                                    [0m
-[0;39;49m  [0;39;48;2;18;18;18m [0;38;2;255;255;255;48;2;18;18;18m| @string | juce::String     |[0;39;48;2;18;18;18m                                                                    [0m
+[0;39;49m  [0;39;48;2;18;18;18m [0;38;2;255;255;255;48;2;18;18;18m| @string | jam::String      |[0;39;48;2;18;18;18m                                                                    [0m
 [0;39;49m  [0;39;48;2;18;18;18m [0;38;2;255;255;255;48;2;18;18;18m+---------+------------------+[0;39;48;2;18;18;18m                                                                    [0m
 [0;39;49m  [0;39;48;2;18;18;18m                                                                                                   [0m
 [0m
@@ -525,7 +529,7 @@
 [0m
 [0;39;49m  [0;39;48;2;18;18;18m                                                                                                   [0m
 [0;39;49m  [0;39;48;2;18;18;18m [0;38;2;255;255;255;48;2;18;18;18m```identifier[0;39;48;2;18;18;18m                                                                                     [0m
-[0;39;49m  [0;39;48;2;18;18;18m [0;38;2;255;255;255;48;2;18;18;18minline const :::type::: :::name::: { juce::String::fromUTF8 (:::value:::) };[0;39;48;2;18;18;18m                      [0m
+[0;39;49m  [0;39;48;2;18;18;18m [0;38;2;255;255;255;48;2;18;18;18minline const :::type::: :::name::: { jam::String { :::value::: } };[0;39;48;2;18;18;18m                               [0m
 [0;39;49m  [0;39;48;2;18;18;18m [0;38;2;255;255;255;48;2;18;18;18m```[0;39;48;2;18;18;18m                                                                                               [0m
 [0;39;49m  [0;39;48;2;18;18;18m                                                                                                   [0m
 [0;39;49m  [0;39;48;2;18;18;18m [0;38;2;255;255;255;48;2;18;18;18m```entry[0;39;48;2;18;18;18m                                                                                          [0m
@@ -1032,6 +1036,36 @@
 [0;39;49m  [0;38;2;255;255;255;49m(80 + 5 × 120). Row 0 is at y 80, and each next row is 120 points lower.[0m
 [0m
 [0m
+[0;39;49m  [0;1;38;2;0;255;255;49mbinary — C++ resources from files[0m
+[0m
+[0;39;49m  [0;38;2;255;0;255;48;2;18;18;18mcast --binary <output-dir> [--namespace=<ns>] [--header=<name>] <file> …[0;38;2;255;255;255;49m writes one C++ header and[0m
+[0;39;49m  [0;38;2;255;255;255;49mone C++ source, [0;38;2;255;0;255;48;2;18;18;18mBinaryData.cpp[0;38;2;255;255;255;49m, into [0;38;2;255;0;255;48;2;18;18;18m<output-dir>[0;38;2;255;255;255;49m; no manifest. [0;38;2;255;0;255;48;2;18;18;18m--namespace[0;38;2;255;255;255;49m names the namespace[0m
+[0;39;49m  [0;38;2;255;255;255;49m(default [0;38;2;255;0;255;48;2;18;18;18mBinaryData[0;38;2;255;255;255;49m). [0;38;2;255;0;255;48;2;18;18;18m--header[0;38;2;255;255;255;49m names the header file (default [0;38;2;255;0;255;48;2;18;18;18mBinaryData.h[0;38;2;255;255;255;49m). The engine creates[0m
+[0;39;49m  [0;38;2;255;0;255;48;2;18;18;18m<output-dir>[0;38;2;255;255;255;49m when it is absent.[0m
+[0m
+[0;39;49m  [0;38;2;255;255;255;49mEach input file resolves against the working directory and must exist. Each original filename is[0m
+[0;39;49m  [0;38;2;255;255;255;49munique, byte for byte. Each symbol name keeps each ASCII letter and digit and turns each other[0m
+[0;39;49m  [0;38;2;255;255;255;49mcharacter into [0;38;2;255;0;255;48;2;18;18;18m_[0;38;2;255;255;255;49m; a leading digit gets a leading [0;38;2;255;0;255;48;2;18;18;18m_[0;38;2;255;255;255;49m, and a name that collides with an earlier one[0m
+[0;39;49m  [0;38;2;255;255;255;49mgets [0;38;2;255;0;255;48;2;18;18;18m_2[0;38;2;255;255;255;49m, [0;38;2;255;0;255;48;2;18;18;18m_3[0;38;2;255;255;255;49m, and so on, in input order. The header declares, for each file, [0;38;2;255;0;255;48;2;18;18;18mextern const char*[0m
+[0;39;49m  [0;38;2;255;0;255;48;2;18;18;18m<sym>;[0;38;2;255;255;255;49m and [0;38;2;255;0;255;48;2;18;18;18mconst int <sym>Size = <N>;[0;38;2;255;255;255;49m, then [0;38;2;255;0;255;48;2;18;18;18mnamedResourceListSize[0;38;2;255;255;255;49m, [0;38;2;255;0;255;48;2;18;18;18mnamedResourceList[0;38;2;255;255;255;49m,[0m
+[0;39;49m  [0;38;2;255;0;255;48;2;18;18;18moriginalFilenames[0;38;2;255;255;255;49m, [0;38;2;255;0;255;48;2;18;18;18mgetNamedResource[0;38;2;255;255;255;49m and [0;38;2;255;0;255;48;2;18;18;18mgetNamedResourceOriginalFilename[0;38;2;255;255;255;49m. Each byte array ends with[0m
+[0;39;49m  [0;38;2;255;255;255;49ma NUL byte. Both files use LF line ends, and each is written only when its content differs from the[0m
+[0;39;49m  [0;38;2;255;255;255;49mfile on disk.[0m
+[0m
+[0m
+[0;39;49m  [0;1;38;2;0;255;255;49micon — an icon file from images[0m
+[0m
+[0;39;49m  [0;38;2;255;0;255;48;2;18;18;18mcast --icon <output> <image> …[0;38;2;255;255;255;49m writes one icon file; no manifest. The output extension selects the[0m
+[0;39;49m  [0;38;2;255;255;255;49mformat: [0;38;2;255;0;255;48;2;18;18;18micns[0;38;2;255;255;255;49m or [0;38;2;255;0;255;48;2;18;18;18mico[0;38;2;255;255;255;49m. Each input image resolves against the working directory, and must exist,[0m
+[0;39;49m  [0;38;2;255;255;255;49mdecode and be square; the check runs before the first write.[0m
+[0m
+[0;39;49m  [0;38;2;255;255;255;49mAn [0;38;2;255;0;255;48;2;18;18;18micns[0;38;2;255;255;255;49m file holds one PNG chunk for each size that the largest input covers: 16 [0;38;2;255;0;255;48;2;18;18;18micp4[0;38;2;255;255;255;49m, 32 [0;38;2;255;0;255;48;2;18;18;18micp5[0;38;2;255;255;255;49m, 64[0m
+[0;39;49m  [0;38;2;255;0;255;48;2;18;18;18micp6[0;38;2;255;255;255;49m, 128 [0;38;2;255;0;255;48;2;18;18;18mic07[0;38;2;255;255;255;49m, 256 [0;38;2;255;0;255;48;2;18;18;18mic08[0;38;2;255;255;255;49m, 512 [0;38;2;255;0;255;48;2;18;18;18mic09[0;38;2;255;255;255;49m, 1024 [0;38;2;255;0;255;48;2;18;18;18mic10[0;38;2;255;255;255;49m. An [0;38;2;255;0;255;48;2;18;18;18mico[0;38;2;255;255;255;49m file holds the sizes 16, 32, 48 and 256: the[0m
+[0;39;49m  [0;38;2;255;255;255;49m256 entry holds PNG bytes, and each smaller entry holds a 32-bit bitmap and a 1-bit mask. A size[0m
+[0;39;49m  [0;38;2;255;255;255;49mlarger than the largest input is not written. Each size comes from the smallest input that is at[0m
+[0;39;49m  [0;38;2;255;255;255;49mleast that size, scaled with high-quality resampling.[0m
+[0m
+[0m
 [0;39;49m  [0;1;38;2;0;255;255;49mStyle File — column widths and line wrap[0m
 [0m
 [0;39;49m  [0;38;2;255;255;255;49mThe formatter configuration lives in a style file, like [0;38;2;255;0;255;48;2;18;18;18m.clang-format[0;38;2;255;255;255;49m — never in the manifest. The[0m
@@ -1263,9 +1297,9 @@
 [0;39;49m  [0;39;48;2;18;18;18m                                                                                                   [0m
 [0;39;49m  [0;39;48;2;18;18;18m [0;38;2;255;255;255;48;2;18;18;18m#include "ProjectInfo.h"[0;39;48;2;18;18;18m                                                                          [0m
 [0;39;49m  [0;39;48;2;18;18;18m [0;38;2;255;255;255;48;2;18;18;18m...[0;39;48;2;18;18;18m                                                                                               [0m
-[0;39;49m  [0;39;48;2;18;18;18m [0;38;2;255;255;255;48;2;18;18;18m#if JUCE_MODULE_AVAILABLE_juce_gui_basics[0;39;48;2;18;18;18m                                                         [0m
+[0;39;49m  [0;39;48;2;18;18;18m [0;38;2;255;255;255;48;2;18;18;18m#if JAM_MODULE_AVAILABLE_jam_gui_basics[0;39;48;2;18;18;18m                                                           [0m
 [0;39;49m  [0;39;48;2;18;18;18m [0;38;2;255;255;255;48;2;18;18;18m#include "ColourId.h"[0;39;48;2;18;18;18m                                                                             [0m
-[0;39;49m  [0;39;48;2;18;18;18m [0;38;2;255;255;255;48;2;18;18;18m#endif // JUCE_MODULE_AVAILABLE_juce_gui_basics[0;39;48;2;18;18;18m                                                   [0m
+[0;39;49m  [0;39;48;2;18;18;18m [0;38;2;255;255;255;48;2;18;18;18m#endif // JAM_MODULE_AVAILABLE_jam_gui_basics[0;39;48;2;18;18;18m                                                     [0m
 [0;39;49m  [0;39;48;2;18;18;18m                                                                                                   [0m
 [0m
 [0;39;49m  [0;38;2;255;255;255;49mOne guard, one include — and because the wrapper's slot is an ordinary slot, to feed it [0;38;2;255;0;255;48;2;18;18;18m> - [list]:[0m
@@ -1439,7 +1473,7 @@
 [0;39;49m  [0;39;48;2;18;18;18m [0;38;2;255;255;255;48;2;18;18;18mspell.md:36 (structure): unknown reserved name: [comment][0;39;48;2;18;18;18m                                         [0m
 [0;39;49m  [0;39;48;2;18;18;18m                                                                                                   [0m
 [0m
-[0;39;49m  [0;38;2;255;255;255;49mThese failures belong to the toolchain and to [0;38;2;255;0;255;48;2;18;18;18m--pack[0;38;2;255;255;255;49m. Each one is fatal:[0m
+[0;39;49m  [0;38;2;255;255;255;49mThese failures belong to the toolchain, to [0;38;2;255;0;255;48;2;18;18;18m--pack[0;38;2;255;255;255;49m, to [0;38;2;255;0;255;48;2;18;18;18m--binary[0;38;2;255;255;255;49m and to [0;38;2;255;0;255;48;2;18;18;18m--icon[0;38;2;255;255;255;49m. Each one is fatal:[0m
 [0m
 [0;39;49m     [0;38;2;255;255;255;49m• a toolchain row whose process cannot start or exits nonzero — the [0;38;2;255;0;255;48;2;18;18;18mhdiutil[0;38;2;255;255;255;49m process of a pack[0m
 [0;39;49m     [0;38;2;255;255;255;49mincluded[0m
@@ -1450,6 +1484,11 @@
 [0;39;49m     [0;38;2;255;255;255;49m• a [0;38;2;255;0;255;48;2;18;18;18m--pack[0;38;2;255;255;255;49m archive whose extension is neither [0;38;2;255;0;255;48;2;18;18;18mzip[0;38;2;255;255;255;49m nor [0;38;2;255;0;255;48;2;18;18;18mdmg[0m
 [0;39;49m     [0;38;2;255;255;255;49m• a [0;38;2;255;0;255;48;2;18;18;18m.dmg[0;38;2;255;255;255;49m archive on a host other than macOS[0m
 [0;39;49m     [0;38;2;255;255;255;49m• a [0;38;2;255;0;255;48;2;18;18;18m--pack[0;38;2;255;255;255;49m item or background file that does not exist[0m
+[0;39;49m     [0;38;2;255;255;255;49m• a [0;38;2;255;0;255;48;2;18;18;18m--binary[0;38;2;255;255;255;49m line with no output directory or no input file[0m
+[0;39;49m     [0;38;2;255;255;255;49m• a [0;38;2;255;0;255;48;2;18;18;18m--binary[0;38;2;255;255;255;49m input file that does not exist, or two input files with one original filename[0m
+[0;39;49m     [0;38;2;255;255;255;49m• an [0;38;2;255;0;255;48;2;18;18;18m--icon[0;38;2;255;255;255;49m line with no output or no input image[0m
+[0;39;49m     [0;38;2;255;255;255;49m• an [0;38;2;255;0;255;48;2;18;18;18m--icon[0;38;2;255;255;255;49m output extension that is neither [0;38;2;255;0;255;48;2;18;18;18micns[0;38;2;255;255;255;49m nor [0;38;2;255;0;255;48;2;18;18;18mico[0m
+[0;39;49m     [0;38;2;255;255;255;49m• an [0;38;2;255;0;255;48;2;18;18;18m--icon[0;38;2;255;255;255;49m input image that is absent, does not decode, or is not square[0m
 [0;39;49m     [0;38;2;255;255;255;49m• a bundle icon that its [0;38;2;255;0;255;48;2;18;18;18mInfo.plist[0;38;2;255;255;255;49m names and that does not exist[0m
 [0;39;49m     [0;38;2;255;255;255;49m• two rows of one archive that give its root one name[0m
 [0;39;49m     [0;38;2;255;255;255;49m• an archive or its stage folder that cannot be written or removed, or [0;38;2;255;0;255;48;2;18;18;18m.DS_Store[0;38;2;255;255;255;49m records that[0m

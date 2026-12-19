@@ -1,5 +1,5 @@
 #pragma once
-#include <JuceHeader.h>
+#include <jam.h>
 #include "generated/Generated.h"
 
 /**
@@ -35,10 +35,10 @@ struct Toolchain
      * @param diagnosticLine   The command line named in a failure, when the
      *                         process exits non-zero.
      * @param depth            Nesting depth used to prefix output lines with tree guides.
-     * @returns juce::Result::ok() when the process exits zero, or a
+     * @returns jam::Result::ok() when the process exits zero, or a
      *          failure naming @p diagnosticLine.
      */
-    static juce::Result runProcess (const jam::Strings& arguments, const juce::File& workingDirectory, std::string_view diagnosticLine, int depth = 0);
+    static jam::Result runProcess (const jam::Strings& arguments, const jam::File& workingDirectory, std::string_view diagnosticLine, int depth = 0);
 
     /**
      * @brief Returns the current toolchain nesting depth from the `CAST_DEPTH` environment variable.
@@ -51,7 +51,17 @@ struct Toolchain
      * @param depth  Nesting depth to publish to child processes.
      */
     static void setDepth (int depth);
+
+    /**
+     * @brief Returns the terminal width for child processes from the `CAST_COLS` environment variable.
+     * @returns The width, or `defaultCols` when unset or not positive.
+     */
     static int getCols() noexcept;
+
+    /**
+     * @brief Stores @p cols (clamped to `minChildCols` or greater) in the `CAST_COLS` environment variable.
+     * @param cols  Terminal width to publish to child processes.
+     */
     static void setCols (int cols);
 
     /** @brief Sets the CAST_HEADLESS environment variable to enable headless mode. */
@@ -72,5 +82,5 @@ struct Toolchain
      */
     static jam::String getEchoLine (int depth, std::string_view commandLine);
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Toolchain)
+    JAM_DECLARE_NON_COPYABLE (Toolchain)
 };

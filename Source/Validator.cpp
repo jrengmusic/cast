@@ -1,22 +1,22 @@
 #include "Validator.h"
 
-juce::Result Validator::hasTemplate (const TemplateDocument& templateDocument, const Element& table,
+jam::Result Validator::hasTemplate (const TemplateDocument& templateDocument, const Element& table,
     const Element& row, const jam::Identifier& column, const Element& line)
 {
     if (templateDocument.getCodeBlock (line) == nullptr)
-        return juce::Result::fail ((getLocation (table, row, column.toStringView())
+        return jam::Result::fail (getLocation (table, row, column.toStringView())
                                     + Id::diagnosticSeparator
                                     + text::Diagnostics::failTemplateMissing
-                                    + Id::diagnosticSeparator + *line.get<jam::String> (Id::info)).toJuceString());
-    return juce::Result::ok();
+                                    + Id::diagnosticSeparator + *line.get<jam::String> (Id::info));
+    return jam::Result::ok();
 }
 
-juce::Result Validator::isValid (const Model& model, const TemplateDocument& templateDocument)
+jam::Result Validator::isValid (const Model& model, const TemplateDocument& templateDocument)
 {
     return isManifest (model, templateDocument);
 }
 
-juce::Result Validator::isValid (const Model& model)
+jam::Result Validator::isValid (const Model& model)
 {
     if (const auto result { isFrontmatterFormat (model) }; not result.wasOk())
         return result;
@@ -30,7 +30,7 @@ juce::Result Validator::isValid (const Model& model)
     return isReference (model);
 }
 
-juce::Result Validator::isIndex (const Model& model)
+jam::Result Validator::isIndex (const Model& model)
 {
     for (auto* indexTable : model.getTables (Id::index))
         for (auto* row : model.getTableRows (*indexTable))
@@ -38,31 +38,31 @@ juce::Result Validator::isIndex (const Model& model)
             const auto pathCell { model.getTableValue (*row, Id::symbol) };
 
             if (pathCell.isEmpty())
-                return juce::Result::fail ((getLocation (*indexTable, *row, Id::symbol.toStringView())
+                return jam::Result::fail (getLocation (*indexTable, *row, Id::symbol.toStringView())
                                             + Id::diagnosticSeparator
-                                            + text::Diagnostics::failNotFound).toJuceString());
+                                            + text::Diagnostics::failNotFound);
 
-            if (juce::File::createFileWithoutCheckingPath (pathCell.toJuceString())
+            if (jam::File { pathCell }
                     .hasFileExtension (Extensions::md)
                 and not model.getFile (pathCell).existsAsFile())
-                return juce::Result::fail ((getLocation (*indexTable, *row, Id::symbol.toStringView())
+                return jam::Result::fail (getLocation (*indexTable, *row, Id::symbol.toStringView())
                                             + Id::diagnosticSeparator
                                             + text::Diagnostics::failOutputMissing
-                                            + Id::diagnosticSeparator + pathCell).toJuceString());
+                                            + Id::diagnosticSeparator + pathCell);
 
-            if (juce::File::createFileWithoutCheckingPath (pathCell.toJuceString())
+            if (jam::File { pathCell }
                     .hasFileExtension (Extensions::cast)
                 and not model.getFile (pathCell).existsAsFile())
-                return juce::Result::fail ((getLocation (*indexTable, *row, Id::symbol.toStringView())
+                return jam::Result::fail (getLocation (*indexTable, *row, Id::symbol.toStringView())
                                             + Id::diagnosticSeparator
                                             + text::Diagnostics::failTemplateMissing
-                                            + Id::diagnosticSeparator + pathCell).toJuceString());
+                                            + Id::diagnosticSeparator + pathCell);
         }
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Result Validator::isStructure (const Model& model, const TemplateDocument& templateDocument)
+jam::Result Validator::isStructure (const Model& model, const TemplateDocument& templateDocument)
 {
     for (auto* table : model.getTables())
         if (model.isOutputTable (*table))
@@ -71,9 +71,9 @@ juce::Result Validator::isStructure (const Model& model, const TemplateDocument&
                 auto* structureScope { model.getTableCell (*row, Id::structure) };
 
                 if (structureScope == nullptr or model.getStructure (*structureScope).isEmpty())
-                    return juce::Result::fail (
-                        (getLocation (*table, *row, Id::structure.toStringView())
-                         + Id::diagnosticSeparator + text::Diagnostics::failStructureMissing).toJuceString());
+                    return jam::Result::fail (
+                        getLocation (*table, *row, Id::structure.toStringView())
+                         + Id::diagnosticSeparator + text::Diagnostics::failStructureMissing);
 
                 const Element* failingLine { nullptr };
 
@@ -91,10 +91,10 @@ juce::Result Validator::isStructure (const Model& model, const TemplateDocument&
                     return hasTemplate (templateDocument, *table, *row, Id::structure, *failingLine);
             }
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Result Validator::isBindingCountValid (const Element& table, const Element& row,
+jam::Result Validator::isBindingCountValid (const Element& table, const Element& row,
     const jam::Identifier& column, const Element& scope)
 {
     static const auto listMarker { Model::getReservedName (Id::list) };
@@ -119,10 +119,10 @@ juce::Result Validator::isBindingCountValid (const Element& table, const Element
                         });
 
                     if (first != item)
-                        return juce::Result::fail ((getLocation (table, row, column.toStringView())
+                        return jam::Result::fail (getLocation (table, row, column.toStringView())
                                                     + Id::diagnosticSeparator
                                                     + text::Diagnostics::failBindingDuplicate
-                                                    + Id::diagnosticSeparator + item->id.toStringView()).toJuceString());
+                                                    + Id::diagnosticSeparator + item->id.toStringView());
                 }
 
         if (child->isTag (Id::blockquote))
@@ -131,10 +131,10 @@ juce::Result Validator::isBindingCountValid (const Element& table, const Element
                 return result;
     }
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Result Validator::isBindingCountValid (const Model& model)
+jam::Result Validator::isBindingCountValid (const Model& model)
 {
     for (auto* table : model.getTables())
         if (model.isOutputTable (*table))
@@ -145,10 +145,10 @@ juce::Result Validator::isBindingCountValid (const Model& model)
                             not result.wasOk())
                             return result;
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Result Validator::isMarkerCountValid (const TemplateDocument& templateDocument, const Element& table,
+jam::Result Validator::isMarkerCountValid (const TemplateDocument& templateDocument, const Element& table,
     const Element& row, const Element& structureScope)
 {
     jam::String shapeId;
@@ -179,13 +179,13 @@ juce::Result Validator::isMarkerCountValid (const TemplateDocument& templateDocu
         });
 
     if (shapeId.isNotEmpty())
-        return juce::Result::fail ((getLocation (table, row, Id::structure.toStringView())
+        return jam::Result::fail (getLocation (table, row, Id::structure.toStringView())
                                     + Id::diagnosticSeparator + text::Diagnostics::failMarkerUnterminated
-                                    + Id::diagnosticSeparator + shapeId).toJuceString());
-    return juce::Result::ok();
+                                    + Id::diagnosticSeparator + shapeId);
+    return jam::Result::ok();
 }
 
-juce::Result
+jam::Result
 Validator::isMarkerCountValid (const Model& model, const TemplateDocument& templateDocument)
 {
     for (auto* table : model.getTables())
@@ -197,10 +197,10 @@ Validator::isMarkerCountValid (const Model& model, const TemplateDocument& templ
                         not result.wasOk())
                         return result;
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Result Validator::isReservedName (const TemplateDocument& templateDocument, const Element& table,
+jam::Result Validator::isReservedName (const TemplateDocument& templateDocument, const Element& table,
     const Element& row, const jam::Identifier& column, const Element& scope)
 {
     static const jam::HashSet<jam::Identifier> templateNames {
@@ -225,14 +225,14 @@ juce::Result Validator::isReservedName (const TemplateDocument& templateDocument
         });
 
     if (failingName.isNotEmpty())
-        return juce::Result::fail ((getLocation (table, row, column.toStringView())
+        return jam::Result::fail (getLocation (table, row, column.toStringView())
                                     + Id::diagnosticSeparator + text::Diagnostics::failReservedName
-                                    + Id::diagnosticSeparator + failingName).toJuceString());
+                                    + Id::diagnosticSeparator + failingName);
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Result Validator::isReservedName (const Model& model, const TemplateDocument& templateDocument)
+jam::Result Validator::isReservedName (const Model& model, const TemplateDocument& templateDocument)
 {
     static const jam::HashSet<jam::Identifier> bulletNames {
         Model::getReservedName (Id::list),
@@ -251,28 +251,28 @@ juce::Result Validator::isReservedName (const Model& model, const TemplateDocume
                             return result;
 
     for (const auto& column : { Id::structure, Id::separator, Id::list })
-        if (const auto result { forEachBinding (model, column,
+        if (const auto result { applyToBindings (model, column,
                 [&column] (const Element& table, const Element& row, const jam::Identifier& entryId,
-                    const jam::String&) -> juce::Result
+                    const jam::String&) -> jam::Result
                 {
                     const jam::String entryName { entryId.toStringView() };
 
                     if (entryName.startsWith (static_cast<char> (Chars::underscore))
                         and entryName.endsWith (static_cast<char> (Chars::underscore))
                         and not bulletNames.contains (entryId))
-                        return juce::Result::fail ((getLocation (table, row, column.toStringView())
+                        return jam::Result::fail (getLocation (table, row, column.toStringView())
                                                     + Id::diagnosticSeparator
                                                     + text::Diagnostics::failReservedName
-                                                    + Id::diagnosticSeparator + entryName).toJuceString());
-                    return juce::Result::ok();
+                                                    + Id::diagnosticSeparator + entryName);
+                    return jam::Result::ok();
                 }) };
             not result.wasOk())
             return result;
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Result Validator::isShapeSupplied (const Model& model, const Element& table, const Element& row,
+jam::Result Validator::isShapeSupplied (const Model& model, const Element& table, const Element& row,
     const jam::Identifier& column, const Element& precedingShape)
 {
     jam::String sourceValue;
@@ -290,10 +290,10 @@ juce::Result Validator::isShapeSupplied (const Model& model, const Element& tabl
                 return result;
     }
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-std::pair<juce::Result, const Validator::Element*> Validator::isPlaceholderScope (const Model& model,
+std::pair<jam::Result, const Validator::Element*> Validator::isPlaceholderScope (const Model& model,
     const TemplateDocument& templateDocument, const Element& table, const Element& row,
     const jam::Identifier& column, const Element& scope, const Element* precedingShape)
 {
@@ -344,10 +344,10 @@ std::pair<juce::Result, const Validator::Element*> Validator::isPlaceholderScope
         }
     }
 
-    return { juce::Result::ok(), precedingShape };
+    return { jam::Result::ok(), precedingShape };
 }
 
-juce::Result
+jam::Result
 Validator::isPlaceholders (const Model& model, const TemplateDocument& templateDocument)
 {
     for (const auto& column : { Id::structure, Id::separator })
@@ -369,10 +369,10 @@ Validator::isPlaceholders (const Model& model, const TemplateDocument& templateD
                                 return result;
                     }
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Result Validator::isSourceCountValid (const Model& model, const TemplateDocument& templateDocument)
+jam::Result Validator::isSourceCountValid (const Model& model, const TemplateDocument& templateDocument)
 {
     for (auto* table : model.getTables())
         if (model.isOutputTable (*table))
@@ -380,14 +380,14 @@ juce::Result Validator::isSourceCountValid (const Model& model, const TemplateDo
                 if (model.getTableCell (*row, Id::structure) != nullptr)
                     if (auto* firstLine { Shapes::getFirstLine (model, *row) })
                         if (Items::getNextShapeLine (model, templateDocument, *firstLine) != nullptr)
-                            return juce::Result::fail ((getLocation (*table, *row, Id::structure.toStringView())
+                            return jam::Result::fail (getLocation (*table, *row, Id::structure.toStringView())
                                                         + Id::diagnosticSeparator
-                                                        + text::Diagnostics::failAmbiguous).toJuceString());
+                                                        + text::Diagnostics::failAmbiguous);
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Result Validator::isItemSourceCountValid (const Model& model, const TemplateDocument& templateDocument)
+jam::Result Validator::isItemSourceCountValid (const Model& model, const TemplateDocument& templateDocument)
 {
     static const auto listMarker { Model::getReservedName (Id::list) };
 
@@ -416,15 +416,15 @@ juce::Result Validator::isItemSourceCountValid (const Model& model, const Templa
                         });
 
                     if (overSuppliedItem != nullptr)
-                        return juce::Result::fail ((getLocation (*table, *row, Id::structure.toStringView())
+                        return jam::Result::fail (getLocation (*table, *row, Id::structure.toStringView())
                                                     + Id::diagnosticSeparator
-                                                    + text::Diagnostics::failAmbiguous).toJuceString());
+                                                    + text::Diagnostics::failAmbiguous);
                 }
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Result Validator::isPaired (const Model& model, const Element& table, const Element& row,
+jam::Result Validator::isPaired (const Model& model, const Element& table, const Element& row,
     const jam::Identifier& column, const Element& scope)
 {
     static const auto listMarker { Model::getReservedName (Id::list) };
@@ -441,9 +441,9 @@ juce::Result Validator::isPaired (const Model& model, const Element& table, cons
                     const auto ordinal { *item->get<int> (Id::line) };
 
                     if (model.getSource (row, indent, ordinal) == nullptr)
-                        return juce::Result::fail ((getLocation (table, row, column.toStringView())
+                        return jam::Result::fail (getLocation (table, row, column.toStringView())
                                                     + Id::diagnosticSeparator
-                                                    + text::Diagnostics::failOrphan).toJuceString());
+                                                    + text::Diagnostics::failOrphan);
                 }
 
                 if (item->id == descriptionMarker and column != Id::structure)
@@ -458,9 +458,9 @@ juce::Result Validator::isPaired (const Model& model, const Element& table, cons
                         if (model.getTable (row, value) == nullptr
                             and (referencedCodeBlock == nullptr
                                  or not referencedCodeBlock->contains (Id::description)))
-                            return juce::Result::fail ((getLocation (table, row, column.toStringView())
+                            return jam::Result::fail (getLocation (table, row, column.toStringView())
                                                         + Id::diagnosticSeparator
-                                                        + text::Diagnostics::failOrphan).toJuceString());
+                                                        + text::Diagnostics::failOrphan);
                     }
                 }
             }
@@ -471,66 +471,53 @@ juce::Result Validator::isPaired (const Model& model, const Element& table, cons
                 return result;
     }
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Result Validator::isPaired (const Model& model)
+jam::Result Validator::isPaired (const Model& model)
 {
     for (auto* table : model.getTables())
         if (model.isOutputTable (*table))
             for (auto* row : model.getTableRows (*table))
-            {
-                if (auto* structureScope { model.getTableCell (*row, Id::structure) })
-                    if (const auto result {
-                            isPaired (model, *table, *row, Id::structure, *structureScope) };
-                        not result.wasOk())
-                        return result;
+                for (const auto& column : { Id::structure, Id::separator, Id::list })
+                    if (auto* scope { model.getTableCell (*row, column) })
+                        if (const auto result { isPaired (model, *table, *row, column, *scope) };
+                            not result.wasOk())
+                            return result;
 
-                if (auto* separatorScope { model.getTableCell (*row, Id::separator) })
-                    if (const auto result {
-                            isPaired (model, *table, *row, Id::separator, *separatorScope) };
-                        not result.wasOk())
-                        return result;
-
-                if (auto* listScope { model.getTableCell (*row, Id::list) })
-                    if (const auto result { isPaired (model, *table, *row, Id::list, *listScope) };
-                        not result.wasOk())
-                        return result;
-            }
-
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Result Validator::isReference (const Model& model)
+jam::Result Validator::isReference (const Model& model)
 {
     static const auto descriptionMarker { Model::getReservedName (Id::description) };
 
     for (const auto& column : { Id::structure, Id::separator, Id::list })
-        if (const auto result { forEachBinding (model, column,
+        if (const auto result { applyToBindings (model, column,
                 [&model, &column] (const Element& table, const Element& row, const jam::Identifier& entryId,
-                    const jam::String& entryValue) -> juce::Result
+                    const jam::String& entryValue) -> jam::Result
                 {
                     if ((entryId != descriptionMarker or column == Id::structure)
                         and Model::isAddress (entryValue) and not model.isShape (row, entryValue))
                         return hasTable (model, table, row, column, entryValue);
 
-                    return juce::Result::ok();
+                    return jam::Result::ok();
                 }) };
             not result.wasOk())
             return result;
 
-    return forEachEntry (model,
+    return applyToEntries (model,
         [&model] (const Element& table, const Element& row, const jam::Identifier& column,
-            const jam::String& entryValue) -> juce::Result
+            const jam::String& entryValue) -> jam::Result
         {
             if (not Model::isDescriptionColumn (column) and Model::isAddress (entryValue))
                 return hasTable (model, table, row, column, entryValue);
 
-            return juce::Result::ok();
+            return jam::Result::ok();
         });
 }
 
-juce::Result
+jam::Result
 Validator::isMap (const Model& model, const Element& table, const Element& row, const Element& scope)
 {
     static const auto listMarker { Model::getReservedName (Id::list) };
@@ -542,9 +529,9 @@ Validator::isMap (const Model& model, const Element& table, const Element& row, 
                 if (item->id == listMarker and not item->contains (Id::line))
                 {
                     if (not item->contains (Id::shape))
-                        return juce::Result::fail ((getLocation (table, row, Id::list.toStringView())
+                        return jam::Result::fail (getLocation (table, row, Id::list.toStringView())
                                                     + Id::diagnosticSeparator
-                                                    + text::Diagnostics::failMapOrphan).toJuceString());
+                                                    + text::Diagnostics::failMapOrphan);
 
                     const auto& value { *item->get<jam::String> (Id::value) };
 
@@ -553,16 +540,16 @@ Validator::isMap (const Model& model, const Element& table, const Element& row, 
                         auto* mapTable { model.getTable (row, value) };
 
                         if (mapTable == nullptr)
-                            return juce::Result::fail ((getLocation (table, row, Id::list.toStringView())
+                            return jam::Result::fail (getLocation (table, row, Id::list.toStringView())
                                                         + Id::diagnosticSeparator
                                                         + text::Diagnostics::failTableMissing
-                                                        + Id::diagnosticSeparator + value).toJuceString());
+                                                        + Id::diagnosticSeparator + value);
 
                         if (not model.getTableHeaders (*mapTable).contains (Id::value))
-                            return juce::Result::fail ((getLocation (table, row, Id::list.toStringView())
+                            return jam::Result::fail (getLocation (table, row, Id::list.toStringView())
                                                         + Id::diagnosticSeparator
                                                         + text::Diagnostics::failColumnUnknown
-                                                        + Id::diagnosticSeparator + Id::value.toStringView()).toJuceString());
+                                                        + Id::diagnosticSeparator + Id::value.toStringView());
                     }
                 }
 
@@ -571,10 +558,10 @@ Validator::isMap (const Model& model, const Element& table, const Element& row, 
                 return result;
     }
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Result Validator::isMap (const Model& model)
+jam::Result Validator::isMap (const Model& model)
 {
     for (auto* table : model.getTables())
         if (model.isOutputTable (*table))
@@ -584,10 +571,10 @@ juce::Result Validator::isMap (const Model& model)
                         not result.wasOk())
                         return result;
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Result Validator::hasTable (const Model& model, const Element& table, const Element& row,
+jam::Result Validator::hasTable (const Model& model, const Element& table, const Element& row,
     const jam::Identifier& column, const jam::String& entryValue)
 {
     static const auto colonText { jam::String::charToString (Chars::colon) };
@@ -599,15 +586,15 @@ juce::Result Validator::hasTable (const Model& model, const Element& table, cons
     const auto columnIndex { isAlias ? 2 : 1 };
 
     if (isAlias and parts.size() <= 1)
-        return juce::Result::ok();
+        return jam::Result::ok();
 
     auto* referencedTable { model.getTable (row, entryValue) };
 
     if (referencedTable == nullptr)
-        return juce::Result::fail ((getLocation (table, row, column.toStringView())
+        return jam::Result::fail (getLocation (table, row, column.toStringView())
                                     + Id::diagnosticSeparator
                                     + text::Diagnostics::failTableMissing
-                                    + Id::diagnosticSeparator + entryValue).toJuceString());
+                                    + Id::diagnosticSeparator + entryValue);
 
     if (parts.size() > columnIndex)
     {
@@ -615,28 +602,28 @@ juce::Result Validator::hasTable (const Model& model, const Element& table, cons
 
         if (not model.getTableHeaders (*referencedTable)
                     .contains (jam::Identifier (jam::String::toValidId (columnName).c_str())))
-            return juce::Result::fail ((getLocation (table, row, column.toStringView())
+            return jam::Result::fail (getLocation (table, row, column.toStringView())
                                         + Id::diagnosticSeparator
                                         + text::Diagnostics::failColumnUnknown
-                                        + Id::diagnosticSeparator + columnName).toJuceString());
+                                        + Id::diagnosticSeparator + columnName);
     }
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Result Validator::isRegionPaired (const Model& model)
+jam::Result Validator::isRegionPaired (const Model& model)
 {
     for (auto* table : model.getTables())
         if (model.isOutputTable (*table))
             for (auto* row : model.getTableRows (*table))
                 if (model.hasRegionBegin (*row) != model.hasRegionEnd (*row))
-                    return juce::Result::fail ((getLocation (*table, *row, Id::file.toStringView())
-                                                + Id::diagnosticSeparator + text::Diagnostics::failRegionPair).toJuceString());
+                    return jam::Result::fail (getLocation (*table, *row, Id::file.toStringView())
+                                                + Id::diagnosticSeparator + text::Diagnostics::failRegionPair);
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Result Validator::isRegionFilePresent (const Model& model)
+jam::Result Validator::isRegionFilePresent (const Model& model)
 {
     for (auto* table : model.getTables())
         if (model.isOutputTable (*table))
@@ -646,24 +633,24 @@ juce::Result Validator::isRegionFilePresent (const Model& model)
                     const auto& file { model.getValue (*row, Id::file) };
 
                     if (not model.getFile (file).existsAsFile())
-                        return juce::Result::fail ((getLocation (*table, *row, Id::file.toStringView())
+                        return jam::Result::fail (getLocation (*table, *row, Id::file.toStringView())
                                                     + Id::diagnosticSeparator + text::Diagnostics::failRegionFile
-                                                    + Id::diagnosticSeparator + file).toJuceString());
+                                                    + Id::diagnosticSeparator + file);
                 }
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Result Validator::isRegionDelimited (
+jam::Result Validator::isRegionDelimited (
     const Model& model, const TemplateDocument& templateDocument, const Element& table, const Element& row)
 {
     const auto [beginLine, endLine] { getRegionLines (model, templateDocument, row) };
 
     if (endLine >= 0)
-        return juce::Result::ok();
+        return jam::Result::ok();
 
-    return juce::Result::fail ((getLocation (table, row, Id::file.toStringView())
-                                + Id::diagnosticSeparator + text::Diagnostics::failRegionDelimiter).toJuceString());
+    return jam::Result::fail (getLocation (table, row, Id::file.toStringView())
+                                + Id::diagnosticSeparator + text::Diagnostics::failRegionDelimiter);
 }
 
 std::pair<int, int> Validator::getRegionLines (
@@ -677,7 +664,7 @@ std::pair<int, int> Validator::getRegionLines (
     return Transforms::getDelimiterLines (lines, beginValue, endValue);
 }
 
-juce::Result Validator::isRegionDisjoint (const Model& model, const TemplateDocument& templateDocument)
+jam::Result Validator::isRegionDisjoint (const Model& model, const TemplateDocument& templateDocument)
 {
     jam::HashMap<jam::String, jam::Array<std::pair<int, int>>> fileRegions;
 
@@ -695,17 +682,17 @@ juce::Result Validator::isRegionDisjoint (const Model& model, const TemplateDocu
                     for (const auto& [otherBegin, otherEnd] : entryRegions)
                         if (isRepeat or (region != std::make_pair (otherBegin, otherEnd)
                                          and beginLine <= otherEnd and otherBegin <= endLine))
-                            return juce::Result::fail ((getLocation (*table, *row, Id::file.toStringView())
+                            return jam::Result::fail (getLocation (*table, *row, Id::file.toStringView())
                                                         + Id::diagnosticSeparator
-                                                        + text::Diagnostics::failRegionOverlap).toJuceString());
+                                                        + text::Diagnostics::failRegionOverlap);
 
                     entryRegions.add (region);
                 }
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Result Validator::isRegionDelimited (const Model& model, const TemplateDocument& templateDocument)
+jam::Result Validator::isRegionDelimited (const Model& model, const TemplateDocument& templateDocument)
 {
     for (auto* table : model.getTables())
         if (model.isOutputTable (*table))
@@ -715,10 +702,10 @@ juce::Result Validator::isRegionDelimited (const Model& model, const TemplateDoc
                         not result.wasOk())
                         return result;
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Result Validator::isRegionExclusive (const Model& model)
+jam::Result Validator::isRegionExclusive (const Model& model)
 {
     jam::HashMap<jam::String, bool> classifications;
 
@@ -732,16 +719,16 @@ juce::Result Validator::isRegionExclusive (const Model& model)
                 auto& [entryFile, entryIsRegion] { *entry };
 
                 if (not inserted and entryIsRegion != isRegion)
-                    return juce::Result::fail ((getLocation (*table, *row, Id::file.toStringView())
+                    return jam::Result::fail (getLocation (*table, *row, Id::file.toStringView())
                                                 + Id::diagnosticSeparator
                                                 + text::Diagnostics::failRegionShared
-                                                + Id::diagnosticSeparator + file).toJuceString());
+                                                + Id::diagnosticSeparator + file);
             }
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Result Validator::isFormatted (const Model& model)
+jam::Result Validator::isFormatted (const Model& model)
 {
     for (auto* table : model.getTables())
     {
@@ -750,25 +737,25 @@ juce::Result Validator::isFormatted (const Model& model)
         for (auto* cell : *headerRow)
             if (cell->id == Id::format and cell->nextSibling != nullptr
                 and cell->nextSibling->id == Id::format)
-                return juce::Result::fail ((getLocation (*table, *headerRow, Id::format.toStringView())
+                return jam::Result::fail (getLocation (*table, *headerRow, Id::format.toStringView())
                                             + Id::diagnosticSeparator
-                                            + text::Diagnostics::failFormatAdjacent).toJuceString());
+                                            + text::Diagnostics::failFormatAdjacent);
     }
 
     return forEachCell (model, Id::format.toStringView(),
-        [] (const Element& table, const Element& row, const jam::String& transform) -> juce::Result
+        [] (const Element& table, const Element& row, const jam::String& transform) -> jam::Result
         {
             if (transform.isNotEmpty() and not Transforms::contains (transform))
-                return juce::Result::fail ((getLocation (table, row, Id::format.toStringView())
+                return jam::Result::fail (getLocation (table, row, Id::format.toStringView())
                                             + Id::diagnosticSeparator
                                             + text::Diagnostics::failUnknownTransform
-                                            + Id::diagnosticSeparator + transform).toJuceString());
+                                            + Id::diagnosticSeparator + transform);
 
-            return juce::Result::ok();
+            return jam::Result::ok();
         });
 }
 
-juce::Result Validator::isContiguous (const Model& model, const Element& table)
+jam::Result Validator::isContiguous (const Model& model, const Element& table)
 {
     jam::HashSet<jam::String> closedFiles;
     jam::String previousFile;
@@ -786,16 +773,16 @@ juce::Result Validator::isContiguous (const Model& model, const Element& table)
         }
 
         if (closedFiles.contains (file))
-            return juce::Result::fail ((getLocation (table, *row, Id::file.toStringView())
+            return jam::Result::fail (getLocation (table, *row, Id::file.toStringView())
                                         + Id::diagnosticSeparator
                                         + text::Diagnostics::failDuplicate + file
-                                        + static_cast<char> (Chars::doubleQuote)).toJuceString());
+                                        + static_cast<char> (Chars::doubleQuote));
     }
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Result Validator::isUniqueColumn (const Model& model, const Element& table,
+jam::Result Validator::isUniqueColumn (const Model& model, const Element& table,
     const jam::Array<const Element*>& rows, const jam::Identifier& column)
 {
     jam::HashSet<jam::String> seen;
@@ -807,19 +794,19 @@ juce::Result Validator::isUniqueColumn (const Model& model, const Element& table
                 if (const auto& value { *cell->get<jam::String> (Id::value) }; value.isNotEmpty())
                 {
                     if (seen.contains (value))
-                        return juce::Result::fail ((getLocation (table, *row, column.toStringView())
+                        return jam::Result::fail (getLocation (table, *row, column.toStringView())
                                                     + Id::diagnosticSeparator
                                                     + text::Diagnostics::failDuplicate + value
-                                                    + static_cast<char> (Chars::doubleQuote)).toJuceString());
+                                                    + static_cast<char> (Chars::doubleQuote));
 
                     seen.insert (value);
                 }
         }
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Result Validator::isUniqueTable (const Model& model, const Element& table)
+jam::Result Validator::isUniqueTable (const Model& model, const Element& table)
 {
     const auto rows { model.getTableRows (table) };
 
@@ -828,10 +815,10 @@ juce::Result Validator::isUniqueTable (const Model& model, const Element& table)
             not result.wasOk())
             return result;
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Result Validator::isUniqueAlias (const Model& model)
+jam::Result Validator::isUniqueAlias (const Model& model)
 {
     for (auto* table : model.getTables())
         if (model.getTableHeaders (*table).contains (Id::alias))
@@ -844,44 +831,42 @@ juce::Result Validator::isUniqueAlias (const Model& model)
                     const auto value { Model::getRawText (*cell, model.jam::Document::getSource()) };
 
                     if (seen.contains (value))
-                        return juce::Result::fail ((getLocation (*table, *row, Id::alias.toStringView())
+                        return jam::Result::fail (getLocation (*table, *row, Id::alias.toStringView())
                                                     + Id::diagnosticSeparator
                                                     + text::Diagnostics::failDuplicate + value
-                                                    + static_cast<char> (Chars::doubleQuote)).toJuceString());
+                                                    + static_cast<char> (Chars::doubleQuote));
 
                     seen.insert (value);
                 }
         }
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Result Validator::isUnique (const Model& model)
+jam::Result Validator::isUnique (const Model& model)
 {
     for (auto* table : model.getTables())
         if (not model.isOutputTable (*table) and not table->isTag (Id::index))
             if (const auto result { isUniqueTable (model, *table) }; not result.wasOk())
                 return result;
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Result Validator::isFencePrefix (const Model& model)
+jam::Result Validator::isFencePrefix (const Model& model)
 {
     static const auto dotText { jam::String::charToString (Chars::dot) };
-
-    const jam::String noBanner { Id::noBanner.toStringView() };
 
     for (auto* table : model.getTables())
         if (model.isOutputTable (*table))
             for (auto* row : model.getTableRows (*table))
                 for (const auto& column : { Id::structure, Id::separator, Id::list })
-                if (auto* structureScope { model.getTableCell (*row, column) })
+                    if (auto* structureScope { model.getTableCell (*row, column) })
                 {
                     const Element* failingLine { nullptr };
 
                     structureScope->applyFunctionRecursively (
-                        [&failingLine, &noBanner] (const Element& candidate) -> bool
+                        [&failingLine] (const Element& candidate) -> bool
                         {
                             static const jam::SharedInstance<map::CommentSyntax> commentSyntax { std::in_place };
 
@@ -894,7 +879,7 @@ juce::Result Validator::isFencePrefix (const Model& model)
                                     const auto word { Transforms::getFencePrefix (fenceName) };
 
                                     if (word.isEmpty()
-                                        or (word.compare (noBanner) != 0
+                                        or (word.compare (Id::noBanner.toStringView()) != 0
                                             and not commentSyntax->contains (
                                                 dotText + word)))
                                         failingLine = &candidate;
@@ -905,17 +890,17 @@ juce::Result Validator::isFencePrefix (const Model& model)
                         });
 
                     if (failingLine != nullptr)
-                        return juce::Result::fail ((getLocation (*table, *row, column.toStringView())
+                        return jam::Result::fail (getLocation (*table, *row, column.toStringView())
                                                     + Id::diagnosticSeparator
                                                     + text::Diagnostics::failFencePrefix
                                                     + Id::diagnosticSeparator
-                                                    + *failingLine->get<jam::String> (Id::info)).toJuceString());
+                                                    + *failingLine->get<jam::String> (Id::info));
                 }
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Result Validator::isToolchain (const Model& model)
+jam::Result Validator::isToolchain (const Model& model)
 {
     for (auto* table : model.getTables (Id::toolchain))
     {
@@ -923,12 +908,12 @@ juce::Result Validator::isToolchain (const Model& model)
 
         if (model.getTableCell (*headerRow, Id::command) == nullptr
             or model.getTableCell (*headerRow, Id::flag) == nullptr)
-            return juce::Result::fail ((getLocation (*table, *headerRow, Id::toolchain.toStringView())
+            return jam::Result::fail (getLocation (*table, *headerRow, Id::toolchain.toStringView())
                                         + Id::diagnosticSeparator
-                                        + text::Diagnostics::failToolchainColumn).toJuceString());
+                                        + text::Diagnostics::failToolchainColumn);
     }
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
 bool Validator::isPositiveInteger (const jam::String& text) noexcept
@@ -943,19 +928,16 @@ bool Validator::isWidthFraction (const jam::String& text) noexcept
     static constexpr double minimumFraction { 0.0 };
     static constexpr double maximumFraction { 1.0 };
 
-    if (text.isEmpty() or text.trim().compare (text) != 0)
-        return false;
+    if (text.trim().compare (text) == 0 and jam::String::isNumber (text))
+    {
+        const auto value { jam::String::getDoubleValue (text) };
+        return jam::isFinite (value) and value > minimumFraction and value <= maximumFraction;
+    }
 
-    char* end { nullptr };
-    const double value { std::strtod (text.c_str(), &end) };
-
-    return end == text.data() + text.size()
-       and jam::isFinite (value)
-       and value > minimumFraction
-       and value <= maximumFraction;
+    return false;
 }
 
-juce::Result Validator::isFormat (const Model& model)
+jam::Result Validator::isFormat (const Model& model)
 {
     for (auto* table : model.getTables (Id::format))
     {
@@ -963,9 +945,9 @@ juce::Result Validator::isFormat (const Model& model)
 
         if (model.getTableCell (*headerRow, Id::name) == nullptr
             or model.getTableCell (*headerRow, Id::width) == nullptr)
-            return juce::Result::fail ((getLocation (*table, *headerRow, Id::format.toStringView())
+            return jam::Result::fail (getLocation (*table, *headerRow, Id::format.toStringView())
                                         + Id::diagnosticSeparator
-                                        + text::Diagnostics::failFormatColumn).toJuceString());
+                                        + text::Diagnostics::failFormatColumn);
 
         if (const auto result { isUniqueTable (model, *table) }; not result.wasOk())
             return result;
@@ -976,16 +958,16 @@ juce::Result Validator::isFormat (const Model& model)
             const auto isValidWidth { row->id == Id::lineWrap ? isPositiveInteger (width) : isWidthFraction (width) };
 
             if (not isValidWidth)
-                return juce::Result::fail ((getLocation (*table, *row, Id::width.toStringView())
+                return jam::Result::fail (getLocation (*table, *row, Id::width.toStringView())
                                             + Id::diagnosticSeparator
-                                            + text::Diagnostics::failFormatWidth).toJuceString());
+                                            + text::Diagnostics::failFormatWidth);
         }
     }
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Result Validator::isFrontmatterFormat (const Model& model)
+jam::Result Validator::isFrontmatterFormat (const Model& model)
 {
     static const jam::String colon { jam::String::charToString (Chars::colon) };
 
@@ -998,18 +980,18 @@ juce::Result Validator::isFrontmatterFormat (const Model& model)
                 const auto* value { lineWrap->get<jam::String> (Id::value) };
 
                 if (value == nullptr or not isPositiveInteger (*value))
-                    return juce::Result::fail ((getLocation (*block, *block, Id::lineWrap.toStringView())
+                    return jam::Result::fail (getLocation (*block, *block, Id::lineWrap.toStringView())
                                                 + Id::diagnosticSeparator
-                                                + text::Diagnostics::failFormatWidth).toJuceString());
+                                                + text::Diagnostics::failFormatWidth);
             }
 
             if (const auto* columnWidths { block->getChildByID (Id::columnWidths) }; columnWidths != nullptr)
             {
                 if (const auto* value { columnWidths->get<jam::String> (Id::value) };
                     value != nullptr and value->isNotEmpty())
-                    return juce::Result::fail ((getLocation (*block, *block, Id::columnWidths.toStringView())
+                    return jam::Result::fail (getLocation (*block, *block, Id::columnWidths.toStringView())
                                                 + Id::diagnosticSeparator
-                                                + text::Diagnostics::failFormatWidth).toJuceString());
+                                                + text::Diagnostics::failFormatWidth);
 
                 jam::HashSet<jam::Identifier> seenKeys;
 
@@ -1021,16 +1003,16 @@ juce::Result Validator::isFrontmatterFormat (const Model& model)
                     const auto fractionText { hasColon ? value->from (colon).trim() : jam::String {} };
 
                     if (not hasColon or key.isEmpty() or not isWidthFraction (fractionText))
-                        return juce::Result::fail ((getLocation (*block, *block, Id::columnWidths.toStringView())
+                        return jam::Result::fail (getLocation (*block, *block, Id::columnWidths.toStringView())
                                                     + Id::diagnosticSeparator
-                                                    + text::Diagnostics::failFormatWidth).toJuceString());
+                                                    + text::Diagnostics::failFormatWidth);
 
                     const jam::Identifier columnId { key.c_str() };
 
                     if (seenKeys.contains (columnId))
-                        return juce::Result::fail ((getLocation (*block, *block, Id::columnWidths.toStringView())
+                        return jam::Result::fail (getLocation (*block, *block, Id::columnWidths.toStringView())
                                                     + Id::diagnosticSeparator
-                                                    + text::Diagnostics::failDuplicate).toJuceString());
+                                                    + text::Diagnostics::failDuplicate + value->upTo (colon).trim() + static_cast<char> (Chars::doubleQuote));
 
                     seenKeys.insert (columnId);
                 }
@@ -1038,10 +1020,10 @@ juce::Result Validator::isFrontmatterFormat (const Model& model)
         }
     }
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Result Validator::isManifest (const Model& model, const TemplateDocument& templateDocument)
+jam::Result Validator::isManifest (const Model& model, const TemplateDocument& templateDocument)
 {
     if (const auto result { isFrontmatterFormat (model) }; not result.wasOk())
         return result;

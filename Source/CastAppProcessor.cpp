@@ -3,19 +3,18 @@
 
 static constexpr std::string_view consoleLineBreak { Chars::carriageReturnNewline };
 
-jam::String CastAppProcessor::getDisplayPath (const juce::File& directory)
+jam::String CastAppProcessor::getDisplayPath (const jam::File& directory)
 {
-    static constexpr const char* homePrefix { "~" };
     const jam::String fullPath { directory.getFullPathName() };
-    const jam::String homePath { juce::File::getSpecialLocation (juce::File::userHomeDirectory).getFullPathName() };
+    const jam::String homePath { jam::File::getUserHomeDirectory().getFullPathName() };
 
     if (fullPath.startsWith (homePath))
-        return jam::String { homePrefix } + std::string_view { fullPath }.substr (homePath.size());
+        return jam::String { text::Tokens::homePrefix } + std::string_view { fullPath }.substr (homePath.size());
 
     return fullPath;
 }
 
-CastAppProcessor::CastAppProcessor (const juce::File& documentFileToUse,
+CastAppProcessor::CastAppProcessor (const jam::File& documentFileToUse,
                                     bool shouldSkipFormatToUse,
                                     const jam::String& outputDirectoryToUse,
                                     const jam::String& toolchainArgumentToUse,
@@ -42,18 +41,14 @@ void CastAppProcessor::prepare()
 
     const jam::String initialName { jam::String { text::Diagnostics::directoryMark }
                                     + static_cast<char> (Chars::space)
-                                    + jam::String { juce::File::getCurrentWorkingDirectory().getFileName() } };
+                                    + jam::File::getCurrentWorkingDirectory().getFileName() };
 
-    model->storeValue (castTag, Id::projectName, initialName.data(), static_cast<int> (initialName.size()));
+    model->setValue (castTag, Id::projectName, initialName);
     setHeaderAndFooter();
-    model->flush();
     console.onOutput = [this] (std::string_view lineText)
     {
         if (const auto progress { jam::ConsoleDocument::getProgress (lineText) }; progress.has_value())
-        {
-            model->storeValue (castTag, Id::progress, *progress);
-            triggerAsyncUpdate();
-        }
+            model->setValue (castTag, Id::progress, *progress);
     };
     console.prepare();
 }
@@ -93,7 +88,7 @@ void CastAppProcessor::reloadConfig()
     model->loadFromPath();
 }
 
-bool CastAppProcessor::isCommandActive (juce::CommandID commandId) const
+bool CastAppProcessor::isCommandActive (jam::CommandID commandId) const
 {
     const auto isRunning { model->getParameters().load<int> (castTag, Id::isRunning) != 0 };
 
@@ -103,7 +98,7 @@ bool CastAppProcessor::isCommandActive (juce::CommandID commandId) const
     return commands.contains (commandId);
 }
 
-void CastAppProcessor::perform (juce::CommandID commandId)
+void CastAppProcessor::perform (jam::CommandID commandId)
 {
     if (commands.contains (commandId))
         commands.get (commandId);
@@ -124,15 +119,15 @@ void CastAppProcessor::systemRequestedQuit()
 
 void CastAppProcessor::registerCommands()
 {
-    commands.add (map::CommandId::quit, [this] (const juce::CommandID&) { systemRequestedQuit(); });
-    commands.add (map::CommandId::cancel, [this] (const juce::CommandID&)
+    commands.add (map::CommandId::quit, [this] (const jam::CommandID&) { systemRequestedQuit(); });
+    commands.add (map::CommandId::cancel, [this] (const jam::CommandID&)
     {
         if (model->getParameters().load<int> (castTag, Id::isRunning) != 0)
             cancelRun();
         else
             systemRequestedQuit();
     });
-    commands.add (map::CommandId::rerun, [this] (const juce::CommandID&)
+    commands.add (map::CommandId::rerun, [this] (const jam::CommandID&)
     {
         if (model->getParameters().load<int> (castTag, Id::isRunning) == 0)
             startRun();
@@ -153,13 +148,12 @@ void CastAppProcessor::startRun()
     pendingDirectories.clear();
     runStartLine = console.getEndLine();
 
-    model->storeValue (castTag, Id::exitCode, 0);
-    model->storeValue (castTag, Id::warningCount, 0);
-    model->storeValue (castTag, Id::errorCount, 0);
-    model->storeValue (castTag, Id::progress, noProgress);
-    model->storeValue (castTag, Id::isRunning, 1);
+    model->setValue (castTag, Id::exitCode, 0);
+    model->setValue (castTag, Id::warningCount, 0);
+    model->setValue (castTag, Id::errorCount, 0);
+    model->setValue (castTag, Id::progress, noProgress);
+    model->setValue (castTag, Id::isRunning, 1);
     setHeaderAndFooter();
-    model->flush();
 
     pool.addJob ([this] { prepareManifest(); });
 }
@@ -173,22 +167,22 @@ void CastAppProcessor::prepareManifest()
     {
         const jam::MarkdownWriter formatter { style->getLineWrap(), style->getReflowWidths(), {},
                                               lineWrap > 0 ? std::optional<int> { lineWrap } : std::nullopt };
-        Processor processor { jam::String { documentFile.loadFileAsString() }, documentFile, style->getReflowWidths() };
+        Processor processor { documentFile.loadFileAsString(), documentFile, style->getReflowWidths() };
 
         preparedProjectName = processor.getProjectName();
-        result = shouldSkipFormat ? juce::Result::ok() : processor.format (formatter);
+        result = shouldSkipFormat ? jam::Result::ok() : processor.format (formatter);
 
         if (result.wasOk())
             result = processor.generateOutputs (outputDirectory);
 
         if (result.wasOk())
         {
-            result = processor.applyToolchainRows (toolchainArgument, [this] (const jam::String& command, const jam::String& flag, const juce::File& workingDirectory)
+            result = processor.applyToolchainRows (toolchainArgument, [this] (const jam::String& command, const jam::String& flag, const jam::File& workingDirectory)
             {
                 pendingPrograms.add (command);
                 pendingFlags.add (flag);
-                pendingDirectories.add (jam::String { workingDirectory.getFullPathName() });
-                return juce::Result::ok();
+                pendingDirectories.add (workingDirectory.getFullPathName());
+                return jam::Result::ok();
             });
         }
     }
@@ -207,25 +201,23 @@ void CastAppProcessor::startToolchain()
                                     + static_cast<char> (Chars::space)
                                     + preparedProjectName };
 
-    model->storeValue (castTag, Id::projectName, headerTitle.data(), static_cast<int> (headerTitle.size()));
+    model->setValue (castTag, Id::projectName, headerTitle);
 
     if (not preparedResult.wasOk())
     {
         const jam::String failLine { jam::String { text::Diagnostics::consoleFailurePrefix }
                                      + static_cast<char> (Chars::space)
-                                     + jam::String { preparedResult.getErrorMessage() }
+                                     + preparedResult.getErrorMessage()
                                      + consoleLineBreak };
         console.addOutput (failLine);
-        model->storeValue (castTag, Id::exitCode, 1);
-        model->storeValue (castTag, Id::errorCount, 1);
-        model->storeValue (castTag, Id::isRunning, 0);
+        model->setValue (castTag, Id::exitCode, 1);
+        model->setValue (castTag, Id::errorCount, 1);
+        model->setValue (castTag, Id::isRunning, 0);
         setHeaderAndFooter();
-        model->flush();
     }
     else
     {
         setHeaderAndFooter();
-        model->flush();
         Toolchain::setDepth (1);
         runNextRow();
     }
@@ -248,8 +240,7 @@ void CastAppProcessor::runNextRow()
         pendingPrograms.remove (0);
         pendingFlags.remove (0);
         pendingDirectories.remove (0);
-        model->storeValue (castTag, Id::progress, noProgress);
-        model->flush();
+        model->setValue (castTag, Id::progress, noProgress);
         activeCommandLine = console.addOutput (echoLine);
         console.setCommandStatus (activeCommandLine, static_cast<int> (jam::ConsoleView::CommandStatus::running));
         auto winsize { jam::TerminalWinsize::unpack (model->getParameters().load<int64_t> (consoleTag, Id::winsize)) };
@@ -272,7 +263,7 @@ void CastAppProcessor::advanceToolchain()
     if (model->getParameters().load<int> (castTag, Id::isRunning) != 0)
     {
         const auto exitCode { console.close() };
-        model->storeValue (castTag, Id::exitCode, exitCode);
+        model->setValue (castTag, Id::exitCode, exitCode);
 
         if (activeCommandLine >= 0)
         {
@@ -306,16 +297,15 @@ void CastAppProcessor::finishRun()
 
     const auto exitCode { model->getParameters().load<int> (castTag, Id::exitCode) };
 
-    model->storeValue (castTag, Id::warningCount, totalWarnings);
-    model->storeValue (castTag, Id::errorCount, totalErrors);
-    model->storeValue (castTag, Id::progress, noProgress);
-    model->storeValue (castTag, Id::isRunning, 0);
+    model->setValue (castTag, Id::warningCount, totalWarnings);
+    model->setValue (castTag, Id::errorCount, totalErrors);
+    model->setValue (castTag, Id::progress, noProgress);
+    model->setValue (castTag, Id::isRunning, 0);
     presentFinishResult (exitCode, totalWarnings, totalErrors);
 }
 
 void CastAppProcessor::presentFinishResult (int exitCode, int32_t totalWarnings, int32_t totalErrors)
 {
-    static constexpr const char* formatPlaceholder { "%s" };
     const auto shouldClose { model->getParameters().load<int> (castTag, Id::closeWhenFinished) != 0 };
 
     if (shouldClose and exitCode == 0 and totalWarnings == 0 and totalErrors == 0)
@@ -329,12 +319,11 @@ void CastAppProcessor::presentFinishResult (int exitCode, int32_t totalWarnings,
     {
         const jam::String finishText { exitCode == 0
                                            ? jam::String { text::Diagnostics::consoleDone }
-                                           : jam::String { text::Diagnostics::consoleFailed }.replace (formatPlaceholder, jam::String { exitCode }) };
+                                           : jam::String::replacePlaceholder (text::Diagnostics::consoleFailed, Id::exitCode.toStringView(), jam::String { exitCode }) };
         const jam::String finishLine { jam::String { consoleLineBreak } + finishText };
 
         console.addOutput (finishLine);
         setHeaderAndFooter();
-        model->flush();
     }
 }
 
@@ -356,12 +345,11 @@ void CastAppProcessor::cancelRun()
 
     const jam::String abortLine { jam::String { consoleLineBreak } + text::Diagnostics::consoleAborted };
     console.addOutput (abortLine);
-    model->storeValue (castTag, Id::exitCode, 1);
-    model->storeValue (castTag, Id::errorCount, 1);
-    model->storeValue (castTag, Id::progress, noProgress);
-    model->storeValue (castTag, Id::isRunning, 0);
+    model->setValue (castTag, Id::exitCode, 1);
+    model->setValue (castTag, Id::errorCount, 1);
+    model->setValue (castTag, Id::progress, noProgress);
+    model->setValue (castTag, Id::isRunning, 0);
     setHeaderAndFooter();
-    model->flush();
 }
 
 void CastAppProcessor::setHeaderAndFooter()
@@ -370,7 +358,7 @@ void CastAppProcessor::setHeaderAndFooter()
     const auto exitCode { model->getParameters().load<int> (castTag, Id::exitCode) };
     const auto warnings { model->getParameters().load<int> (castTag, Id::warningCount) };
     const auto errors { model->getParameters().load<int> (castTag, Id::errorCount) };
-    auto statusText { getDisplayPath (juce::File::getCurrentWorkingDirectory()) };
+    auto statusText { getDisplayPath (jam::File::getCurrentWorkingDirectory()) };
 
     if (not isRunning)
     {
@@ -389,8 +377,8 @@ void CastAppProcessor::setHeaderAndFooter()
     const jam::String footerText { isRunning ? text::Diagnostics::consoleFooterRunning
                                              : text::Diagnostics::consoleFooterIdle };
 
-    model->storeValue (castTag, Id::status, statusText.data(), static_cast<int> (statusText.size()));
-    model->storeValue (castTag, Id::footer, footerText.data(), static_cast<int> (footerText.size()));
+    model->setValue (castTag, Id::status, statusText);
+    model->setValue (castTag, Id::footer, footerText);
 }
 
 void CastAppProcessor::handleAsyncUpdate()
@@ -403,10 +391,6 @@ void CastAppProcessor::handleAsyncUpdate()
     else if (isPrepared.exchange (false, std::memory_order_acq_rel))
     {
         startToolchain();
-    }
-    else
-    {
-        model->flush();
     }
 }
 

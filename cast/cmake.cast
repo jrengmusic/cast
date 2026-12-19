@@ -4,6 +4,9 @@ cmake_minimum_required(VERSION :::minimumVersion:::)
 set(CMAKE_CXX_STANDARD :::cxxStandard:::)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_OBJCXX_STANDARD :::cxxStandard:::)
+set(CMAKE_OBJCXX_STANDARD_REQUIRED ON)
+set(CMAKE_OBJCXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON CACHE INTERNAL "")
 
 cmake_host_system_information(RESULT CAST_TOTAL_MEMORY QUERY TOTAL_PHYSICAL_MEMORY)
@@ -36,14 +39,16 @@ project(:::targetName:::
     DESCRIPTION ":::projectDescription:::"
 )
 
+if(APPLE)
+    enable_language(OBJC OBJCXX)
+endif()
+
 find_program(CAST_CCACHE ccache NO_CACHE REQUIRED)
 get_property(CAST_LANGUAGES GLOBAL PROPERTY ENABLED_LANGUAGES)
 
 foreach(CAST_LANGUAGE ${CAST_LANGUAGES})
     set(CMAKE_${CAST_LANGUAGE}_COMPILER_LAUNCHER "${CAST_CCACHE}")
 endforeach()
-
-message(STATUS "\n:::banner:::")
 
 execute_process(
     COMMAND git rev-parse --short HEAD
@@ -58,6 +63,13 @@ set(CMAKE_C_FLAGS_RELEASE "")
 set(CMAKE_CXX_FLAGS_RELEASE "")
 set(CMAKE_C_FLAGS_DEBUG "")
 set(CMAKE_CXX_FLAGS_DEBUG "")
+
+if(APPLE)
+    set(CMAKE_OBJC_FLAGS_RELEASE "")
+    set(CMAKE_OBJCXX_FLAGS_RELEASE "")
+    set(CMAKE_OBJC_FLAGS_DEBUG "")
+    set(CMAKE_OBJCXX_FLAGS_DEBUG "")
+endif()
 
 if(APPLE)
     set(CAST_RELEASE_COMPILE_FLAGS
@@ -97,67 +109,25 @@ elseif(WIN32)
     endif()
 endif()
 
-set(CAST_JUCE_PATH ":::jucePath:::")
 set(CAST_USER_MODULE_PATH ":::userModulePath:::")
 
-set(CAST_JUCE_VERSION :::juceVersion:::)
-
-:::patched-juce:::
+find_package(Threads REQUIRED)
 
 :::[list]:::
 
 :::[list]:::
+
+:::module-libraries:::
 
 message(STATUS "CAST: user modules added from :::userModulePath:::")
 
-set(CAST_CORE_FRAMEWORKS "")
-
-if(APPLE)
-    get_target_property(CAST_CORE_LINK_ITEMS juce_core INTERFACE_LINK_LIBRARIES)
-    set(CAST_CORE_FRAMEWORKS "${CAST_CORE_LINK_ITEMS}")
-    list(FILTER CAST_CORE_FRAMEWORKS INCLUDE REGEX "^-framework")
-    list(FILTER CAST_CORE_LINK_ITEMS EXCLUDE REGEX "^-framework")
-    set_target_properties(juce_core PROPERTIES INTERFACE_LINK_LIBRARIES "${CAST_CORE_LINK_ITEMS}")
-endif()
-
-:::juceTargetFunction:::(${PROJECT_NAME}
-    PRODUCT_NAME ":::productName:::"
-    VERSION :::versionString:::
-    BUILD_VERSION ":::buildVersion:::"
-    BUNDLE_ID ":::bundleIdentifier:::"
-    COMPANY_NAME :::companyName:::
-    COMPANY_COPYRIGHT ":::companyCopyright:::"
-    COMPANY_WEBSITE :::productWebsite:::
-    COMPANY_EMAIL :::companyEmail:::
-    DOCUMENT_EXTENSIONS :::documentExtensions:::
-    NEEDS_CURL :::needsCurl:::
-    NEEDS_WEB_BROWSER :::needsWebBrowser:::
-    NEEDS_WEBVIEW2 :::needsWebview2:::
-    NEEDS_STORE_KIT :::needsStoreKit:::
-)
-
-juce_generate_juce_header(${PROJECT_NAME})
+:::console-app:::
 
 file(GLOB_RECURSE CAST_SOURCE_FILES CONFIGURE_DEPENDS
 :::[list]:::
 )
 
 target_sources(${PROJECT_NAME} PRIVATE ${CAST_SOURCE_FILES})
-
-target_precompile_headers(${PROJECT_NAME} PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:<:::precompiledHeader:::$<ANGLE-R>>")
-
-if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-    target_compile_options(${PROJECT_NAME} PRIVATE "SHELL:-Xclang -fno-pch-timestamp")
-endif()
-
-file(GLOB CAST_MODULE_SOURCES
-    "${CAST_JUCE_PATH}/modules/*/*.cpp"
-    "${CAST_JUCE_PATH}/modules/*/*.mm"
-    ":::userModulePath:::/*/*.cpp"
-    ":::userModulePath:::/*/*.mm"
-)
-
-set_source_files_properties(${CAST_MODULE_SOURCES} PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
 
 set(CAST_COMPILE_DEFINITIONS
     CAST_COMMIT="${CAST_COMMIT_HASH}"
@@ -172,33 +142,20 @@ set(CAST_INCLUDE_DIRECTORIES
 
 target_include_directories(${PROJECT_NAME} PRIVATE ${CAST_INCLUDE_DIRECTORIES})
 
+:::app-header:::
+
 set(CAST_HELP_MODULES
-:::[list]:::
 :::[list]:::
 :::[list]:::
 )
 
 target_link_libraries(${PROJECT_NAME}
     PRIVATE
-        ${CAST_CORE_FRAMEWORKS}
 :::[list]:::
 :::[list]:::
-    PUBLIC
-        juce::juce_recommended_config_flags
 )
 
-if(MSVC)
-    set_source_files_properties(
-        "${CAST_USER_MODULE_PATH}/jam_graphics/jam_graphics_FreeType.cpp"
-        PROPERTIES COMPILE_FLAGS "/wd4005 /wd4804"
-    )
-else()
-    set_source_files_properties(
-        "${CAST_USER_MODULE_PATH}/jam_graphics/jam_graphics_FreeType.cpp"
-        "${CAST_USER_MODULE_PATH}/jam_graphics/jam_graphics_FreeType.mm"
-        PROPERTIES COMPILE_FLAGS "-Wno-macro-redefined"
-    )
-endif()
+:::[list]:::
 
 target_compile_options(${PROJECT_NAME} PRIVATE
     $<$<CONFIG:Release>:${CAST_RELEASE_COMPILE_FLAGS}>
@@ -213,90 +170,68 @@ file(GLOB CAST_HELP_FILES CONFIGURE_DEPENDS
 :::[list]:::
 )
 
-find_program(CAST_EXECUTABLE cast REQUIRED)
-set(CAST_HELP_DATA_DIR "${CMAKE_CURRENT_BINARY_DIR}/jam_binarydata_${PROJECT_NAME}_HelpDocuments")
-add_custom_command(
-    OUTPUT "${CAST_HELP_DATA_DIR}/BinaryData.h" "${CAST_HELP_DATA_DIR}/BinaryData.cpp"
-    COMMAND "${CAST_EXECUTABLE}" --binary "${CAST_HELP_DATA_DIR}" --namespace=:::binaryDataNamespace::: ${CAST_HELP_FILES}
-    DEPENDS ${CAST_HELP_FILES}
-    COMMENT "CAST: binary data (HelpDocuments)"
-    VERBATIM
-)
-add_library(${PROJECT_NAME}_HelpDocuments STATIC "${CAST_HELP_DATA_DIR}/BinaryData.cpp" "${CAST_HELP_DATA_DIR}/BinaryData.h")
-target_include_directories(${PROJECT_NAME}_HelpDocuments PUBLIC "${CAST_HELP_DATA_DIR}")
-target_compile_definitions(${PROJECT_NAME}_HelpDocuments INTERFACE JUCE_TARGET_HAS_BINARY_DATA=1)
-
-:::juceTargetFunction:::(${PROJECT_NAME}_HelpFrames
-    PRODUCT_NAME "${PROJECT_NAME}_HelpFrames"
-    COMPANY_NAME :::companyName:::
-    NEEDS_CURL :::needsCurl:::
-    NEEDS_WEB_BROWSER :::needsWebBrowser:::
-    NEEDS_WEBVIEW2 :::needsWebview2:::
-    NEEDS_STORE_KIT :::needsStoreKit:::
+add_executable(${PROJECT_NAME}_BinaryDataSource
+    "${CMAKE_CURRENT_SOURCE_DIR}/binary/BinaryDataSource.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Source/BinaryDataWriter.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Source/generated/Generated.cpp"
 )
 
-juce_generate_juce_header(${PROJECT_NAME}_HelpFrames)
-
-target_sources(${PROJECT_NAME}_HelpFrames PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/help/HelpFrames.cpp"
+set_target_properties(${PROJECT_NAME}_BinaryDataSource PROPERTIES
+    CXX_STANDARD :::cxxStandard:::
+    CXX_STANDARD_REQUIRED ON
+    CXX_EXTENSIONS OFF
 )
 
-target_compile_definitions(${PROJECT_NAME}_HelpFrames PRIVATE ${CAST_COMPILE_DEFINITIONS})
-target_include_directories(${PROJECT_NAME}_HelpFrames PRIVATE ${CAST_INCLUDE_DIRECTORIES})
+target_compile_definitions(${PROJECT_NAME}_BinaryDataSource PRIVATE
+    $<$<PLATFORM_ID:Windows>:_CONSOLE=1>
+    ${CAST_COMPILE_DEFINITIONS}
+)
 
-target_link_libraries(${PROJECT_NAME}_HelpFrames
+target_include_directories(${PROJECT_NAME}_BinaryDataSource PRIVATE ${CAST_INCLUDE_DIRECTORIES})
+
+target_compile_options(${PROJECT_NAME}_BinaryDataSource PRIVATE
+    $<$<CONFIG:Release>:${CAST_RELEASE_COMPILE_FLAGS}>
+    $<$<CONFIG:Debug>:${CAST_DEBUG_COMPILE_FLAGS}>
+)
+
+target_link_libraries(${PROJECT_NAME}_BinaryDataSource
     PRIVATE
-        ${CAST_HELP_MODULES}
-        ${CAST_CORE_FRAMEWORKS}
-        ${PROJECT_NAME}_HelpDocuments
-        juce::juce_recommended_config_flags
+    jam_core
+:::[list]:::
 )
 
-set(CAST_FRAME_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/frames")
-file(MAKE_DIRECTORY "${CAST_FRAME_DIRECTORY}")
-set(CAST_ERASE_FRAME "erase.frame")
-set(CAST_FRAME_FILES "${CAST_FRAME_DIRECTORY}/${CAST_ERASE_FRAME}")
-
-foreach(CAST_HELP_FILE ${CAST_HELP_FILES})
-    get_filename_component(CAST_DOCUMENT_EXTENSION "${CAST_HELP_FILE}" LAST_EXT)
-
-    if(CAST_DOCUMENT_EXTENSION STREQUAL ".md")
-        get_filename_component(CAST_DOCUMENT_NAME "${CAST_HELP_FILE}" NAME)
-        get_filename_component(CAST_DOCUMENT_STEM "${CAST_HELP_FILE}" NAME_WLE)
-        list(APPEND CAST_DOCUMENT_NAMES "${CAST_DOCUMENT_NAME}")
-        list(APPEND CAST_FRAME_FILES "${CAST_FRAME_DIRECTORY}/${CAST_DOCUMENT_STEM}.frame")
-    endif()
-endforeach()
-
-add_custom_command(
-    OUTPUT ${CAST_FRAME_FILES}
-    COMMAND ${PROJECT_NAME}_HelpFrames "${CAST_FRAME_DIRECTORY}" "${CAST_ERASE_FRAME}" ${CAST_DOCUMENT_NAMES}
-    DEPENDS ${PROJECT_NAME}_HelpFrames ${CAST_HELP_FILES}
-    COMMENT "CAST: help frames"
-    VERBATIM
+set(CAST_HEADER_DIRECTORY_${PROJECT_NAME}_BinaryDataSource "${CMAKE_CURRENT_BINARY_DIR}/jam_header_${PROJECT_NAME}_BinaryDataSource")
+file(CONFIGURE
+    OUTPUT "${CAST_HEADER_DIRECTORY_${PROJECT_NAME}_BinaryDataSource}/:::header:::"
+    CONTENT "#pragma once\n\n#include <jam_core/jam_core.h>\n"
+    @ONLY
 )
+target_include_directories(${PROJECT_NAME}_BinaryDataSource PRIVATE "${CAST_HEADER_DIRECTORY_${PROJECT_NAME}_BinaryDataSource}")
+
+set(CAST_EXECUTABLE $<TARGET_FILE:${PROJECT_NAME}_BinaryDataSource>)
+
+:::help-binary:::
+
+:::help-frames:::
+
+:::help-header:::
 
 file(GLOB CAST_BINARY_FILES CONFIGURE_DEPENDS
 :::[list]:::
 )
 
-set(CAST_BINARY_DATA_DIR "${CMAKE_CURRENT_BINARY_DIR}/jam_binarydata_${PROJECT_NAME}_BinaryData")
-add_custom_command(
-    OUTPUT "${CAST_BINARY_DATA_DIR}/BinaryData.h" "${CAST_BINARY_DATA_DIR}/BinaryData.cpp"
-    COMMAND "${CAST_EXECUTABLE}" --binary "${CAST_BINARY_DATA_DIR}" --namespace=:::binaryDataNamespace::: ${CAST_FRAME_FILES} ${CAST_BINARY_FILES}
-    DEPENDS ${CAST_FRAME_FILES} ${CAST_BINARY_FILES}
-    COMMENT "CAST: binary data (BinaryData)"
-    VERBATIM
-)
-add_library(${PROJECT_NAME}_BinaryData STATIC "${CAST_BINARY_DATA_DIR}/BinaryData.cpp" "${CAST_BINARY_DATA_DIR}/BinaryData.h")
-target_include_directories(${PROJECT_NAME}_BinaryData PUBLIC "${CAST_BINARY_DATA_DIR}")
-target_compile_definitions(${PROJECT_NAME}_BinaryData INTERFACE JUCE_TARGET_HAS_BINARY_DATA=1)
+:::app-binary:::
+
+foreach(CAST_BINARY_DATA_TARGET ${PROJECT_NAME}_HelpDocuments ${PROJECT_NAME}_BinaryData)
+    get_target_property(CAST_BINARY_DATA_SOURCES ${CAST_BINARY_DATA_TARGET} SOURCES)
+    list(GET CAST_BINARY_DATA_SOURCES 0 CAST_BINARY_DATA_SOURCE)
+    add_custom_command(OUTPUT "${CAST_BINARY_DATA_SOURCE}" APPEND DEPENDS ${PROJECT_NAME}_BinaryDataSource)
+endforeach()
 
 target_link_libraries(${PROJECT_NAME} PRIVATE ${PROJECT_NAME}_BinaryData)
 
 include(CheckIPOSupported)
 
-set(CAST_POST_BUILD_STAMP_FILE "${CMAKE_BINARY_DIR}/post-build.stamp")
 set(CAST_POST_BUILD_DEPENDS $<TARGET_FILE:${PROJECT_NAME}>)
 
 :::[list]:::
@@ -359,17 +294,7 @@ COMMAND ${CMAKE_COMMAND} -E touch "${CAST_SIGN_STAMP_FILE}"
     endif()
 endif()
 
-if(CMAKE_BUILD_TYPE STREQUAL "Release" AND CAST_SIGN)
-    add_custom_command(OUTPUT "${CAST_POST_BUILD_STAMP_FILE}"
-        DEPENDS ${CAST_POST_BUILD_DEPENDS}
-:::install-directory:::
-:::install-copy:::
-:::install-rename:::
-COMMAND ${CMAKE_COMMAND} -E touch "${CAST_POST_BUILD_STAMP_FILE}"
-        COMMENT "CAST: post-build"
-    )
-    add_custom_target(post-build ALL DEPENDS "${CAST_POST_BUILD_STAMP_FILE}")
-endif()
+:::install:::
 
 message(STATUS "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
 message(STATUS "CAST: ${PROJECT_NAME} configured")
@@ -392,10 +317,6 @@ message(STATUS "━━━━━━━━━━━━━━━━━━━━━�
 
 ```link
 :::name:::
-```
-
-```module
-juce_add_module(":::root:::/:::name:::"):::[description]:::
 ```
 
 ```glob-pattern
@@ -448,21 +369,6 @@ COMMAND xcrun notarytool submit "${CAST_PACK_ARCHIVE}" --keychain-profile ":::no
 
 ```staple
 COMMAND xcrun stapler staple "${CAST_PACK_ARCHIVE}"
-```
-
-```install-directory
-COMMAND ${CMAKE_COMMAND} -E make_directory ":::installDirectory:::"
-```
-
-```install-copy
-COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:${PROJECT_NAME}> ":::installDirectory:::/${PROJECT_NAME}.tmp"
-```
-
-```install-rename
-COMMAND ${CMAKE_COMMAND} -E rm -f ":::installDirectory:::/${PROJECT_NAME}.old"
-COMMAND ${CMAKE_COMMAND} -E touch ":::installDirectory:::/${PROJECT_NAME}${CMAKE_EXECUTABLE_SUFFIX}"
-COMMAND ${CMAKE_COMMAND} -E rename ":::installDirectory:::/${PROJECT_NAME}${CMAKE_EXECUTABLE_SUFFIX}" ":::installDirectory:::/${PROJECT_NAME}.old"
-COMMAND ${CMAKE_COMMAND} -E rename ":::installDirectory:::/${PROJECT_NAME}.tmp" ":::installDirectory:::/${PROJECT_NAME}${CMAKE_EXECUTABLE_SUFFIX}"
 ```
 
 ```pack-value

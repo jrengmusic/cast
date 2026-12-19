@@ -1,13 +1,13 @@
 #include "BinaryWriter.h"
 
-std::optional<juce::MemoryBlock> BinaryWriter::getStore (const juce::ArgumentList& arguments,
-                                                         const jam::Strings& itemNames,
-                                                         const jam::Strings& linkNames,
-                                                         const jam::String& volumeName,
-                                                         const jam::String& backgroundName)
+std::optional<jam::MemoryBlock> BinaryWriter::getStore (const jam::ArgumentList& arguments,
+                                                        const jam::Strings& itemNames,
+                                                        const jam::Strings& linkNames,
+                                                        const jam::String& volumeName,
+                                                        const jam::String& backgroundName)
 {
     constexpr int folderRecordCount { 3 };
-    jassert (itemNames.size() == linkNames.size());
+    EXPECT (itemNames.size() == linkNames.size());
 
     const auto names { getNames (itemNames, linkNames) };
     const auto recordCount { names.size() - 1 + folderRecordCount };
@@ -15,11 +15,11 @@ std::optional<juce::MemoryBlock> BinaryWriter::getStore (const juce::ArgumentLis
 
     if (node.getSize() <= static_cast<size_t> (blockSize))
     {
-        juce::MemoryBlock store (storeSize, true);
-        const auto place = [&store] (const juce::MemoryBlock& block, int offset)
+        jam::MemoryBlock store (storeSize, true);
+        const auto place { [&store] (const jam::MemoryBlock& block, int offset)
         {
             store.copyFrom (block.getData(), offset, block.getSize());
-        };
+        } };
 
         place (getHeader(), 0);
         place (getBookkeeping(), blockPrefix + bookkeepingOffset);
@@ -31,17 +31,17 @@ std::optional<juce::MemoryBlock> BinaryWriter::getStore (const juce::ArgumentLis
     return std::nullopt;
 }
 
-bool BinaryWriter::isLayoutValid (const juce::ArgumentList& arguments)
+bool BinaryWriter::isLayoutValid (const jam::ArgumentList& arguments)
 {
     for (const auto& key : getLayoutKeys())
     {
-        const auto flag { (Id::doubleDash + key.toString()).toJuceString() };
+        const auto flag { Id::doubleDash + key.toString() };
 
         if (arguments.containsOption (flag))
         {
             const auto value { arguments.getValueForOption (flag) };
 
-            if (juce::String (value.getIntValue()).compare (value) != 0)
+            if (jam::String (value.getIntValue()).compare (value) != 0)
                 return false;
         }
     }
@@ -49,129 +49,137 @@ bool BinaryWriter::isLayoutValid (const juce::ArgumentList& arguments)
     return true;
 }
 
-bool BinaryWriter::hasLayout (const juce::ArgumentList& arguments)
+bool BinaryWriter::hasLayout (const jam::ArgumentList& arguments)
 {
     for (const auto& key : getLayoutKeys())
-        if (arguments.containsOption ((Id::doubleDash + key.toString()).toJuceString())) return true;
+        if (arguments.containsOption (Id::doubleDash + key.toString())) return true;
 
     return false;
 }
 
-const std::array<jam::Identifier, 7>& BinaryWriter::getLayoutKeys()
+const jam::Array<jam::Identifier>& BinaryWriter::getLayoutKeys()
 {
-    static const std::array<jam::Identifier, 7> layoutKeys { Id::iconSize,
-                                                               Id::bundleColumn,
-                                                               Id::linkColumn,
-                                                               Id::firstRow,
-                                                               Id::rowSpacing,
-                                                               Id::windowLeft,
-                                                               Id::windowTop };
+    static const jam::Array<jam::Identifier> layoutKeys { Id::iconSize,
+                                                          Id::bundleColumn,
+                                                          Id::linkColumn,
+                                                          Id::firstRow,
+                                                          Id::rowSpacing,
+                                                          Id::windowLeft,
+                                                          Id::windowTop };
     return layoutKeys;
 }
 
-int BinaryWriter::getLayoutValue (const juce::ArgumentList& arguments, const jam::Identifier& key, int defaultValue)
+int BinaryWriter::getLayoutValue (const jam::ArgumentList& arguments, const jam::Identifier& key, int defaultValue)
 {
-    const auto flag { (Id::doubleDash + key.toString()).toJuceString() };
+    const auto flag { Id::doubleDash + key.toString() };
     return arguments.containsOption (flag) ? arguments.getValueForOption (flag).getIntValue() : defaultValue;
 }
 
-juce::NamedValueSet BinaryWriter::getWindowSettings (const juce::ArgumentList& arguments, int rowCount)
+jam::HashMap<jam::String, jam::PropertyValue> BinaryWriter::getWindowSettings (const jam::ArgumentList& arguments, int rowCount)
 {
     const auto width { getLayoutValue (arguments, Id::bundleColumn, defaultBundleColumn)
                        + getLayoutValue (arguments, Id::linkColumn, defaultLinkColumn) };
     const auto height { getLayoutValue (arguments, Id::firstRow, defaultFirstRow)
                         + rowCount * getLayoutValue (arguments, Id::rowSpacing, defaultRowSpacing) };
-    const auto bounds { juce::String::formatted ("{{%d, %d}, {%d, %d}}",
-                                                 getLayoutValue (arguments, Id::windowLeft, defaultWindowLeft),
-                                                 getLayoutValue (arguments, Id::windowTop, defaultWindowTop),
-                                                 width,
-                                                 height) };
+    const auto bounds { jam::String::replacePlaceholder (
+        jam::String::replacePlaceholder (
+            jam::String::replacePlaceholder (
+                jam::String::replacePlaceholder (text::Tokens::windowBounds,
+                                                 text::Tokens::leftPlaceholder,
+                                                 jam::String (getLayoutValue (arguments, Id::windowLeft, defaultWindowLeft))),
+                text::Tokens::topPlaceholder,
+                jam::String (getLayoutValue (arguments, Id::windowTop, defaultWindowTop))),
+            text::Tokens::widthPlaceholder,
+            jam::String (width)),
+        text::Tokens::heightPlaceholder,
+        jam::String (height)) };
 
-    return { { "ContainerShowSidebar", false },
-             { "ShowSidebar", false },
-             { "ShowStatusBar", false },
-             { "ShowTabView", false },
-             { "ShowToolbar", false },
-             { "WindowBounds", bounds } };
+    jam::HashMap<jam::String, jam::PropertyValue> settings;
+    settings.set (jam::String (text::Tokens::containerShowSidebarKey), false);
+    settings.set (jam::String (text::Tokens::showSidebarKey), false);
+    settings.set (jam::String (text::Tokens::showStatusBarKey), false);
+    settings.set (jam::String (text::Tokens::showTabViewKey), false);
+    settings.set (jam::String (text::Tokens::showToolbarKey), false);
+    settings.set (jam::String (text::Tokens::windowBoundsKey), bounds);
+    return settings;
 }
 
-juce::NamedValueSet BinaryWriter::getBackgroundSettings (const jam::String& volumeName, const jam::String& backgroundName)
+jam::HashMap<jam::String, jam::PropertyValue> BinaryWriter::getBackgroundSettings (const jam::String& volumeName, const jam::String& backgroundName)
 {
-    juce::NamedValueSet settings { { "backgroundColorBlue", whiteColorComponent },
-                                   { "backgroundColorGreen", whiteColorComponent },
-                                   { "backgroundColorRed", whiteColorComponent },
-                                   { backgroundTypeKey, colorBackgroundType } };
+    jam::HashMap<jam::String, jam::PropertyValue> settings;
+    settings.set (jam::String (text::Tokens::backgroundColorBlueKey), whiteColorComponent);
+    settings.set (jam::String (text::Tokens::backgroundColorGreenKey), whiteColorComponent);
+    settings.set (jam::String (text::Tokens::backgroundColorRedKey), whiteColorComponent);
+    settings.set (jam::String (text::Tokens::backgroundTypeKey), colorBackgroundType);
 
     if (backgroundName.isNotEmpty())
     {
-        settings.set ("backgroundImageAlias", juce::var (AliasWriter::getAlias (volumeName, backgroundName)));
-        settings.set (backgroundTypeKey, backgroundImageType);
+        settings.set (jam::String (text::Tokens::backgroundImageAliasKey), AliasWriter::getAlias (volumeName, backgroundName));
+        settings.set (jam::String (text::Tokens::backgroundTypeKey), backgroundImageType);
     }
 
     return settings;
 }
 
-juce::NamedValueSet BinaryWriter::getIconSettings (const juce::ArgumentList& arguments,
-                                                   const jam::String& volumeName,
-                                                   const jam::String& backgroundName)
+jam::HashMap<jam::String, jam::PropertyValue> BinaryWriter::getIconSettings (const jam::ArgumentList& arguments,
+                                                                             const jam::String& volumeName,
+                                                                             const jam::String& backgroundName)
 {
-    const juce::NamedValueSet viewSettings { { "gridOffsetX", 0.0 },
-                                             { "gridOffsetY", 0.0 },
-                                             { "gridSpacing", gridSpacing },
-                                             { "iconSize", static_cast<double> (getLayoutValue (arguments, Id::iconSize, defaultIconSize)) },
-                                             { "labelOnBottom", true },
-                                             { "showIconPreview", true },
-                                             { "showItemInfo", false },
-                                             { "textSize", textSize },
-                                             { "viewOptionsVersion", 1 } };
-    juce::NamedValueSet settings { { "arrangeBy", "none" } };
+    jam::HashMap<jam::String, jam::PropertyValue> settings;
+    settings.set (jam::String (text::Tokens::arrangeByKey), jam::String (text::Tokens::arrangeByValue));
 
-    for (const auto& setting : getBackgroundSettings (volumeName, backgroundName))
-        settings.set (setting.name, setting.value);
+    for (const auto& [settingName, settingValue] : getBackgroundSettings (volumeName, backgroundName))
+        settings.set (settingName, settingValue);
 
-    for (const auto& setting : viewSettings)
-        settings.set (setting.name, setting.value);
-
+    settings.set (jam::String (text::Tokens::gridOffsetXKey), 0.0);
+    settings.set (jam::String (text::Tokens::gridOffsetYKey), 0.0);
+    settings.set (jam::String (text::Tokens::gridSpacingKey), gridSpacing);
+    settings.set (jam::String (text::Tokens::iconSizeKey), static_cast<double> (getLayoutValue (arguments, Id::iconSize, defaultIconSize)));
+    settings.set (jam::String (text::Tokens::labelOnBottomKey), true);
+    settings.set (jam::String (text::Tokens::showIconPreviewKey), true);
+    settings.set (jam::String (text::Tokens::showItemInfoKey), false);
+    settings.set (jam::String (text::Tokens::textSizeKey), textSize);
+    settings.set (jam::String (text::Tokens::viewOptionsVersionKey), 1);
     return settings;
 }
 
-juce::MemoryBlock BinaryWriter::getLocation (int x, int y)
+jam::MemoryBlock BinaryWriter::getLocation (int x, int y)
 {
-    juce::MemoryOutputStream location;
+    jam::MemoryBlock encoded;
+    jam::MemoryOutputStream location (encoded, false);
     location.writeIntBigEndian (x);
     location.writeIntBigEndian (y);
     location.writeIntBigEndian (static_cast<int> (locationFlags));
     location.writeIntBigEndian (static_cast<int> (locationMask));
-    return location.getMemoryBlock();
+    return encoded;
 }
 
-juce::MemoryBlock BinaryWriter::getRecord (const jam::String& name,
-                                           const char* code,
-                                           const char* type,
-                                           const juce::MemoryBlock& value)
+jam::MemoryBlock BinaryWriter::getRecord (const jam::String& name,
+                                          std::string_view code,
+                                          std::string_view type,
+                                          const jam::MemoryBlock& value)
 {
     const auto units { AliasWriter::getUnicodeUnits (name) };
 
-    juce::MemoryOutputStream record;
-    record.writeIntBigEndian (static_cast<int> (units.getSize() / sizeof (juce::CharPointer_UTF16::CharType)));
-    record << units;
-    record << code << type;
-
-    record << value;
-    return record.getMemoryBlock();
+    jam::MemoryBlock encoded;
+    jam::MemoryOutputStream record (encoded, false);
+    record.writeIntBigEndian (static_cast<int> (units.getSize() / sizeof (char16_t)));
+    record << units << code << type << value;
+    return encoded;
 }
 
-juce::MemoryBlock BinaryWriter::getBlob (const juce::MemoryBlock& bytes)
+jam::MemoryBlock BinaryWriter::getBlob (const jam::MemoryBlock& bytes)
 {
-    juce::MemoryOutputStream blob;
+    jam::MemoryBlock encoded;
+    jam::MemoryOutputStream blob (encoded, false);
     blob.writeIntBigEndian (static_cast<int> (bytes.getSize()));
     blob << bytes;
-    return blob.getMemoryBlock();
+    return encoded;
 }
 
 jam::Strings BinaryWriter::getNames (const jam::Strings& itemNames, const jam::Strings& linkNames)
 {
-    jam::Strings names { folderName };
+    jam::Strings names { text::Tokens::folderName };
     names.addArray (itemNames);
 
     for (const auto& link : linkNames)
@@ -181,28 +189,30 @@ jam::Strings BinaryWriter::getNames (const jam::Strings& itemNames, const jam::S
     return names;
 }
 
-juce::MemoryBlock BinaryWriter::getFolderRecords (const juce::ArgumentList& arguments,
-                                                  int rowCount,
-                                                  const jam::String& volumeName,
-                                                  const jam::String& backgroundName)
+jam::MemoryBlock BinaryWriter::getFolderRecords (const jam::ArgumentList& arguments,
+                                                 int rowCount,
+                                                 const jam::String& volumeName,
+                                                 const jam::String& backgroundName)
 {
-    juce::MemoryOutputStream revision;
+    jam::MemoryBlock encodedRevision;
+    jam::MemoryOutputStream revision (encodedRevision, false);
     revision.writeIntBigEndian (storeVersion);
 
     const auto windowList { PropertyListWriter::getPropertyList (getWindowSettings (arguments, rowCount)) };
     const auto iconList { PropertyListWriter::getPropertyList (getIconSettings (arguments, volumeName, backgroundName)) };
 
-    juce::MemoryOutputStream records;
-    records << getRecord (folderName, windowCode, blobType, getBlob (windowList));
-    records << getRecord (folderName, iconViewCode, blobType, getBlob (iconList));
-    records << getRecord (folderName, revisionCode, longType, revision.getMemoryBlock());
-    return records.getMemoryBlock();
+    jam::MemoryBlock encodedRecords;
+    jam::MemoryOutputStream records (encodedRecords, false);
+    records << getRecord (jam::String (text::Tokens::folderName), text::Tokens::windowCode, text::Tokens::blobType, getBlob (windowList));
+    records << getRecord (jam::String (text::Tokens::folderName), text::Tokens::iconViewCode, text::Tokens::blobType, getBlob (iconList));
+    records << getRecord (jam::String (text::Tokens::folderName), text::Tokens::revisionCode, text::Tokens::longType, encodedRevision);
+    return encodedRecords;
 }
 
-juce::MemoryBlock BinaryWriter::getLocationRecord (const juce::ArgumentList& arguments,
-                                                   const jam::String& name,
-                                                   const jam::Strings& itemNames,
-                                                   const jam::Strings& linkNames)
+jam::MemoryBlock BinaryWriter::getLocationRecord (const jam::ArgumentList& arguments,
+                                                  const jam::String& name,
+                                                  const jam::Strings& itemNames,
+                                                  const jam::Strings& linkNames)
 {
     const auto itemRow { itemNames.indexOf (name) };
     const auto isItem { itemRow >= 0 };
@@ -212,61 +222,65 @@ juce::MemoryBlock BinaryWriter::getLocationRecord (const juce::ArgumentList& arg
     const auto y { getLayoutValue (arguments, Id::firstRow, defaultFirstRow)
                    + row * getLayoutValue (arguments, Id::rowSpacing, defaultRowSpacing) };
 
-    return getRecord (name, locationCode, blobType, getBlob (getLocation (x, y)));
+    return getRecord (name, text::Tokens::locationCode, text::Tokens::blobType, getBlob (getLocation (x, y)));
 }
 
-juce::MemoryBlock BinaryWriter::getNode (const juce::ArgumentList& arguments,
-                                         const jam::Strings& itemNames,
-                                         const jam::Strings& linkNames,
-                                         const jam::String& volumeName,
-                                         const jam::String& backgroundName,
-                                         const jam::Strings& names,
-                                         int recordCount)
+jam::MemoryBlock BinaryWriter::getNode (const jam::ArgumentList& arguments,
+                                        const jam::Strings& itemNames,
+                                        const jam::Strings& linkNames,
+                                        const jam::String& volumeName,
+                                        const jam::String& backgroundName,
+                                        const jam::Strings& names,
+                                        int recordCount)
 {
-    juce::MemoryOutputStream records;
+    jam::MemoryBlock encodedRecords;
+    jam::MemoryOutputStream records (encodedRecords, false);
 
     for (const auto& name : names)
     {
-        if (name.compare (folderName) == 0)
+        if (name.compare (text::Tokens::folderName) == 0)
             records << getFolderRecords (arguments, itemNames.size(), volumeName, backgroundName);
         else
             records << getLocationRecord (arguments, name, itemNames, linkNames);
     }
 
-    juce::MemoryOutputStream node;
+    jam::MemoryBlock encoded;
+    jam::MemoryOutputStream node (encoded, false);
     node.writeIntBigEndian (0);
     node.writeIntBigEndian (recordCount);
-    node << records.getMemoryBlock();
-    return node.getMemoryBlock();
+    node << encodedRecords;
+    return encoded;
 }
 
-juce::MemoryBlock BinaryWriter::getHeader()
+jam::MemoryBlock BinaryWriter::getHeader()
 {
     constexpr size_t reservedBytes { 12 };
 
-    juce::MemoryOutputStream header;
+    jam::MemoryBlock encoded;
+    jam::MemoryOutputStream header (encoded, false);
     header.writeIntBigEndian (storeVersion);
-    header << allocatorMagic;
+    header << text::Tokens::allocatorMagic;
     header.writeIntBigEndian (bookkeepingOffset);
     header.writeIntBigEndian (blockSize);
     header.writeIntBigEndian (bookkeepingOffset);
     header.writeIntBigEndian (nodeAddress);
     header.writeRepeatedByte (0, reservedBytes);
-    return header.getMemoryBlock();
+    return encoded;
 }
 
-juce::MemoryBlock BinaryWriter::getFreeLists()
+jam::MemoryBlock BinaryWriter::getFreeLists()
 {
     constexpr int fragmentWidth { 5 };
     constexpr int firstWholeWidth { 7 };
     constexpr int nodeWidth { 12 };
     constexpr int lastWholeWidth { 30 };
 
-    juce::MemoryOutputStream freeLists;
+    jam::MemoryBlock encoded;
+    jam::MemoryOutputStream freeLists (encoded, false);
 
     for (int width { 0 }; width < freeListCount; ++width)
     {
-        juce::Array<int> offsets;
+        jam::Array<int> offsets;
         if (width == fragmentWidth) offsets = { 1 << width, 3 << width };
         if (width >= firstWholeWidth and width <= lastWholeWidth and width != nodeWidth) offsets = { 1 << width };
 
@@ -276,16 +290,17 @@ juce::MemoryBlock BinaryWriter::getFreeLists()
             freeLists.writeIntBigEndian (offset);
     }
 
-    return freeLists.getMemoryBlock();
+    return encoded;
 }
 
-juce::MemoryBlock BinaryWriter::getBookkeeping()
+jam::MemoryBlock BinaryWriter::getBookkeeping()
 {
     constexpr int blockCount { 3 };
     constexpr int directoryCount { 1 };
     constexpr int directoryBlock { 1 };
 
-    juce::MemoryOutputStream bookkeeping;
+    jam::MemoryBlock encoded;
+    jam::MemoryOutputStream bookkeeping (encoded, false);
     bookkeeping.writeIntBigEndian (blockCount);
     bookkeeping.writeIntBigEndian (0);
     bookkeeping.writeIntBigEndian (bookkeepingAddress);
@@ -293,25 +308,26 @@ juce::MemoryBlock BinaryWriter::getBookkeeping()
     bookkeeping.writeIntBigEndian (nodeAddress);
     bookkeeping.writeRepeatedByte (0, sizeof (int) * static_cast<size_t> (addressTableSize - blockCount));
     bookkeeping.writeIntBigEndian (directoryCount);
-    bookkeeping.writeByte (static_cast<char> (std::string_view { directoryName }.size()));
-    bookkeeping << directoryName;
+    bookkeeping.writeByte (static_cast<char> (text::Tokens::directoryName.size()));
+    bookkeeping << text::Tokens::directoryName;
     bookkeeping.writeIntBigEndian (directoryBlock);
     bookkeeping << getFreeLists();
-    jassert (bookkeeping.getDataSize() <= static_cast<size_t> (blockSize));
-    return bookkeeping.getMemoryBlock();
+    EXPECT (bookkeeping.getDataSize() <= static_cast<size_t> (blockSize));
+    return encoded;
 }
 
-juce::MemoryBlock BinaryWriter::getMaster (int recordCount)
+jam::MemoryBlock BinaryWriter::getMaster (int recordCount)
 {
     constexpr int rootBlock { 2 };
     constexpr int levels { 0 };
     constexpr int nodeCount { 1 };
 
-    juce::MemoryOutputStream master;
+    jam::MemoryBlock encoded;
+    jam::MemoryOutputStream master (encoded, false);
     master.writeIntBigEndian (rootBlock);
     master.writeIntBigEndian (levels);
     master.writeIntBigEndian (recordCount);
     master.writeIntBigEndian (nodeCount);
     master.writeIntBigEndian (pageSize);
-    return master.getMemoryBlock();
+    return encoded;
 }

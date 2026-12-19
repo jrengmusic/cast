@@ -1,224 +1,132 @@
 #include "ZipWriter.h"
-#if not JUCE_WINDOWS
+#if ! JAM_WINDOWS
 #include <sys/stat.h>
 #endif
 
-juce::Result ZipWriter::toFile (const juce::File& archive, const juce::Array<juce::File>& items, const juce::StringPairArray& links)
+jam::Result ZipWriter::toFile (const jam::File& archive, const jam::Array<jam::File>& items, const jam::HashMap<jam::String, jam::String>& links)
 {
     const auto content { getArchive (items, links) };
-    juce::MemoryBlock currentData;
-    archive.loadFileAsData (currentData);
+    const auto currentData { archive.loadFileAsData() };
 
     const auto isWritten { content.has_value()
                            and (currentData == *content
                                 or (archive.getParentDirectory().createDirectory().wasOk()
-                                    and archive.replaceWithData (content->getData(), content->getSize()))) };
+                                    and archive.replaceWithData (*content).wasOk())) };
 
     return isWritten
-               ? juce::Result::ok()
-               : juce::Result::fail (archive.getFullPathName() + Id::diagnosticSeparator.toString().toJuceString() + text::Diagnostics::failOutputWrite);
+               ? jam::Result::ok()
+               : jam::Result::fail (archive.getFullPathName() + Id::diagnosticSeparator + text::Diagnostics::failOutputWrite);
 }
 
-juce::uint32 ZipWriter::getChecksum (const juce::MemoryBlock& content)
+uint32_t ZipWriter::getMode (const jam::File& entry)
 {
-    static constexpr auto checksumTable { getChecksumTable() };
-    juce::uint32 checksum { (std::numeric_limits<juce::uint32>::max)() };
-
-    for (const auto byte : content)
-        checksum = checksumTable.at ((checksum ^ static_cast<juce::uint8> (byte)) & (std::numeric_limits<juce::uint8>::max)()) ^ (checksum >> std::numeric_limits<juce::uint8>::digits);
-
-    return checksum ^ (std::numeric_limits<juce::uint32>::max)();
-}
-
-juce::uint32 ZipWriter::getMode (const juce::File& entry)
-{
-   #if JUCE_WINDOWS
+   #if JAM_WINDOWS
     if (entry.isSymbolicLink()) return linkMode;
     if (entry.isDirectory()) return folderMode;
     return fileMode;
    #else
     struct stat status {};
-    [[maybe_unused]] const auto result { lstat (entry.getFullPathName().toRawUTF8(), &status) };
-    jassert (result == 0);
-    return static_cast<juce::uint32> (status.st_mode);
+    [[maybe_unused]] const auto result { lstat (entry.getFullPathName().c_str(), &status) };
+    EXPECT (result == 0);
+    return static_cast<uint32_t> (status.st_mode);
    #endif
 }
 
-juce::uint32 ZipWriter::getDosAttributes (const juce::File& entry)
+uint32_t ZipWriter::getDosAttributes (const jam::File& entry)
 {
-   #if JUCE_WINDOWS
-    const auto fileAttributes { GetFileAttributesW (entry.getFullPathName().toWideCharPointer()) };
-    jassert (fileAttributes != INVALID_FILE_ATTRIBUTES);
+   #if JAM_WINDOWS
+    const auto fileAttributes { GetFileAttributesW (jam::Codec::Utf16::toWideString (entry.getFullPathName()).c_str()) };
+    EXPECT (fileAttributes != INVALID_FILE_ATTRIBUTES);
     return fileAttributes & dosAttributeMask;
    #else
-    juce::ignoreUnused (entry);
+    jam::ignoreUnused (entry);
     return 0;
    #endif
 }
 
-juce::uint32 ZipWriter::getAttributes (const juce::File& entry)
+uint32_t ZipWriter::getAttributes (const jam::File& entry)
 {
     return getMode (entry) << modeShift | getDosAttributes (entry);
 }
 
-juce::MemoryBlock ZipWriter::getContent (const juce::File& entry)
+jam::MemoryBlock ZipWriter::getContent (const jam::File& entry)
 {
-    juce::MemoryBlock content;
-
     if (entry.isSymbolicLink())
     {
-        const auto target { entry.getNativeLinkedTarget().replaceCharacter (Chars::backslash, Chars::slash) };
-        content.append (target.toRawUTF8(), target.getNumBytesAsUTF8());
-    }
-    else if (entry.existsAsFile())
-    {
-        entry.loadFileAsData (content);
+        const auto target { entry.getNativeLinkedTarget().replace (static_cast<char> (Chars::backslash), static_cast<char> (Chars::slash)) };
+        return jam::MemoryBlock { target.data(), target.size() };
     }
 
-    return content;
+    return jam::MemoryBlock {};
 }
 
-juce::Array<juce::File> ZipWriter::getEntries (const juce::File& item)
+jam::Array<jam::File> ZipWriter::getEntries (const jam::File& item)
 {
-    juce::Array<juce::File> entries;
+    jam::Array<jam::File> entries;
     entries.add (item);
 
     if (item.isDirectory() and not item.isSymbolicLink())
     {
-        auto descendants (item.findChildFiles (juce::File::findFilesAndDirectories, true, "*",
-                                               juce::File::FollowSymlinks::no));
-        std::sort (descendants.begin(), descendants.end(), [&item] (const juce::File& first, const juce::File& second)
+        auto descendants (item.findChildFiles (jam::File::TypesOfFileToFind::findFilesAndDirectories, true, jam::String::charToString (Chars::asterisk),
+                                               jam::File::FollowSymlinks::no));
+        descendants.sort ([&item] (const jam::File& first, const jam::File& second)
         {
             return getEntryName (first, item).compare (getEntryName (second, item)) < 0;
         });
+
         entries.addArray (descendants);
     }
 
     return entries;
 }
 
-juce::String ZipWriter::getEntryName (const juce::File& entry, const juce::File& item)
+jam::String ZipWriter::getEntryName (const jam::File& entry, const jam::File& item)
 {
-    static const auto slashText { juce::String::charToString (Chars::slash) };
-    juce::String entryName { item.getFileName() };
+    static const auto slashText { jam::String::charToString (Chars::slash) };
+    jam::String entryName { item.getFileName() };
 
     if (entry != item)
-        entryName << slashText << entry.getRelativePathFrom (item).replaceCharacter (Chars::backslash, Chars::slash);
+        entryName = entryName + slashText + entry.getRelativePathFrom (item).replace (static_cast<char> (Chars::backslash), static_cast<char> (Chars::slash));
 
     if (entry.isDirectory() and not entry.isSymbolicLink())
-        entryName << slashText;
+        entryName = entryName + slashText;
 
     return entryName;
 }
 
-juce::MemoryBlock ZipWriter::getEntryFields (juce::uint16 method, juce::uint32 checksum, size_t compressedSize,
-                                             size_t size, const juce::String& entryName)
+std::optional<jam::MemoryBlock> ZipWriter::getArchive (const jam::Array<jam::File>& items, const jam::HashMap<jam::String, jam::String>& links)
 {
-    juce::MemoryOutputStream fields;
-    fields.writeShort (static_cast<short> (versionNeeded));
-    fields.writeShort (static_cast<short> (utf8Flag));
-    fields.writeShort (static_cast<short> (method));
-    fields.writeShort (static_cast<short> (dosTime));
-    fields.writeShort (static_cast<short> (dosDate));
-    fields.writeInt (static_cast<int> (checksum));
-    fields.writeInt (static_cast<int> (compressedSize));
-    fields.writeInt (static_cast<int> (size));
-    fields.writeShort (static_cast<short> (entryName.getNumBytesAsUTF8()));
-    fields.writeShort (0);
-    return fields.getMemoryBlock();
-}
-
-juce::MemoryBlock ZipWriter::getPayload (const juce::MemoryBlock& content, bool isDeflated)
-{
-    juce::MemoryOutputStream payload;
-
-    if (isDeflated)
-    {
-        juce::GZIPCompressorOutputStream compressor (payload, compressionLevel,
-                                                     juce::GZIPCompressorOutputStream::windowBitsRaw);
-        compressor.write (content.getData(), content.getSize());
-    }
-    else
-    {
-        payload.write (content.getData(), content.getSize());
-    }
-
-    return payload.getMemoryBlock();
-}
-
-void ZipWriter::addEntry (juce::MemoryOutputStream& archive, juce::MemoryOutputStream& directory,
-                          const juce::String& entryName, const juce::MemoryBlock& content,
-                          bool isDeflated, juce::uint32 attributes)
-{
-    const auto payload { getPayload (content, isDeflated) };
-    const auto fields { getEntryFields (isDeflated ? methodDeflated : methodStored, getChecksum (content),
-                                        payload.getSize(), content.getSize(), entryName) };
-
-    directory.writeInt (static_cast<int> (directorySignature));
-    directory.writeShort (static_cast<short> (versionMadeBy));
-    directory.write (fields.getData(), fields.getSize());
-    directory.writeShort (0);
-    directory.writeShort (0);
-    directory.writeShort (0);
-    directory.writeInt (static_cast<int> (attributes));
-    directory.writeInt (static_cast<int> (archive.getDataSize()));
-    directory.write (entryName.toRawUTF8(), entryName.getNumBytesAsUTF8());
-
-    archive.writeInt (static_cast<int> (localHeaderSignature));
-    archive.write (fields.getData(), fields.getSize());
-    archive.write (entryName.toRawUTF8(), entryName.getNumBytesAsUTF8());
-    archive.write (payload.getData(), payload.getSize());
-}
-
-void ZipWriter::addFileEntry (juce::MemoryOutputStream& archive, juce::MemoryOutputStream& directory,
-                              const juce::File& entry, const juce::File& item)
-{
-    addEntry (archive, directory, getEntryName (entry, item), getContent (entry),
-              entry.existsAsFile() and not entry.isSymbolicLink(), getAttributes (entry));
-}
-
-juce::MemoryBlock ZipWriter::getEndRecord (int count, size_t directorySize, size_t directoryOffset)
-{
-    juce::MemoryOutputStream record;
-    record.writeInt (static_cast<int> (endSignature));
-    record.writeShort (0);
-    record.writeShort (0);
-    record.writeShort (static_cast<short> (count));
-    record.writeShort (static_cast<short> (count));
-    record.writeInt (static_cast<int> (directorySize));
-    record.writeInt (static_cast<int> (directoryOffset));
-    record.writeShort (0);
-    return record.getMemoryBlock();
-}
-
-std::optional<juce::MemoryBlock> ZipWriter::getArchive (const juce::Array<juce::File>& items, const juce::StringPairArray& links)
-{
-    juce::MemoryOutputStream archive;
-    juce::MemoryOutputStream directory;
-    int count { links.size() };
+    jam::ZipFile::Builder builder;
+    int count { static_cast<int> (links.size()) };
 
     for (const auto& item : items)
     {
         const auto entries (getEntries (item));
 
         for (const auto& entry : entries)
-            addFileEntry (archive, directory, entry, item);
+        {
+            const auto isDeflated { entry.existsAsFile() and not entry.isSymbolicLink() };
+            std::unique_ptr<jam::InputStream> stream { isDeflated
+                                                           ? entry.createInputStream()
+                                                           : std::unique_ptr<jam::InputStream> { std::make_unique<jam::MemoryInputStream> (getContent (entry)) } };
+            if (stream == nullptr) return std::nullopt;
+            builder.addEntry (std::move (stream), isDeflated ? compressionLevel : 0, getEntryName (entry, item), jam::Time {}, getAttributes (entry));
+        }
 
         count += entries.size();
     }
 
-    for (const auto& linkName : links.getAllKeys())
+    for (const auto& [linkName, linkTarget] : links)
     {
-        const auto target { links[linkName].replaceCharacter (Chars::backslash, Chars::slash) };
-        addEntry (archive, directory, linkName, juce::MemoryBlock (target.toRawUTF8(), target.getNumBytesAsUTF8()), false, linkMode << modeShift);
+        const auto target { linkTarget.replace (static_cast<char> (Chars::backslash), static_cast<char> (Chars::slash)) };
+        builder.addEntry (std::make_unique<jam::MemoryInputStream> (jam::MemoryBlock { target.data(), target.size() }), 0, linkName, jam::Time {}, linkMode << modeShift);
     }
 
-    if (count <= maxEntryCount and archive.getDataSize() + directory.getDataSize() <= maxArchiveSize)
-    {
-        const auto endRecord { getEndRecord (count, directory.getDataSize(), archive.getDataSize()) };
-        archive << directory.getMemoryBlock() << endRecord;
-        return archive.getMemoryBlock();
-    }
+    jam::MemoryBlock encoded;
+    jam::MemoryOutputStream archive (encoded, false);
+
+    if (builder.writeToStream (archive).wasOk() and count <= maxEntryCount and encoded.getSize() <= maxArchiveSize)
+        return encoded;
 
     return std::nullopt;
 }

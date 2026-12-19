@@ -1,0 +1,5 @@
+== Docs
+mode lrwxr-xr-x
+/Applications== item.txt
+mode -rw-r--r--
+hello

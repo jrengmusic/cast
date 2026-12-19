@@ -3,20 +3,20 @@
 **Project ID:** cast
 **Repository:** /Users/jreng/Documents/Poems/dev/cast
 **Version:** 0.1.0
-**Stack:** C++17, JUCE + JAM framework
+**Stack:** C++17, JAM framework (zero JUCE)
 **Type:** CLI — headless table-driven code generator
 
 ---
 
 ## Current State
 
-**Last Sprint:** wrapper-owns-chain — wrapper owns its chain (`owner`, `chain`, `bindingOwner` stamped once at creation); one object, one TU (every `Source/*.h` except `Jobs.h` split into header + `.cpp`); `isSourceCountValid` is a walk-based check; seven sync gates moved from Validator to `Sync`; `Model::addChains` runs after validation ✅ (2026-10-16)
+**Last Sprint:** Sprint 21 — cast free from JUCE (Stage 3 parts A to E of `jam/PLAN-jam-clean-room-juce.md`): zero `juce::` / `JUCE_` / `JuceHeader`; `cast --icon`; build from nothing through `binary/BinaryDataSource.cpp`; adversary audit F1 to F91; Debug, unsigned Release and installed signed Release 88 of 88 ✅ (2026-12-19)
 
-**Sprint before:** --help-0.48s — `--help` at 0.48 s warm through the jam contract audit; plain-cell escapes kept ✅ (2026-10-14)
+**Sprint before:** Sprint 20 — `cast --binary` replaces `juce_add_binary_data` ✅ (2026-12-12)
 
-**Previous Sprint:** --help-subsecond — `--help` measured to subsecond through jam ✅ (2026-10-13)
+**Previous Sprint:** Sprint 19 — cast Model, Processor and views on `jam::Model` ✅
 
-**Active Work:** Not verified (carol/SPRINT-LOG.md, last sprint State for Continuation): every project manifest regenerated with the new binary is byte-identical to the previous output; a signed build with the current `CMakeLists.txt` is unconfirmed; `Source/generated/` regeneration for `Id::owner` / `Id::chain` before a clean build. Open from the release-lane sprint (2026-10-05): ARCHITECT runs the release lane per host, and the six archetype stubs (`archetype/{cli,app}/{project-info.md,cast/spell.md,cast/signing.md}`) are still to be restored after the `cast INIT.md <dir> --no-format` overwrite incident
+**Active Work:** Stage 3 Step 23 (application bundle blocks) and the Windows build are open (`jam/TODO-jam-clean-room-juce.md`). The `cli-version` baseline holds the commit hash `96a824c` and is recorded again with the next build. Open from the release-lane sprint (2026-10-05): the six archetype stubs (`archetype/{cli,app}/{project-info.md,cast/spell.md,cast/signing.md}`) are still to be restored after the `cast INIT.md <dir> --no-format` overwrite incident
 
 **Active ODE:** None
 
@@ -30,7 +30,9 @@
 
 | File | Purpose | Key Responsibility |
 |------|---------|-------------------|
-| **main.cpp** | CLI entry point | Program dispatch, help/version output |
+| **main.cpp** | CLI entry point | Lane dispatch: generate, format, tables, `--pack`, `--binary`, `--icon`, `--version`, `--help` |
+| **CastApplication.h** | Application | `jam::ApplicationBase` subclass; runs the command line, or the TUI window when input and output are terminals |
+| **CastAppProcessor.h, CastModel.h, CastView.h, CastStyle.h** | TUI | Processor, model, view and style of the interactive window |
 | **Processor.h** | Orchestrator | Owns Model + TemplateDocument + Writer; `generate()` (validate → write → run `## toolchain` rows), `format()` (canonicalize origin .md files, parallel via Jobs) |
 | **Model.h** | Master document | Manifest parse → parallel per-file table parse → splice into ONE MarkdownDocument; value/table/alias resolution |
 | **Validator.h** | Manifest + table gates | Structure, source-count (walk-based), address, format, index, hazard fatals |
@@ -40,10 +42,23 @@
 | **Items.h** | Item rendering | Source discovery (cells/@address/column/binding), padding law, column-aligned rendering |
 | **TemplateDocument.h** | Template pool | One parsed document per `.cast` index row; shape lookup by `@alias:fence` address |
 | **Transforms.h** | String transforms | Case/escape/comment framing per extension (`map::commentSyntax`) |
+| **Toolchain.h** | Toolchain rows | Runs the `## toolchain` rows as child processes |
+| **JsonWriter.h** | Tables request | Tables of one origin file as JSON text |
+| **Pack.h, ZipWriter.h, BinaryWriter.h, AliasWriter.h, PropertyListWriter.h** | `--pack` | `zip` and `dmg` archives; the `.DS_Store` image, its Mac alias record and property list |
+| **BinaryDataWriter.h** | `--binary` | One C++ header and one C++ source that hold the bytes of the input files |
+| **IconWriter.h, IconFileWriter.h** | `--icon` | `icns` and `ico` icon files from square images |
 | **Jobs.h** | Thread pool | `Jobs::run (count, perIndex)` parallel dispatch |
-| **Help.h** | --help rendering | Plain `printf` of the embedded HELP.md text (BinaryData) |
 | **generated/** | Codegen outputs | Files.h, Generated.h, HashMaps.h, Identifiers.h, ProjectInfo.h, Text.h — cast's own fixpoint outputs |
-| **resources/** | cast-output.md | Banner artwork source (markdown fenced code) |
+| **resources/** | cast-output.md, scrollbar.svg | Banner artwork source (markdown fenced code); default flex scrollbar |
+| **HELP.md** | Help document | Source of the `--help` frames (`project-info.md` `## help`) |
+| **style.css, settings.md, theme.md, parameters.md** | Embedded documents | Stylesheet, keybindings, theme header and TUI parameter schema (`project-info.md` `## binary`) |
+
+### `help/`, `binary/` — Build Tools
+
+| File | Purpose |
+|------|---------|
+| **help/HelpFrames.cpp** | Writes the `--help` terminal frames from HELP.md at build time (`## help`, `## help binary`) |
+| **binary/BinaryDataSource.cpp** | Build-time `BinaryDataWriter::toDirectory` tool that writes the BinaryData sources |
 
 ### `cast/` — Metadata, Data Tables & Templates
 
@@ -81,14 +96,14 @@
 **Build System:** CMake + Ninja (via JAM's BuildSetup)
 
 **Key Modules:**
-- `juce_core`, `juce_gui_basics` — JUCE framework modules
-- `jam_core`, `jam_subprocess` (toolchain child processes), `jam_markdown` — user modules
-  (`project-info.md` `## user module`); `jam_style.h` includes `generated/jam_Style.h`
-  directly, `jam_core` is no longer the sole includer of the generated umbrella family
+- JAM user modules only, no JUCE module (`project-info.md` `## modules`): `jam_core`, `jam_events`,
+  `jam_document`, `jam_markdown`, `jam_graphics`, `jam_data_structures`, `jam_web`, `jam_style`,
+  `jam_gui_basics`, `jam_mermaid_diagram`, `jam_markdown_graphics`, `jam_syntax_tree`,
+  `jam_terminal`, `jam_tui`, `jam_audio_devices`; every source includes `<jam.h>`
 
 **Runtime:**
 - `./cast <manifest>` formats then generates, re-canonicalizing all origin .md files; `cast --format -i <manifest>` formats only, in place; `cast --format <file>` prints canonical text to stdout (clang-format command line); widths live in `cast/.cast-format`
-- `cast_BinaryData` embeds `Source/HELP.md` and `Source/resources/cast-output.md` (`project-info.md` `## binary`)
+- `## help` names `Source/HELP.md` and the stylesheet that `help/HelpFrames.cpp` renders into the `--help` frames (`## help binary`); `## binary` names the application resources (`Source/resources/cast-output.md`, `style.css`, `settings.md`, `theme.md`, `parameters.md`, `scrollbar.svg`), embedded by `binary/BinaryDataSource.cpp` (`## app binary`)
 
 **Release:**
 - `cast cast/spell.md` (default flow) on each host: macOS universal, Windows x64, Windows arm64 (Windows: from the MSVC shell of the host architecture, NSIS + `gh` on PATH)
@@ -101,7 +116,7 @@
 - Read doxygen XML before any C++ file search (use doxygen-protocol skill)
 - Zero-warning policy; docs regenerated via JAM build process
 
-**LSP:** Ignore false positives from JUCE module system
+**LSP:** Ignore false positives from the JAM module system
 
 ---
 
@@ -117,7 +132,7 @@
 1. **SSOT:** tables declare each identifier once; all engine outputs reference via Id:: (no magic strings)
 2. **Engine Contract:** Constraint scope = column set; one enumeration pass per gate; no duplicate application
 3. **Master State:** Parse all files in parallel → splice into ONE MarkdownDocument → validate the master → write-if-different (fixpoint-safe, diff-minimal)
-4. **Vocabulary:** No precomputed name-lists — manifest rows are the addresses; validation entry points are `isValid` predicates returning juce::Result; no ad-hoc string parsing outside jam::MarkdownDocument::parse(); optimistic semantics in names
+4. **Vocabulary:** No precomputed name-lists — manifest rows are the addresses; validation entry points are `isValid` predicates returning jam::Result; no ad-hoc string parsing outside jam::MarkdownDocument::parse(); optimistic semantics in names
 5. **Fragment Naming:** Singular shape names — no "Row" suffix
 6. **Engine Reading:** jam::MarkdownDocument::parse() only; no manual line parsing; documents are immutable after construction — provenance (Id::path/Id::line) is stamped at parse, never after
 7. **Invariant Ownership:** Validator establishes every invariant once, before Writer runs; downstream rendering trusts unconditionally — no re-checks (MANIFESTO D)

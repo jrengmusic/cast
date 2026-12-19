@@ -1,3 +1,3 @@
 ...
-created: /private<root>/out.dmg
+created: <root>/out.dmg
 hdiutil: WARNING: 'hdiutil create -volname -format ...' is deprecated. Please use 'diskutil image create from/blank --volumeName --format ...' instead.

@@ -138,6 +138,8 @@ set(CAST_VULKAN_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../../Vulkan")
 
 set(CAST_JUCE_VERSION 8.0.17)
 
+include("${CAST_USER_MODULE_PATH}/generated/jam_Banner.cmake")
+
 find_package(Git REQUIRED)
 
 set(CAST_JUCE_PATCHES

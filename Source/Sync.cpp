@@ -1,6 +1,6 @@
 #include "Sync.h"
 
-juce::Result Sync::run (const juce::File& sourceRoot, const juce::File& targetRoot, const jam::MarkdownWriter& formatter)
+jam::Result Sync::run (const jam::File& sourceRoot, const jam::File& targetRoot, const jam::MarkdownWriter& formatter)
 {
     const auto sourceInfoFile { getInfoFile (sourceRoot) };
     const auto targetInfoFile { getInfoFile (targetRoot) };
@@ -25,9 +25,9 @@ juce::Result Sync::run (const juce::File& sourceRoot, const juce::File& targetRo
     return runGates (sourceRoot, targetRoot, *sourceInfo, *targetInfo, formatter);
 }
 
-juce::File Sync::getInfoFile (const juce::File& root)
+jam::File Sync::getInfoFile (const jam::File& root)
 {
-    return root.getChildFile (files::userModulesInfo.toString().toJuceString());
+    return root.getChildFile (files::modulesInfo.toString());
 }
 
 jam::String Sync::getNormalizedPath (const jam::String& relativePath)
@@ -35,7 +35,7 @@ jam::String Sync::getNormalizedPath (const jam::String& relativePath)
     return relativePath.replace (Chars::backslash, Chars::slash);
 }
 
-juce::Result Sync::runGates (const juce::File& sourceRoot, const juce::File& targetRoot,
+jam::Result Sync::runGates (const jam::File& sourceRoot, const jam::File& targetRoot,
     const Model& sourceInfo, const Model& targetInfo, const jam::MarkdownWriter& formatter)
 {
     static const jam::String filePrefixKeyText { Id::filePrefix.toStringView() };
@@ -62,7 +62,7 @@ juce::Result Sync::runGates (const juce::File& sourceRoot, const juce::File& tar
     return runWalk (sourceRoot, targetRoot, sourceInfo, targetInfo, sourceFilePrefix, targetFilePrefix, formatter);
 }
 
-juce::Result Sync::isSubmoduleDeclared (const juce::File& sourceRoot, const juce::File& targetRoot,
+jam::Result Sync::isSubmoduleDeclared (const jam::File& sourceRoot, const jam::File& targetRoot,
     const Model& sourceInfo, const Model& targetInfo, const jam::HashSet<jam::String>& sourceKernelNames,
     const jam::HashSet<jam::String>& targetKernelNames,
     const jam::HashSet<jam::String>& sourceKernelSubmodulePaths,
@@ -85,7 +85,7 @@ juce::Result Sync::isSubmoduleDeclared (const juce::File& sourceRoot, const juce
         targetKernelSubmodulePaths, sourceFilePrefix, targetFilePrefix);
 }
 
-juce::Result Sync::isKernelDeclared (const juce::File& sourceRoot, const juce::File& targetRoot,
+jam::Result Sync::isKernelDeclared (const jam::File& sourceRoot, const jam::File& targetRoot,
     const jam::String& sourceFilePrefix, const jam::String& targetFilePrefix,
     const jam::HashSet<jam::String>& sourceDeclaredNames, const jam::HashSet<jam::String>& targetDeclaredNames,
     const jam::HashSet<jam::String>& sourceKernelNames, const jam::HashSet<jam::String>& targetKernelNames)
@@ -110,7 +110,7 @@ juce::Result Sync::isKernelDeclared (const juce::File& sourceRoot, const juce::F
         sourceRoot, targetRoot, sourceKernelNames, targetKernelNames, sourceFilePrefix, targetFilePrefix);
 }
 
-juce::Result Sync::runWalk (const juce::File& sourceRoot, const juce::File& targetRoot,
+jam::Result Sync::runWalk (const jam::File& sourceRoot, const jam::File& targetRoot,
     const Model& sourceInfo, const Model& targetInfo, const jam::String& sourceFilePrefix,
     const jam::String& targetFilePrefix, const jam::MarkdownWriter& formatter)
 {
@@ -131,7 +131,7 @@ juce::Result Sync::runWalk (const juce::File& sourceRoot, const juce::File& targ
         targetInfo, identityRows, namespaceSpacePair, namespaceColonPair, formatter);
 }
 
-juce::Result Sync::runContamination (const jam::Array<juce::File>& sourceFiles, const juce::File& sourceRoot,
+jam::Result Sync::runContamination (const jam::Array<jam::File>& sourceFiles, const jam::File& sourceRoot,
     const Model& sourceInfo, const Model& targetInfo, const jam::Array<const Model::Element*>& identityRows,
     const std::pair<jam::String, jam::String>& namespaceSpacePair,
     const std::pair<jam::String, jam::String>& namespaceColonPair)
@@ -149,13 +149,13 @@ juce::Result Sync::runContamination (const jam::Array<juce::File>& sourceFiles, 
 
     for (const auto& error : checkResults)
         if (error.isNotEmpty())
-            return juce::Result::fail (error.toJuceString());
+            return jam::Result::fail (error);
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-jam::Array<std::pair<jam::String, jam::String>> Sync::getSyncResults (const jam::Array<juce::File>& sourceFiles,
-    const juce::File& sourceRoot, const juce::File& targetRoot, const jam::String& sourceFilePrefix,
+jam::Array<std::pair<jam::String, jam::String>> Sync::getSyncResults (const jam::Array<jam::File>& sourceFiles,
+    const jam::File& sourceRoot, const jam::File& targetRoot, const jam::String& sourceFilePrefix,
     const jam::String& targetFilePrefix, const Model& sourceInfo, const Model& targetInfo,
     const jam::Array<const Model::Element*>& identityRows, const std::pair<jam::String, jam::String>& namespaceSpacePair,
     const std::pair<jam::String, jam::String>& namespaceColonPair, const jam::MarkdownWriter& formatter)
@@ -176,8 +176,8 @@ jam::Array<std::pair<jam::String, jam::String>> Sync::getSyncResults (const jam:
     return syncResults;
 }
 
-juce::Result Sync::runTransform (const jam::Array<juce::File>& sourceFiles, const juce::File& sourceRoot,
-    const juce::File& targetRoot, const jam::String& sourceFilePrefix, const jam::String& targetFilePrefix,
+jam::Result Sync::runTransform (const jam::Array<jam::File>& sourceFiles, const jam::File& sourceRoot,
+    const jam::File& targetRoot, const jam::String& sourceFilePrefix, const jam::String& targetFilePrefix,
     const Model& sourceInfo, const Model& targetInfo, const jam::Array<const Model::Element*>& identityRows,
     const std::pair<jam::String, jam::String>& namespaceSpacePair,
     const std::pair<jam::String, jam::String>& namespaceColonPair, const jam::MarkdownWriter& formatter)
@@ -191,15 +191,16 @@ juce::Result Sync::runTransform (const jam::Array<juce::File>& sourceFiles, cons
     for (const auto& [writtenPath, error] : syncResults)
     {
         if (error.isNotEmpty())
-            return juce::Result::fail (error.toJuceString());
+            return jam::Result::fail (error);
 
         if (writtenPath.isNotEmpty())
             writtenPaths.add (writtenPath);
     }
 
+    writtenPaths.sort();
     printReport (writtenPaths);
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
 jam::String Sync::getIdentityValue (const Model& info, const jam::String& key)
@@ -283,9 +284,9 @@ bool Sync::isRowWordBoundary (const Model& sourceInfo, const Model::Element* row
     return sourceInfo.getValue (*row, Id::syncBoundary).compare (wordBoundaryText) == 0;
 }
 
-int Sync::getPendingLength (bool pending, const jam::String& source) noexcept
+int Sync::getPendingLength (bool isPending, const jam::String& source) noexcept
 {
-    return pending ? source.length() : -1;
+    return isPending ? source.length() : -1;
 }
 
 int Sync::getRowLength (const Model& sourceInfo, const jam::Array<const Model::Element*>& identityRows, int rowIndex)
@@ -301,7 +302,7 @@ jam::String Sync::getTransformedText (const jam::String& text, const Model& sour
 {
     auto transformed { text };
 
-    forEachIdentityPair (sourceInfo, targetInfo, identityRows, namespaceSpacePair, namespaceColonPair,
+    applyToIdentityPairs (sourceInfo, targetInfo, identityRows, namespaceSpacePair, namespaceColonPair,
         [&transformed] (const jam::String& sourceValue, const jam::String& targetValue, bool isWordBoundary)
         {
             transformed = isWordBoundary
@@ -319,7 +320,7 @@ jam::String Sync::getContaminationToken (const jam::String& text, const Model& s
 {
     jam::String token;
 
-    forEachIdentityPair (sourceInfo, targetInfo, identityRows, namespaceSpacePair, namespaceColonPair,
+    applyToIdentityPairs (sourceInfo, targetInfo, identityRows, namespaceSpacePair, namespaceColonPair,
         [&text, &token] (const jam::String&, const jam::String& targetValue, bool isWordBoundary)
         {
             if (token.isEmpty() and targetValue.isNotEmpty()
@@ -432,24 +433,26 @@ bool Sync::isIgnored (const jam::String& relativePath, const jam::Array<jam::Str
     static constexpr bool ignoreCaseInMatch { false };
 
     for (const auto& pattern : patterns)
-        if (relativePath.toJuceString().matchesWildcard (pattern.toJuceString(), ignoreCaseInMatch))
+        if (jam::String::matchesWildcard (relativePath, pattern, ignoreCaseInMatch))
             return true;
 
     return false;
 }
 
-jam::Array<juce::File> Sync::getKernelFiles (const juce::File& root, const jam::HashSet<jam::String>& kernelNames)
+jam::Array<jam::File> Sync::getKernelFiles (const jam::File& root, const jam::HashSet<jam::String>& kernelNames)
 {
-    jam::Array<juce::File> files;
+    jam::Array<jam::File> files;
 
     for (const auto& name : kernelNames)
-        for (const auto& file : root.getChildFile (name.toJuceString()).findChildFiles (juce::File::findFiles, true))
+        for (const auto& file : root.getChildFile (name).findChildFiles (jam::File::TypesOfFileToFind::findFiles, true))
             files.add (file);
+
+    files.sort();
 
     return files;
 }
 
-jam::HashSet<jam::String> Sync::getDiskPaths (const juce::File& root,
+jam::HashSet<jam::String> Sync::getDiskPaths (const jam::File& root,
     const jam::HashSet<jam::String>& kernelNames, const jam::Array<jam::String>& ignorePatterns)
 {
     jam::HashSet<jam::String> paths;
@@ -465,20 +468,20 @@ jam::HashSet<jam::String> Sync::getDiskPaths (const juce::File& root,
     return paths;
 }
 
-jam::Array<juce::File> Sync::getSyncFiles (const juce::File& root, const Model& info)
+jam::Array<jam::File> Sync::getSyncFiles (const jam::File& root, const Model& info)
 {
     static const jam::String kernelClassText { Id::kernel.toStringView() };
 
-    jam::Array<juce::File> files;
+    jam::Array<jam::File> files;
 
     for (auto* row : info.getTableRows (Id::submodule))
         if (info.getValue (*row, Id::codeClass).compare (kernelClassText) == 0)
-            files.add (root.getChildFile (getSubmodulePath (info, *row).toJuceString()));
+            files.add (root.getChildFile (getSubmodulePath (info, *row)));
 
     for (const auto& tableId : getDirectoryTables())
         for (auto* row : info.getTableRows (tableId))
             if (info.getValue (*row, Id::codeClass).compare (kernelClassText) == 0)
-                files.add (root.getChildFile (getDirectoryPath (info, tableId, *row).toJuceString()));
+                files.add (root.getChildFile (getDirectoryPath (info, tableId, *row)));
 
     return files;
 }
@@ -507,36 +510,30 @@ jam::String Sync::getKernelScopeName (const jam::String& relativePath)
     return relativePath.upTo (slashText, false);
 }
 
-bool Sync::hasBinaryMarker (const juce::MemoryBlock& data) noexcept
+bool Sync::hasBinaryMarker (const jam::MemoryBlock& data) noexcept
 {
     static constexpr size_t binaryScanLimit { 8000 };
 
-    const auto* bytes { static_cast<const char*> (data.getData()) };
-    const auto scanLength { std::min (data.getSize(), binaryScanLimit) };
-
-    for (size_t index { 0 }; index < scanLength; ++index)
-        if (bytes[index] == static_cast<char> (Chars::nullCharacter))
-            return true;
-
-    return false;
+    return data.getView().substr (0, binaryScanLimit).find (static_cast<char> (Chars::nullCharacter)) != std::string_view::npos;
 }
 
-jam::String Sync::getContaminationCheck (const juce::File& sourceFile, const juce::File& sourceRoot,
+jam::String Sync::getContaminationCheck (const jam::File& sourceFile, const jam::File& sourceRoot,
     const Model& sourceInfo, const Model& targetInfo, const jam::Array<const Model::Element*>& identityRows,
     const std::pair<jam::String, jam::String>& namespaceSpacePair,
     const std::pair<jam::String, jam::String>& namespaceColonPair)
 {
     const auto rootRelativePath { getNormalizedPath (jam::String { sourceFile.getRelativePathFrom (sourceRoot) }) };
-    juce::MemoryBlock rawData;
+    const auto stream { sourceFile.createInputStream() };
 
-    if (not sourceFile.loadFileAsData (rawData))
+    if (stream == nullptr)
         return rootRelativePath + Id::diagnosticSeparator + text::Diagnostics::failSyncRead;
+
+    const auto rawData { stream->readIntoMemoryBlock() };
 
     if (hasBinaryMarker (rawData))
         return {};
 
-    const jam::String text {
-        static_cast<const char*> (rawData.getData()), rawData.getSize() };
+    const jam::String text { rawData.getView() };
     const auto token { getContaminationToken (
         text, sourceInfo, targetInfo, identityRows, namespaceSpacePair, namespaceColonPair) };
 
@@ -547,52 +544,52 @@ jam::String Sync::getContaminationCheck (const juce::File& sourceFile, const juc
          + Id::diagnosticSeparator + token;
 }
 
-jam::String Sync::getWriteFailure (const juce::File& targetFile)
+jam::String Sync::getWriteFailure (const jam::File& targetFile)
 {
     return jam::String { targetFile.getFullPathName() } + Id::diagnosticSeparator + text::Diagnostics::failOutputWrite;
 }
 
-jam::String Sync::getCaseReconciliationFailure (const juce::File& targetFile)
+jam::String Sync::getCaseReconciliationFailure (const jam::File& targetFile)
 {
-    for (const auto& sibling : targetFile.getParentDirectory().findChildFiles (juce::File::findFiles, false))
+    auto siblings (targetFile.getParentDirectory().findChildFiles (jam::File::TypesOfFileToFind::findFiles, false));
+    siblings.sort();
+
+    for (const auto& sibling : siblings)
         if (sibling.getFileName().compareIgnoreCase (targetFile.getFileName()) == 0
             and sibling.getFileName().compare (targetFile.getFileName()) != 0)
-            if (not sibling.moveFileTo (targetFile))
+            if (not jam::File::moveFileTo (sibling, targetFile))
                 return getWriteFailure (targetFile);
 
     return {};
 }
 
-std::pair<jam::String, jam::String> Sync::getBinaryWriteOutcome (const juce::File& targetFile,
-    const jam::String& targetRelativePath, const juce::MemoryBlock& binaryContent)
+std::pair<jam::String, jam::String> Sync::getBinaryWriteOutcome (const jam::File& targetFile,
+    const jam::String& targetRelativePath, const jam::MemoryBlock& binaryContent)
 {
-    juce::MemoryBlock currentData;
-    targetFile.loadFileAsData (currentData);
-
-    if (currentData == binaryContent)
+    if (targetFile.existsAsFile() and targetFile.loadFileAsData() == binaryContent)
         return { {}, {} };
 
-    return targetFile.replaceWithData (binaryContent.getData(), binaryContent.getSize())
+    return targetFile.replaceWithData (binaryContent).wasOk()
                ? std::make_pair (targetRelativePath, jam::String {})
                : std::make_pair (jam::String {}, getWriteFailure (targetFile));
 }
 
-std::pair<jam::String, jam::String> Sync::getTextWriteOutcome (const juce::File& targetFile,
+std::pair<jam::String, jam::String> Sync::getTextWriteOutcome (const jam::File& targetFile,
     const jam::String& targetRelativePath, const jam::String& textContent)
 {
     static const auto newlineText { jam::String::charToString (Chars::newline) };
 
-    if (jam::String { targetFile.loadFileAsString() }.compare (textContent) == 0)
+    if (targetFile.existsAsFile() and targetFile.loadFileAsString().compare (textContent) == 0)
         return { {}, {} };
 
-    return targetFile.replaceWithText (textContent.toJuceString(), false, false, newlineText.c_str())
+    return targetFile.replaceWithText (textContent, newlineText).wasOk()
                ? std::make_pair (targetRelativePath, jam::String {})
                : std::make_pair (jam::String {}, getWriteFailure (targetFile));
 }
 
-std::pair<jam::String, jam::String> Sync::getWriteOutcome (const juce::File& targetFile,
+std::pair<jam::String, jam::String> Sync::getWriteOutcome (const jam::File& targetFile,
     const jam::String& targetRelativePath, bool isBinary, const jam::String& textContent,
-    const juce::MemoryBlock& binaryContent)
+    const jam::MemoryBlock& binaryContent)
 {
     targetFile.getParentDirectory().createDirectory();
 
@@ -619,7 +616,7 @@ jam::Strings Sync::getRegionKeptLines (const jam::Strings& lines, const jam::Str
 }
 
 jam::String Sync::getRegionKeptText (
-    const jam::String& text, const juce::File& targetFile, const Model& targetInfo)
+    const jam::String& text, const jam::File& targetFile, const Model& targetInfo)
 {
     if (targetFile.existsAsFile())
     {
@@ -636,26 +633,27 @@ jam::String Sync::getRegionKeptText (
     return text;
 }
 
-std::pair<jam::String, jam::String> Sync::getSyncOutcome (const juce::File& sourceFile,
-    const juce::File& sourceRoot, const juce::File& targetRoot, const jam::String& sourceFilePrefix,
+std::pair<jam::String, jam::String> Sync::getSyncOutcome (const jam::File& sourceFile,
+    const jam::File& sourceRoot, const jam::File& targetRoot, const jam::String& sourceFilePrefix,
     const jam::String& targetFilePrefix, const Model& sourceInfo, const Model& targetInfo,
     const jam::Array<const Model::Element*>& identityRows, const std::pair<jam::String, jam::String>& namespaceSpacePair,
     const std::pair<jam::String, jam::String>& namespaceColonPair, const jam::MarkdownWriter& formatter)
 {
     const auto rootRelativePath { getNormalizedPath (jam::String { sourceFile.getRelativePathFrom (sourceRoot) }) };
     const auto targetRelativePath { Transforms::getTransformedPath (rootRelativePath, sourceFilePrefix, targetFilePrefix) };
-    const auto targetFile { targetRoot.getChildFile (targetRelativePath.toJuceString()) };
+    const auto targetFile { targetRoot.getChildFile (targetRelativePath) };
 
-    juce::MemoryBlock rawData;
+    const auto stream { sourceFile.createInputStream() };
 
-    if (not sourceFile.loadFileAsData (rawData))
+    if (stream == nullptr)
         return { {}, rootRelativePath + Id::diagnosticSeparator + text::Diagnostics::failSyncRead };
+
+    const auto rawData { stream->readIntoMemoryBlock() };
 
     if (hasBinaryMarker (rawData))
         return getWriteOutcome (targetFile, targetRelativePath, true, {}, rawData);
 
-    const jam::String text {
-        static_cast<const char*> (rawData.getData()), rawData.getSize() };
+    const jam::String text { rawData.getView() };
     auto transformed { getNewlineNormalized (getTransformedText (
         text, sourceInfo, targetInfo, identityRows, namespaceSpacePair, namespaceColonPair)) };
     const auto kernelScopeName { getKernelScopeName (rootRelativePath) };
@@ -665,45 +663,37 @@ std::pair<jam::String, jam::String> Sync::getSyncOutcome (const juce::File& sour
 
     transformed = getRegionKeptText (transformed, targetFile, targetInfo);
 
-    return getWriteOutcome (targetFile, targetRelativePath, false, transformed, juce::MemoryBlock {});
-}
-
-jam::Array<jam::String> Sync::getReportLines (const jam::Array<jam::String>& paths)
-{
-    jam::Array<jam::String> filtered;
-
-    for (const auto& path : paths)
-        if (path.isNotEmpty())
-            filtered.add (path);
-
-    filtered.sort();
-    return filtered;
+    return getWriteOutcome (targetFile, targetRelativePath, false, transformed, jam::MemoryBlock {});
 }
 
 void Sync::printReport (const jam::Array<jam::String>& writtenPaths)
 {
-    for (const auto& path : getReportLines (writtenPaths))
-        printf ("%s\n", path.c_str());
+    for (const auto& path : writtenPaths)
+    {
+        fwrite (path.data(), sizeof (char), path.size(), stdout);
+        fputc (static_cast<int> (Chars::newline), stdout);
+    }
 }
 
-juce::Result Sync::isRootsDistinct (const juce::File& sourceRoot, const juce::File& targetRoot)
+jam::Result Sync::isRootsDistinct (const jam::File& sourceRoot, const jam::File& targetRoot)
 {
     if (sourceRoot == targetRoot)
-        return juce::Result::fail ((jam::String { sourceRoot.getFullPathName() }
-                                    + Id::diagnosticSeparator + text::Diagnostics::failSyncRoot).toJuceString());
+        return jam::Result::fail (jam::String { sourceRoot.getFullPathName() }
+                                    + Id::diagnosticSeparator + text::Diagnostics::failSyncRoot);
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
-juce::Result Sync::isInfoPresent (const juce::File& infoFile)
+
+jam::Result Sync::isInfoPresent (const jam::File& infoFile)
 {
     if (not infoFile.existsAsFile())
-        return juce::Result::fail ((jam::String { infoFile.getFullPathName() }
-                                    + Id::diagnosticSeparator + text::Diagnostics::failSyncInfo).toJuceString());
+        return jam::Result::fail (jam::String { infoFile.getFullPathName() }
+                                    + Id::diagnosticSeparator + text::Diagnostics::failSyncInfo);
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Result Sync::isComposedComplete (const juce::File& sourceInfoFile, const juce::File& targetInfoFile,
+jam::Result Sync::isComposedComplete (const jam::File& sourceInfoFile, const jam::File& targetInfoFile,
     const Model& sourceInfo, const Model& targetInfo)
 {
     static const jam::Strings composedKeys { Id::tokenNamespace.toStringView(),
@@ -714,50 +704,53 @@ juce::Result Sync::isComposedComplete (const juce::File& sourceInfoFile, const j
         const jam::Identifier keyId { key.c_str() };
 
         if (sourceInfo.getTableRow (Id::identity, keyId) == nullptr)
-            return juce::Result::fail ((jam::String { sourceInfoFile.getFullPathName() } + Id::diagnosticSeparator
-                                        + key + Id::diagnosticSeparator + text::Diagnostics::failSyncIdentity).toJuceString());
+            return jam::Result::fail (jam::String { sourceInfoFile.getFullPathName() } + Id::diagnosticSeparator
+                                        + key + Id::diagnosticSeparator + text::Diagnostics::failSyncIdentity);
 
         if (targetInfo.getTableRow (Id::identity, keyId) == nullptr)
-            return juce::Result::fail ((jam::String { targetInfoFile.getFullPathName() } + Id::diagnosticSeparator
-                                        + key + Id::diagnosticSeparator + text::Diagnostics::failSyncIdentity).toJuceString());
+            return jam::Result::fail (jam::String { targetInfoFile.getFullPathName() } + Id::diagnosticSeparator
+                                        + key + Id::diagnosticSeparator + text::Diagnostics::failSyncIdentity);
     }
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Result Sync::isKernelPresent (const juce::File& root, const jam::HashSet<jam::String>& kernelNames)
+jam::Result Sync::isKernelPresent (const jam::File& root, const jam::HashSet<jam::String>& kernelNames)
 {
     jam::Array<jam::String> missingNames;
 
     for (const auto& name : kernelNames)
-        if (not root.getChildFile (name.toJuceString()).isDirectory())
+        if (not root.getChildFile (name).isDirectory())
             missingNames.add (name);
 
     missingNames.sort();
 
     if (missingNames.isEmpty())
-        return juce::Result::ok();
+        return jam::Result::ok();
 
-    return juce::Result::fail ((jam::String { root.getFullPathName() } + Id::diagnosticSeparator + missingNames.at (0)
-                                + Id::diagnosticSeparator + text::Diagnostics::failSyncModule).toJuceString());
+    return jam::Result::fail (jam::String { root.getFullPathName() } + Id::diagnosticSeparator + missingNames.at (0)
+                                + Id::diagnosticSeparator + text::Diagnostics::failSyncModule);
 }
 
-juce::Result Sync::isPrefixDeclared (const juce::File& root, const jam::String& filePrefix,
+jam::Result Sync::isPrefixDeclared (const jam::File& root, const jam::String& filePrefix,
     const jam::HashSet<jam::String>& declaredNames)
 {
-    for (const auto& directory : root.findChildFiles (juce::File::findDirectories, false))
+    auto directories (root.findChildFiles (jam::File::TypesOfFileToFind::findDirectories, false));
+    directories.sort();
+
+    for (const auto& directory : directories)
     {
         const jam::String directoryName { directory.getFileName() };
 
         if (directoryName.startsWith (filePrefix) and not declaredNames.contains (directoryName))
-            return juce::Result::fail ((jam::String { root.getFullPathName() } + Id::diagnosticSeparator + directoryName
-                                        + Id::diagnosticSeparator + text::Diagnostics::failSyncModule).toJuceString());
+            return jam::Result::fail (jam::String { root.getFullPathName() } + Id::diagnosticSeparator + directoryName
+                                        + Id::diagnosticSeparator + text::Diagnostics::failSyncModule);
     }
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Result Sync::isSubmoduleListed (const juce::File& root, const jam::HashSet<jam::String>& diskPaths,
+jam::Result Sync::isSubmoduleListed (const jam::File& root, const jam::HashSet<jam::String>& diskPaths,
     const jam::HashSet<jam::String>& declaredPaths, const jam::HashSet<jam::String>& writablePaths)
 {
     jam::Array<jam::String> differences;
@@ -773,12 +766,13 @@ juce::Result Sync::isSubmoduleListed (const juce::File& root, const jam::HashSet
     differences.sort();
 
     if (differences.isEmpty())
-        return juce::Result::ok();
+        return jam::Result::ok();
 
-    return juce::Result::fail ((jam::String { root.getFullPathName() } + Id::diagnosticSeparator + differences.at (0)
-                                + Id::diagnosticSeparator + text::Diagnostics::failSyncSubmodule).toJuceString());
+    return jam::Result::fail (jam::String { root.getFullPathName() } + Id::diagnosticSeparator + differences.at (0)
+                                + Id::diagnosticSeparator + text::Diagnostics::failSyncSubmodule);
 }
-juce::Result Sync::isCorresponding (const juce::File& sourceRoot, const juce::File& targetRoot,
+
+jam::Result Sync::isCorresponding (const jam::File& sourceRoot, const jam::File& targetRoot,
     const jam::HashSet<jam::String>& sourceKernelNames, const jam::HashSet<jam::String>& targetKernelNames,
     const jam::String& sourceFilePrefix, const jam::String& targetFilePrefix)
 {
@@ -800,10 +794,10 @@ juce::Result Sync::isCorresponding (const juce::File& sourceRoot, const juce::Fi
     differences.sort();
 
     if (differences.isEmpty())
-        return juce::Result::ok();
+        return jam::Result::ok();
 
-    return juce::Result::fail ((jam::String { sourceRoot.getFullPathName() } + static_cast<char> (Chars::space)
+    return jam::Result::fail (jam::String { sourceRoot.getFullPathName() } + static_cast<char> (Chars::space)
                                 + jam::String { targetRoot.getFullPathName() }
                                 + Id::diagnosticSeparator + text::Diagnostics::failSyncCorrespondence
-                                + Id::diagnosticSeparator + differences.at (0)).toJuceString());
+                                + Id::diagnosticSeparator + differences.at (0));
 }

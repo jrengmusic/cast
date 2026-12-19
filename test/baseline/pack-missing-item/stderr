@@ -1,1 +1,1 @@
-cast: /private<root>/nothing.txt: not found
+cast: <root>/nothing.txt: not found

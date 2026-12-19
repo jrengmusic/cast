@@ -1,5 +1,5 @@
 #pragma once
-#include <JuceHeader.h>
+#include <jam.h>
 #include "generated/Generated.h"
 #include "Toolchain.h"
 #include "BinaryWriter.h"
@@ -26,6 +26,53 @@ struct Pack
     static constexpr int linkTargetOffset { 2 };
 
     /**
+     * @brief Packs the archive that the @c --pack command line names.
+     *
+     * The first positional path is the archive. The paths after it, with their
+     * @c --link values, are the rows.
+     *
+     * @param arguments The command line.
+     * @returns Ok, or the failure for a missing archive or item, an invalid
+     *          @c --link or layout value, or the first failure of the pack.
+     */
+    static jam::Result toArchive (const jam::ArgumentList& arguments);
+
+private:
+    /** The number of leading positional paths a `--pack` invocation uses for the archive. */
+    static constexpr int packArchiveCount { 1 };
+
+    /**
+     * @brief The `--link` flag word, without its `=\<name\>=\<target\>` value.
+     * @returns The `--link` flag text.
+     */
+    static const jam::String& getLinkFlag();
+
+    /**
+     * @brief Answers whether every @c --link of @p arguments is well formed.
+     *
+     * A @c --link is well formed when it follows an item path, is the only
+     * @c --link of that item, and has a non-empty name and a non-empty target
+     * in its @c \<name\>=\<target\> value.
+     *
+     * @param arguments The parsed command-line arguments.
+     * @returns @c true when every @c --link is well formed.
+     */
+    static bool isLinkValid (const jam::ArgumentList& arguments);
+
+    /**
+     * @brief Returns the rows of @p arguments, flat.
+     *
+     * Each path after the archive adds one row of Pack::tripleSize values: the
+     * item path, the link name, and the link target. The link name and the link
+     * target are empty when the item has no @c --link.
+     *
+     * @param arguments The parsed command-line arguments. Every @c --link is
+     *                  well formed.
+     * @returns The rows, flat.
+     */
+    static jam::Strings getPackRows (const jam::ArgumentList& arguments);
+
+    /**
      * @brief Returns the @c --background flag text.
      *
      * @returns The flag that names the background image.
@@ -46,16 +93,15 @@ struct Pack
      *                  each row. The size is a multiple of tripleSize.
      * @returns Ok, or the failure with the path and the reason.
      */
-    static juce::Result toArchive (const juce::ArgumentList& arguments, const juce::File& archive, const jam::Strings& triples);
+    static jam::Result toArchive (const jam::ArgumentList& arguments, const jam::File& archive, const jam::Strings& triples);
 
-private:
     /**
      * @brief Returns the item files, in row order.
      *
      * @param triples The rows, flat.
      * @returns One file per row, resolved against the working directory.
      */
-    static juce::Array<juce::File> getItems (const jam::Strings& triples);
+    static jam::Array<jam::File> getItems (const jam::Strings& triples);
 
     /**
      * @brief Returns the background image file.
@@ -63,7 +109,7 @@ private:
      * @param arguments The command line, with @c --background.
      * @returns The file, resolved against the working directory.
      */
-    static juce::File getBackground (const juce::ArgumentList& arguments);
+    static jam::File getBackground (const jam::ArgumentList& arguments);
 
     /**
      * @brief Returns the link name of a row.
@@ -100,7 +146,7 @@ private:
      * @param items     The item files.
      * @returns Ok, or the failure that names the first missing path.
      */
-    static juce::Result isFound (const juce::ArgumentList& arguments, const juce::Array<juce::File>& items);
+    static jam::Result isFound (const jam::ArgumentList& arguments, const jam::Array<jam::File>& items);
 
     /**
      * @brief Answers whether each name at the archive root is unique.
@@ -112,7 +158,7 @@ private:
      * @param triples The rows, flat.
      * @returns Ok, or the failure that names the first repeated name.
      */
-    static juce::Result isUnique (const juce::File& archive, const juce::Array<juce::File>& items, const jam::Strings& triples);
+    static jam::Result isUnique (const jam::File& archive, const jam::Array<jam::File>& items, const jam::Strings& triples);
 
     /**
      * @brief Writes a zip archive through ZipWriter.
@@ -127,7 +173,7 @@ private:
      *                  symbolic link entry.
      * @returns Ok, or the failure.
      */
-    static juce::Result toZip (const juce::ArgumentList& arguments, const juce::File& archive, const juce::Array<juce::File>& items, const jam::Strings& triples);
+    static jam::Result toZip (const jam::ArgumentList& arguments, const jam::File& archive, const jam::Array<jam::File>& items, const jam::Strings& triples);
 
     /**
      * @brief Writes a disk image.
@@ -148,9 +194,9 @@ private:
      *          failure names the stage. When the image step succeeds and the
      *          stage cannot be deleted, the failure names the stage.
      */
-    static juce::Result toDmg (const juce::ArgumentList& arguments, const juce::File& archive, const juce::Array<juce::File>& items, const jam::Strings& triples);
+    static jam::Result toDmg (const jam::ArgumentList& arguments, const jam::File& archive, const jam::Array<jam::File>& items, const jam::Strings& triples);
 
-   #if JUCE_MAC
+   #if JAM_MAC
     /**
      * @brief Returns the @c hdiutil command line that creates a
      *        compressed image with the file system HFS+.
@@ -163,7 +209,7 @@ private:
      *                    extension is the volume name.
      * @returns The argv, with @c hdiutil first.
      */
-    static jam::Strings getImageArguments (const juce::File& stage, const juce::File& archiveFile);
+    static jam::Strings getImageArguments (const jam::File& stage, const jam::File& archiveFile);
 
     /**
      * @brief Fills the stage folder: the links, the background image, and
@@ -179,7 +225,7 @@ private:
      * @param triples   The rows, flat.
      * @returns Ok, or the first failure.
      */
-    static juce::Result addStage (const juce::ArgumentList& arguments, const juce::File& stage, const juce::File& archive, const juce::Array<juce::File>& items, const jam::Strings& triples);
+    static jam::Result addStage (const jam::ArgumentList& arguments, const jam::File& stage, const jam::File& archive, const jam::Array<jam::File>& items, const jam::Strings& triples);
 
     /**
      * @brief Clones each item into the stage and writes its icon.
@@ -189,7 +235,7 @@ private:
      *                    @p items.
      * @returns Ok, or the first failure.
      */
-    static juce::Result addStageItems (const juce::Array<juce::File>& items, const juce::Array<juce::File>& stagedItems);
+    static jam::Result addStageItems (const jam::Array<jam::File>& items, const jam::Array<jam::File>& stagedItems);
 
     /**
      * @brief Adds one symbolic link to the stage for each row that has a
@@ -200,7 +246,7 @@ private:
      * @param rowCount The number of rows.
      * @returns Ok, or the failure that names the link that did not write.
      */
-    static juce::Result addStageLinks (const juce::File& stage, const jam::Strings& triples, int rowCount);
+    static jam::Result addStageLinks (const jam::File& stage, const jam::Strings& triples, int rowCount);
 
     /**
      * @brief Returns the stage path of each item.
@@ -209,7 +255,7 @@ private:
      * @param items The item files.
      * @returns One file per item, named like the item, in @p stage.
      */
-    static juce::Array<juce::File> getStagedItems (const juce::File& stage, const juce::Array<juce::File>& items);
+    static jam::Array<jam::File> getStagedItems (const jam::File& stage, const jam::Array<jam::File>& items);
 
     /**
      * @brief Returns the file name of the background image in the stage.
@@ -218,7 +264,7 @@ private:
      * @returns The background prefix with the extension of the image. It is
      *          empty when the command line has no @c --background.
      */
-    static jam::String getBackgroundName (const juce::ArgumentList& arguments);
+    static jam::String getBackgroundName (const jam::ArgumentList& arguments);
 
     /**
      * @brief Clones the background image into the stage.
@@ -230,7 +276,7 @@ private:
      * @param stage     The stage folder.
      * @returns Ok, or the failure that names the path that did not write.
      */
-    static juce::Result addStageBackground (const juce::ArgumentList& arguments, const juce::File& stage);
+    static jam::Result addStageBackground (const jam::ArgumentList& arguments, const jam::File& stage);
 
     /**
      * @brief Writes the @c .DS_Store file of the stage through BinaryWriter.
@@ -244,8 +290,8 @@ private:
      * @returns Ok, or the failure when the records do not fit or the file
      *          does not write.
      */
-    static juce::Result addStageLayout (const juce::ArgumentList& arguments, const juce::File& stage, const juce::File& archive, const juce::Array<juce::File>& items, const jam::Strings& triples);
+    static jam::Result addStageLayout (const jam::ArgumentList& arguments, const jam::File& stage, const jam::File& archive, const jam::Array<jam::File>& items, const jam::Strings& triples);
    #endif
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Pack)
+    JAM_DECLARE_NON_COPYABLE (Pack)
 };

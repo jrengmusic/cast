@@ -10,7 +10,16 @@ This plan frees `cast` from JUCE. It is Stage 3 of `jam/PLAN-jam-clean-room-juce
 
 ARCHITECT's command: *"/goplan stage 3 cast juce free"*.
 
-**State: draft, not locked.** ARCHITECT approved the move of this plan to the project root on 2026-12-18. One fresh pre-plan @Auditor reviewed it: 16 findings. 14 are resolved here as reported. F4 and F7 are resolved with a different solution (corrections row 16, Layer 5 row 3). No step below starts before the lock by ARCHITECT.
+**State: locked by ARCHITECT (`/go`) on 2026-12-18. Part A ran in the working tree and is not logged. Reopened by ARCHITECT's `/goplan`: *"update the plan first with comprehensive understanding"*.** ARCHITECT approved the move of this plan to the project root on 2026-12-18. The first pre-plan @Auditor reviewed it: 16 findings. 14 are resolved here as reported. F4 and F7 are resolved with a different solution (corrections row 16, Layer 5 row 3).
+
+### State of Part A (2026-12-18)
+
+1. `cast` git status: 47 files modified, 2 deleted, 24 untracked. Each source edit is from 05:39 to 06:20. `jam` has no change of Part A that is not committed: `whatdbg` Sprint 42 committed the `jam` files of Step 10.1.
+2. Steps 2, 4 to 9 and 10.1 are done. Step 1 is done except Corrections row 18. Step 3 is written; its two equal runs on the pristine binary have no record. Step 10 items 1 and 2 are open. Each step below has its **State:** line, with the reads.
+3. Steps 10.2 and 10.3 of the locked text are deleted: `whatdbg` Sprint 42 did them as Stage 2 part B (Step 10.1, last paragraph).
+4. `Builds/Debug/cast_artefacts/Debug/cast` is from 10:21, after the last source edit. No record shows a suite run on it.
+5. The installed `cast` is the signed 06:33 build of this tree (Risks item 1).
+6. The citations of Parts B to F were read again on 2026-12-18 and hold: no file of these parts changed. Grand scheme line numbers in Steps and tables are those of 2026-12-18.
 
 All paths without a root are relative to `dev/cast/`. `jam/` is `dev/jam/`. `JUCE/` is `/Users/jreng/Documents/Poems/JUCE/`.
 
@@ -18,28 +27,28 @@ All paths without a root are relative to `dev/cast/`. `jam/` is `dev/jam/`. `JUC
 
 | Part | Sprint objective | Grand scheme steps | Files that count | Tables |
 |---|---|---|---|---|
-| A | Suite gaps, module names, application and terminal view | 3, 19.2 (help scope stays), 19.3, 19.4 | about 22 | P3, P6, P12, P13, T9, D |
+| A | Suite gaps, module names, application and terminal view. The orders of ARCHITECT during the part (Step 10.1, `cast` files) | 3, 19.2 (help scope stays), 19.3, 19.4 | about 22 | P3, P6, P12, P13, T9, D |
 | B | Byte writers and the `jam_core` gaps that they need | 18.2, 18.3, the `--pack` and `--binary` lanes of 19.2 | about 33 | P1, P3, P10, P13, T9, T12, T14, T17 |
-| C | Engine | 19.1, the rest of 19.2 | about 22 | P1, P6, P10, P13, T1, T2, T12, T14 |
+| C | Engine, and the line-ending write of `jam_core` | 19.1, the rest of 19.2 | about 26 | P1, P6, P10, P13, T1, T2, T12, T14 |
 | D | Tables, template, bootstrap helper, framework header, zero-JUCE check, self-build | 18.1, 18.4, 19.5, 20.1 to 20.3 | about 36 | Table M, ruling 18, ruling 20 |
 | E | `--sync` names, release table and cutover | 20.4, 21 | about 10 | Ruling 18 |
 | F | `cast --icon` and the application blocks | 22, 23 | about 18 | P10, T17 |
 
-One part is one sprint (grand scheme line 692). A part does not start before the `/log` of the part before it (line 62). `/go` names the part. The lock of this plan starts Part A.
+One part is one sprint (grand scheme line 704). A part does not start before the `/log` of the part before it (line 62). `/go` names the part. The lock of this plan starts Part A.
 
 ### Why the parts have this order
 
 1. All sources plus the tables are more than 36 files. The grand scheme limits one part to 36 (line 66).
-2. The grand scheme gives *"Cutover order: sources, then tables, then a zero-JUCE check"* (line 375). G2 (line 743) gives the opposite order. Step 1 of this plan corrects G2 for a stage with more than one part.
+2. The grand scheme gives *"Cutover order: sources, then tables, then a zero-JUCE check"* (line 377). G2 gave the opposite order. Step 1 of this plan corrected G2 for a stage with more than one part (line 760).
 3. The JAM types convert from and to the JUCE types while `juce_core` is linked: `File (const juce::File&)` and `operator juce::File()` (`jam/jam_core/files/jam_File.h:612,617`), `Result (const juce::Result&)` and `operator juce::Result()` (`jam/jam_core/misc/jam_Result.h:30,32`). Thus a moved file and a file that is not moved compile together.
-4. `cast` does not configure today. `project-info.md:127,134,179` names `jam_json`, `jam_gui` and `jam_subprocess`. Those folders do not exist in `jam/`. Grand scheme line 892 gives this repair to the stage of each project.
-5. No suite case covers the terminal view. Only ARCHITECT's runtime report covers it. Thus the application and the view move first, and their report comes before the engine changes. `jam::CommandManager` still has the JUCE overloads (`jam/jam_gui_basics/commands/jam_CommandManager.h:223,234`), so the view also compiles before its move.
+4. When the plan was written, `cast` did not configure: `project-info.md` named `jam_json`, `jam_gui` and `jam_subprocess`, and those folders do not exist in `jam/`. Grand scheme line 909 gives this repair to the stage of each project. Step 5 made it.
+5. No suite case covers the terminal view. Only ARCHITECT's runtime report covers it. Thus the application and the view move first, and their report comes before the engine changes.
 
 ## Difference
 
-1. **Project list.** `cast` names 16 JAM modules, 1 program module and 7 JUCE modules (`project-info.md:107-181`). It has 855 `juce::` lines in 48 source files, `help/HelpFrames.cpp` and `main.cpp`.
+1. **Project list.** When the plan was written, `cast` named 16 JAM modules, 1 program module and 7 JUCE modules (`project-info.md:107-181`), with 855 `juce::` lines in 48 source files, `help/HelpFrames.cpp` and `main.cpp`. After the Part A work in the working tree (2026-12-18): 810 `juce::` lines in 31 files, 30 in `Source/` and 1 in `help/HelpFrames.cpp`.
 2. **Complete on the tracker.** File, Result, MemoryBlock, streams, Array, HashMap, PropertyValue, ArgumentList, WaitableEvent, SystemStats, XML, CommandTarget, CommandManager, Justification, Rectangle, Image, PNG codec, Deflate, ZipFile, RunProcessor, Model, ApplicationBase (grand scheme Stages 0 to 2).
-3. **The rest, against the steps.** No module is missing. Members are missing in four complete types: `String`, `ZipFile::Builder`, `Codec::Ascii` and `ArgumentList`. The Extend / Extract table names them. All of them are additive.
+3. **The rest, against the steps.** No module is missing. Members are missing in six complete types: `String`, `ZipFile::Builder`, `Codec::Ascii`, `ArgumentList`, `OutputStream` and `File`. The Extend / Extract table names them. All of them are additive.
 
 ## Corrections of the grand scheme
 
@@ -63,6 +72,10 @@ Grand scheme line 92: *"When the code contradicts this file, correct this file f
 | 14 | JAM paths `jam_core/utils/`, `jam_core/codec/`, `jam_core/utilities/` in tables P and Inventory | `jam_core/containers/`, `jam_core/text/`, `jam_core/zip/` | Correct the rows that this stage uses |
 | 15 | Step 18.2 (line 1052): *"Populate each map with `insert_or_assign` only"* | `jam::HashMap` has no such member. `set (key, mapped)` adds a key or replaces its value in place (`jam_core/containers/jam_HashMap.h:1267-1277`) | Write `set` |
 | 16 | Step 3 item 5 (line 793): `--sync` of `jam` to a copy of `kuassa/user_modules` | `jam_audio_processors` is `kernel` (`jam/modules.md:88`). The KANJUT manifest has no such row. `Sync.cpp:88-111` stops at that difference before the first write. Line 1619 aligns KANJUT in Step 67 only, and line 1633 runs this sync on a copy there | Step 3 uses fixtures (`sync-synthetic`, `sync-nested`, `sync-empty-file`, `sync-unreadable-file`). The live copy run stays in Step 67 item 2 |
+| 17 | Step 13.1 item 2 (line 1014): the row `instructions` goes *"beside `description` (`:174`)"* | `jam/cast/model_context_protocol.md:174` is in `## Keyword`, the JSON Schema keywords (`:122-184`). The members of an MCP message are in `## Member` (`:40-80`), with `cacheScope` at `:67` | The row goes into `## Member`, after `cacheScope`. `whatdbg` Sprint 42 wrote the row (`whatdbg/carol/SPRINT-LOG.md:153`) |
+| 18 | Line 48: Stage 2 *"Part B is open: the server instructions of `jam_model_context_protocol`, then the declared MCP guidance of `whatdbg`."* | Tracker line 92: part B `[x]` (Steps 13.1 and 17.1, `whatdbg` Sprint 42); `whatdbg/carol/SPRINT-LOG.md:176-177` | Write *"Part B is done (`whatdbg` Sprint 42)."* |
+
+The line numbers of rows 1 to 17 are those of the grand scheme when the rows were written. Row 18 uses the numbers of 2026-12-18, after the deletion of ruling 28. ARCHITECT, on ruling 28: *"delete that bullshit"*.
 
 ## Fresh reads
 
@@ -99,7 +112,11 @@ Grand scheme line 92: *"When the code contradicts this file, correct this file f
 | Type-erased callable | `jam_core` | `jam::FixedSizeFunction` | `jam_core/containers/jam_FixedSizeFunction.h:7` | 8, 19 |
 | Leak macro, assert | `jam_core` | `JAM_DECLARE_NON_COPYABLE`, `EXPECT` | `jam_core/system/jam_PlatformDefs.h:218` | each |
 | Help program | `jam_events` | `jam::ApplicationBase`, `START_JAM_APPLICATION` | `caroline/help/HelpFrames.cpp:27-75` | 26 |
-| PNG decode, PNG encode, rescale | `jam_graphics` | `jam::decodePng`, `jam::encodePng`, `jam::Image::rescaled` | `jam_graphics/image_formats/jam_ImageLoader.h:7,8`, `jam_graphics/images/jam_Image.h:85-89` | 33 |
+| PNG decode, PNG encode, rescale | `jam_graphics` | `jam::ImageLoader::getFromFile`, `jam::ImageLoader::encodePng`, `jam::Image::rescaled`. The static members reach the instance through `Instance<ImageLoader>`, so the caller owns one `jam::ImageLoader` for the run (`IconFileWriter.cpp:197`) | `jam_graphics/image_formats/jam_ImageLoader.h:11,18,25`, `jam_graphics/images/jam_Image.h:85-89` | 33 |
+| Decimal number test and parse | `jam_core` | `jam::String::isNumber`, `jam::String::getDoubleValue` (over `jam::Codec::Decimal`) | `jam_core/text/jam_String.h:314,328`, `jam_core/text/jam_CodecDecimal.h:32,38` | 21 |
+| File content and name queries | `jam_core` | `jam::File::hasIdenticalContentTo`, `hasFileExtension`, `getSpecialLocation (windowsSystemDirectory)` | `jam_core/files/jam_File.h:656,861,895,903` | 2, 29 |
+| Path argument | `jam_core` | `jam::ArgumentList::Argument::resolveAsFile`, `jam::ArgumentList::getFileForOption` | `jam_core/misc/jam_ArgumentList.h:25,165` | 2, 29 |
+| Placeholder text | `jam_core` | `jam::String::replacePlaceholder` | `jam_core/text/jam_String.h:267` | 7, 14 |
 | Build blocks | `jam/cast` | `module`, `module-link`, `module-libraries`, `module-library`, `source-flag`, `binary-data`, `framework-header`, `console-app`, `gui-app`, `help-frames`, `install` | `jam/cast/jam.cast` | 24, 25, 34 |
 
 ### 2. Pattern usage
@@ -130,8 +147,11 @@ Grand scheme line 92: *"When the code contradicts this file, correct this file f
 | Build tools named for their output | `help/HelpFrames.cpp`, target `${PROJECT_NAME}_HelpFrames`; new `binary/BinaryDataSource.cpp`, target `${PROJECT_NAME}_BinaryDataSource` | The program writes the source of `BinaryData` | 25 |
 | `text::` structs | `text::Diagnostics` (`cast/text.md:1`); new `text::Tokens` (`whatdbg/cast/text.md:84`) | One struct for each table | 4 |
 | `fail*` texts | `failBinaryArguments`, `failArchiveExtension`; new `failIconArguments`, `failIconExtension`, `failIconImage` | One text for each fatal of SPEC §10.1 | 33 |
-| Command words | `--binary`, `--pack`; new `--icon` | Grand scheme line 397 | 33 |
-| CMake and code blocks | nouns: `gui-app`, `binary-data`, `entitlements`, `entitlement`; new `bundle`, `property-list`, `property`, `document-types`, `version-resource` | Grand scheme line 398. The plural holds the list, the singular is one row | 34 |
+| Command words | `--binary`, `--pack`; new `--icon` | Grand scheme line 399 | 33 |
+| CMake and code blocks | nouns: `gui-app`, `binary-data`, `entitlements`, `entitlement`; new `bundle`, `property-list`, `property`, `document-types`, `version-resource` | Grand scheme line 400. The plural holds the list, the singular is one row | 34 |
+| Column identifiers of the suite tables | `Id::name`, `Id::command` (`jam/cast/core.md:69,167`, `jam/generated/jam_Core.h:65,163`) | The harness reads the `name` and `command` columns through the framework identifiers, never through a literal | 2 |
+| `OutputStream` insertion | `operator<<` for `char`, `int`, `int64_t`, `double`, `const char*`, `string_view`, `String`, `InputStream&` (`jam_OutputStream.h:153-160`); new `const MemoryBlock&` (the JUCE `operator<< (OutputStream&, const MemoryBlock&)`) | Writes the bytes of the operand. The byte writers insert each block once | 15 |
+| Tokens of the byte writers | `text::Tokens::icon16Type` to `icon1024Type`, `propertyListMagic` (`cast/text.md:158-165`); `Id::exitCode` placeholder in `consoleFailed` (`cast/text.md:76`, `cast/identifiers.md:86`) | Strings of a file format live in the tables | 7, 15, 33 |
 
 ### 4. Synthesis
 
@@ -150,7 +170,7 @@ Grand scheme line 92: *"When the code contradicts this file, correct this file f
 
 ### 5. Extend / Extract
 
-Each row is additive. No JAM call is removed (grand scheme line 733).
+Each row is additive. No JAM call is removed (grand scheme line 750).
 
 | Need | Owner Module | Existing Abstraction | Proposed Extension / Extraction | Step |
 |---|---|---|---|---|
@@ -159,6 +179,17 @@ Each row is additive. No JAM call is removed (grand scheme line 733).
 | ASCII letter or digit | `jam_core/text` | `Codec::Ascii::isDigit (char)` (`jam_CodecAscii.h:21`). The test is written at `jam_String.cpp:906`, `BinaryDataWriter.cpp:153-158` and `Transforms.cpp:184-188` | `static constexpr bool isLetterOrDigit (char32_t) noexcept`. The three sites call it. No new `isDigit`: the caller holds a `char` (`BinaryDataWriter.cpp:129`) | 12 |
 | Property list, version resource and bundle | `jam/cast` | `entitlements`, `entitlement` (`code.cast:430-444`), `gui-app` (`jam.cast:121`) | Blocks `property-list`, `property`, `document-types`, `version-resource` in `code.cast`; `bundle` in `jam.cast` | 34 |
 | Arguments that are not options, for `--pack`, `--binary`, `--icon` and the bootstrap helper | `jam_core/misc` | `jam::ArgumentList`, `Argument::isOption` (`jam_ArgumentList.h:14`). Today a file-local function of `cast` (`Source/main.cpp:1382`) | `Strings ArgumentList::getPositionalArguments() const`. The local function is deleted | 12, 13, 18, 33 |
+| Text write that drops each `\r`, as the JUCE write with `"\n"` does (`juce_OutputStream.cpp:291-303`) | `jam_core/streams`, `jam_core/files` | `OutputStream::writeText (std::string_view)` writes the bytes unchanged (`jam_OutputStream.cpp:70-73`). `File::replaceWithText (std::string_view)` (`jam_File.cpp:1166`), `TemporaryFile` (`:1145`). JUCE family: `appendText` and `replaceWithText` with `lineEndings` (`juce_File.cpp:788-803`) | Overloads `bool OutputStream::writeText (std::string_view text, std::string_view lineEnding)`, `Result File::appendText (std::string_view text, std::string_view lineEnding) const`, `Result File::replaceWithText (std::string_view text, std::string_view lineEnding) const`. `writeText` writes each run between two line feeds in place, writes `lineEnding` for each `\n`, and drops each `\r`. `replaceWithText` writes a `TemporaryFile` through `appendText`, then moves it onto the target, as JUCE does. No copy of the text | 19 |
+| Process-wide shared object that dies with its last holder, under `LeakDetector::Scope` | `jam_core/memory` | `jam::SharedInstance` (`jam_SharedInstance.h`), grand scheme Table P row P9 (`PLAN-jam-clean-room-juce.md:145`) | `create` constructs `std::shared_ptr<ObjectType>` with a private `Deleter` that resets the static `weak()` when the object dies; `getInstance` locks `weak()` in a scope, then asserts. The raw `new ObjectType (…)` in `create` is the named primitive exception of grand scheme line 710: the custom deleter cannot use `std::make_shared` | 10 |
+| Parser lookup tables owned by the document, not by function-local statics | `jam_markdown/document` | Members `blockTag`, `headingTag`, `openBlock` (`jam_MarkdownDocument.h:656-658`) | Members `emphasisType`, `htmlType1Tag`, `htmlBlockTag` (`:659-661`). The function-local `static const SharedInstance` holders at `jam_MarkdownInlineParser.cpp:1293-1301` and `jam_MarkdownBlockParser.cpp:1029,1071` are deleted; the parsers call `getInstance()` | 10 |
+| Settings document of a ConfigDocument only when `jam_data_structures` is present | `jam_markdown/document` | `SettingsDocument<XmlDocument>` (`jam_SettingsDocument.h:16-19`) | The `SettingsDocument<ConfigDocument>` specialisations stand under `#if JAM_MODULE_AVAILABLE_jam_data_structures` (`jam_SettingsDocument.h:21-26`); `setSettingsValue` writes through `MarkdownWriter::toFile` (`jam_SettingsDocument.cpp:131`) | 10 |
+| Child process with an environment, standard input, and both outputs | `jam_core/threads` | `ChildProcess::start (const Strings&, const File&)` (`jam_ChildProcess.h:43`) | `start (const Strings&, const File&, const Array<std::pair<String, String>>&)` (`:45`), `readAllProcessOutputs (Span<const uint8_t>)` (`:46`), `waitForever` (`:108`). POSIX: `posix_spawnp` with the unquoted executable, `addchdir_np` only for a non-empty folder, `FD_CLOEXEC` on each pipe end (`jam_ChildProcess_posix.cpp:54-109`). Windows: input write before the wait, one blocking `ReadFile` in `read` (`jam_ChildProcess_windows.cpp:219-256`) | 9 |
+| Copy of a file onto itself, and the temp folder | `jam_core/native` | `File::copyFileTo`, `File::getTempDirectory` (`jam_File_posix.cpp`) | `copyFileTo` copies only an existing file onto a different path (`:312`); `getTempDirectory` gives the canonical `std::filesystem::temp_directory_path`, or `/tmp` (`:586-591`) | 29 |
+| Write of a whole block | `jam_core/files` | `File::replaceWithData (Span<const uint8_t>)` (`jam_File.h:849`) | Overload `Result replaceWithData (const MemoryBlock&) const` (`:850`) forwards to the Span overload. Users: `Sync.cpp`, `Pack.cpp`, `ZipWriter.cpp`, `IconFileWriter.cpp` | 16, 20, 33 |
+| Text write through a `Document::Writer` without a document | `jam_core/document` | `Document::Writer::toFile (const Document&, const File&)` (`jam_Document.h:957`, `.cpp:225-229`) | Overload `bool toFile (std::string_view text, const File& file) const`; the Document overload forwards `getText (document)` to it. `Writer.cpp` writes its canonical text with it, with no staged document | 21 |
+| Application factory that captures its instance | `jam_events/messages` | `ApplicationBase::CreateInstanceFunction`, a raw function pointer (`jam_ApplicationBase.h:31`) | `using CreateInstanceFunction = FixedSizeFunction<Function::pointerCapacity, std::unique_ptr<ApplicationBase>()>`. `CastApplication::run` builds the application, then captures `&application` | 8 |
+| Write of an environment variable | `jam_core/system` | `SystemStats::getEnvironmentVariable` (`jam_SystemStats.h:40`) | `static void setEnvironmentVariable (std::string_view name, std::string_view value)`: `setenv` on POSIX, `_putenv_s` on Windows. `Toolchain.cpp` deletes its local copy | 9 |
+| Sort with an order, append of an array | `jam_core/containers` | `Array::sort()` (`jam_Array.h:669`); `Strings::addArray` (`jam_Strings.h:195`); JUCE `Array::sort (comparator)`, `Array::addArray` | `template <typename LessThan> void sort (const LessThan&)`, `template <typename OtherArrayType> void addArray (const OtherArrayType&)`. `ZipWriter::getEntries` uses both | 16 |
 
 ### 6. Absence
 
@@ -219,14 +250,14 @@ Each row is additive. No JAM call is removed (grand scheme line 733).
 | `CastAppProcessor.cpp:50-57` | `storeValue (…progress…)` and `triggerAsyncUpdate()` | `setValue (castTag, Id::progress, …)` |
 | `CastAppProcessor.cpp:409` | `flush()` in the else branch of `handleAsyncUpdate` | Deleted with its branch |
 | `CastView.cpp:97-118` | `ApplicationCommandTarget*`, `getAllCommands (Array&)`, `getCommandInfo (id, info&)` | `CommandTarget* getNextCommandTarget()`, `Array<CommandID> getAllCommands() const`, `CommandInfo getCommandInfo (CommandID) const`, `bool perform (const InvocationInfo&)` |
-| `CastModel.cpp:105-106` | `const std::function<String()>&`, `const std::function<Properties (…)>&` | The first stays: `ConfigDocument::getOrCreateFileDocument` takes it (`jam_ConfigDocument.h:82`). The second becomes `const FixedSizeFunction<Function::pointerCapacity, Properties (const ConfigDocument&)>&` |
-| `Processor.cpp:30`, `Processor.h:72` | `const std::function<juce::Result (…)>&` | `const FixedSizeFunction<Function::pointerCapacity, Result (const String&, const String&, const File&)>&`. Callers capture one pointer or one `int` (`CastAppProcessor.cpp:186`, `Processor.cpp:145`) |
+| `CastModel.cpp:105-106` | `const std::function<String()>&`, `const std::function<Properties (…)>&` | Both become `FixedSizeFunction<Function::pointerCapacity, …>`. `ConfigDocument::getOrCreateFileDocument` takes `const jam::FixedSizeFunction<jam::Function::pointerCapacity, String()>&` (`jam_markdown/document/jam_ConfigDocument.h:82`), the in-house type-erased callable (Layer 1) |
+| `Processor.cpp:30`, `Processor.h:72`, `CastAppProcessor.cpp:173,180,185` | `const std::function<juce::Result (…)>&`; the caller lambda with `const juce::File&` and `juce::Result::ok()` | `const FixedSizeFunction<Function::pointerCapacity, Result (const String&, const String&, const File&)>&`. Callers capture one pointer or one `int` (`CastAppProcessor.cpp:180`, `Processor.cpp:145`). In the same step, `CastAppProcessor.cpp:173,185` write `jam::Result::ok()` and `:180` takes `const jam::File&` (Step 7 item 3) |
 | `Toolchain.cpp:81,109,115,130` | `WaitableEvent`, `SystemStats::getEnvironmentVariable (…).getIntValue()`, `JUCE_WINDOWS` | The JAM names |
 | `BinaryDataWriter:43`, `CastAppProcessor:176`, `Model:5,636`, `Processor:177`, `Sync:570,585,626`, `TemplateDocument:11`, `Validator:675`, `Writer:116,161`, `ZipWriter:10,75`, `main:752,865,951,993` | `loadFileAsString()`, `loadFileAsData (block)` | `loadFileAsString()` after Step 11, `loadFileAsData()` by value |
 | `BinaryDataWriter:87`, `IconWriter:53`, `Sync:532,651` | `loadFileAsData (block)`, and a failure when it returns `false` | `createInputStream()` (`jam_File.cpp:1226`). A null stream is the failure, with the same text. Then `readIntoMemoryBlock()`. `loadFileAsData()` gives an empty block for a file that does not open (`jam_File.cpp:1123-1131`), so it hides the failure |
-| `Writer.cpp:119,177`, `Processor.cpp:180`, `Sync.cpp:588` | JUCE text write, which drops each `\r` | `replace` of `Chars::carriageReturn` by an empty text, then the verbatim JAM write |
+| `Writer.cpp:119,177`, `Processor.cpp:180`, `Sync.cpp:588` | JUCE text write with `newlineText`, which drops each `\r` | `replaceWithText (text, newlineText)` of Layer 5 row 6. The write drops each `\r`, with no copy of the text. `Writer.cpp:119` reaches it through `Document::Writer::toFile (text, file)` (Layer 5), which also creates the parent folder |
 | `BinaryDataWriter:46` | `replaceWithText` | `replaceWithText (…).wasOk()`. Its text has no `\r` |
-| `Pack.cpp:284`, `Sync.cpp:575`, `ZipWriter.cpp:15` | `replaceWithData (data, size)` returns `bool` | `replaceWithData (block.getView())` returns `Result`. Zero bytes writes an empty file. JUCE deletes the file. The case `sync-empty-file` covers `Sync` |
+| `Pack.cpp:284`, `Sync.cpp:575`, `ZipWriter.cpp:15` | `replaceWithData (data, size)` returns `bool` | `replaceWithData (block)` returns `Result` (the `const MemoryBlock&` overload of Layer 5). `Sync` writes only when the target is absent or differs. Zero bytes writes an empty file. JUCE deletes the file. The case `sync-empty-file` covers `Sync` |
 | `Model:106,476,1016`, `TemplateDocument:9`, `Transforms:139`, `Validator:45,53` | `juce::File::createFileWithoutCheckingPath (text)` | `jam::File { text }` |
 | `Sync.cpp:435` | `juce::String::matchesWildcard (…, false)` | `jam::String::matchesWildcard (text, pattern, false)` |
 | `Sync.cpp:446,557,748` | `findChildFiles`, first match | `findChildFiles`, then a sort by full path, then the first match. The JAM walk is breadth-first (`jam_File.h:812`) |
@@ -242,7 +273,7 @@ Each row is additive. No JAM call is removed (grand scheme line 733).
 
 ## Tests
 
-The suite is `test/Source/` (zero JUCE, C++). Step 3 writes the cases before the code of Part A. The reference of each case is the output of the pristine binary `jam/cli-backup/cast` (SHA-256 `7a7c6685d54578377600a9e04a2ec94c93f1860acedbb0b06bb1d4db4f09da98`). No Lua test exists or is written (grand scheme ruling 22).
+The suite is `test/Source/` (zero JUCE, C++). Step 3 writes the cases before the code of Part A. The reference of each case is the output of the pristine binary `jam/cli-backup/cast` (SHA-256 `7a7c6685d54578377600a9e04a2ec94c93f1860acedbb0b06bb1d4db4f09da98`), not the installed `cast` (Risks item 1). `test/cases.md` holds 82 cases: the 69 of Step 3 of the grand scheme and the 13 rows below without Part F. No Lua test exists or is written (grand scheme ruling 22).
 
 | Case | Input | Expected result |
 |---|---|---|
@@ -277,12 +308,12 @@ MANIFESTO.md (BLESSED), NAMES.md, ~/.carol/CODING.md, and the locked PLAN decisi
 (no deviation, no scope drift). @Auditor runs ONCE — never per step — after ARCHITECT's
 runtime report (or after the final code step and one verification build, under explicit `no gate`).
 
-The gate counts per part. The eight points of grand scheme lines 694 to 703 also apply to each step.
+The gate counts per part. The eight points of grand scheme lines 706 to 715 also apply to each step.
 
-**Builds of one part.** The two verification builds are `cast cast/spell.md --debug`, before and after @Auditor. The installed pristine `cast` runs them. A Debug build does not install. A failed build gives its slot back (CAROL.md, Build), so the compiler errors of a part use no slot. The builds below are more than two. CAROL.md gives them only with ARCHITECT's words `build permission granted`:
+**Builds of one part.** The two verification builds are `cast cast/spell.md --debug`, before and after @Auditor. The installed `cast` runs them: since 2026-12-18 06:33 it is the signed build of the Part A tree, not the pristine binary (Risks item 1). A Debug build does not install. A failed build gives its slot back (CAROL.md, Build), so the compiler errors of a part use no slot. The builds below are more than two. CAROL.md gives them only with ARCHITECT's words `build permission granted`:
 
-1. Part A: the build of the suite program (`test/cast/spell.md`).
-2. Part B: `caroline` in Debug after the `jam_core` change (grand scheme line 734).
+1. Part A: the build of the suite program (`test/cast/spell.md`), and the rebuild of `cast` after Step 10 items 1 and 2.
+2. Parts B and C: `caroline` in Debug after each `jam_core` change (grand scheme line 751).
 3. Part D: the `build.sh` build without signature, the self-build, and `caroline` in Debug. Part E: the `--no-sign` build and the signed build. Part F: the test application.
 
 ## Steps
@@ -291,20 +322,23 @@ The gate counts per part. The eight points of grand scheme lines 694 to 703 also
 
 ### Step 1: Correct the grand scheme and the tracker
 **Scope:** `jam/PLAN-jam-clean-room-juce.md`, `jam/TODO-jam-clean-room-juce.md`.
-**Action:** CONDUCTOR writes the 16 rows of "Corrections of the grand scheme", each with both citations. Write the part letters A to F into line 49 and tracker line 88. Write the five rows of Layer 5 into the census and the Extend table (gap rule item 3: *"Write it here first."*).
+**State:** Rows 1 to 17 are written in the grand scheme (for example lines 465, 811, 957, 1014, 1104, 1114, 1124, 1138, 1148) and the part letters are in line 49 and tracker line 93. Row 18 is open.
+**Action:** CONDUCTOR writes the rows of "Corrections of the grand scheme", each with both citations. Write the part letters A to F into grand scheme line 49 and tracker line 93. Write the six rows of Layer 5 into the census and the Extend table (gap rule item 3: *"Write it here first."*).
 **Inventory:** Layer 5.
 **Validation:** Each correction has two citations. No ruling text changes.
 
 ### Step 2: Banner and path separator in the harness
 **Scope:** `test/Source/Harness.cpp`, `test/Source/Harness.h`.
+**State:** Done. `Harness.cpp:86-97` strips the banners, `:113` holds `debugBannerMode`, `:210` joins `PATH` with `searchPathSeparator`; `Main.cpp:43` reads `--debug-banner`.
 **Action:**
-1. In `getNormalizedText` (`:228-234`), delete each banner: the text from the first `Chars::sgrForeground` (`jam/generated/jam_Core.h:630`) to the end of the row `v0.0.1`. Do this only for `stderr`, and only when the caller gives `--debug-banner`. `Main.cpp` reads that argument next to `--record`.
+1. In `getNormalizedText` (`:228-234`), delete each banner: the text from the first `Chars::sgrForeground` (`jam/generated/jam_Core.h:630`) to the end of the row `v0.0.1`. Do this for `stdout` and `stderr`, and only when the caller gives `--debug-banner`. A nested `cast` run sends the banner of its child to the `stdout` of the parent (`test/baseline/lane-debug/stdout`), so `stdout` also carries it. `Main.cpp` reads that argument next to `--record`.
 2. In `getEnvironment` (`:177`), use `;` on Windows and `:` on other hosts, as one named constant.
 **Inventory:** Pattern row "Suite that takes the binary path".
 **Validation:** Without the argument, the harness removes nothing (G6). With it, a pristine run stays equal.
 
 ### Step 3: Cases for the gaps
 **Scope:** `test/cases.md`, `test/fixtures/`, `test/Source/TreeSnapshot.cpp`, `test/baseline/`.
+**State:** Written. `test/cases.md` holds 82 cases (69 + 13); the 13 fixtures and baselines are untracked files; `TreeSnapshot.cpp:76` lists the entries with `unzip -Z -s`. No record shows the two equal runs on the pristine binary: the validation is open.
 **Action:**
 1. Write the fixtures and the rows of the Tests table, without the rows of Part F.
 2. Extend `TreeSnapshot::getArchiveDigest` with the attributes of each zip entry (`/usr/bin/unzip -Z`).
@@ -314,6 +348,7 @@ The gate counts per part. The eight points of grand scheme lines 694 to 703 also
 
 ### Step 4: String tokens in the tables
 **Scope:** `cast/text.md`, `cast/spell.md`, `cast/files.md`.
+**State:** Done. `cast/text.md:84` holds `## tokens`; `cast/spell.md:166-172` writes `text::Tokens`; `cast/files.md` holds `configDirectory`; `CastApplication.cpp` holds no `CAST_HEADLESS` literal.
 **Action:**
 1. Add the table `## tokens` with the columns `type`, `name`, `value`, `description`, and the alias `@view` = `std::string_view`. Add the output row that writes `text::Tokens`, in the form of `whatdbg/cast/spell.md:194-201`.
 2. Add the rows that Part A uses: the home prefix (`CastAppProcessor.cpp:8`), the percent suffix (`CastStyle.cpp:8`), `CAST_DEPTH`, `CAST_COLS`, `CAST_HEADLESS` and its value (`Toolchain.cpp:3-6`), the cursor and bold sequences (`Toolchain.cpp:19,164`). `boldOff` becomes `Chars::sgrReset` (`jam_Core.h:631`).
@@ -324,42 +359,61 @@ The gate counts per part. The eight points of grand scheme lines 694 to 703 also
 
 ### Step 5: Module names
 **Scope:** `project-info.md`, `cast/spell.md`, `cast/cmake.cast`.
+**State:** Done. No `jam_json`, `jamJson` or `## program user module` in `project-info.md` and `cast/spell.md`; `cast/cmake.cast:105` holds one `:::[list]:::` slot.
 **Action:** In `## user module`, delete the row `jam_json` and change `jam_gui` to `jam_gui_basics`. In `## program module`, delete `jamJson` and `jamSubprocess`, and change `jam_gui`. Delete the table `## program user module` and its row at `cast/spell.md:58`. Delete the second module slot of the template (`cast/cmake.cast:109`) in the same change: the authored sources fill the trailing slots (`SPEC.md:751-753`), so a slot with no source moves each earlier list by one. The exemplar with a JUCE link is `end/project-info.md:284-314`.
-**Inventory:** Grand scheme line 892.
+**Inventory:** Grand scheme line 909.
 **Validation:** Each named module is a folder in `jam/`. Part D replaces these tables completely.
 
 ### Step 6: CastStyle and CastModel
 **Scope:** `Source/CastStyle.{h,cpp}`, `Source/CastModel.{h,cpp}`.
+**State:** Done. Zero `juce::` in `CastStyle.{h,cpp}` and `CastModel.{h,cpp}`.
 **Action:** Change `Rectangle`, `Justification`, `File` and the second callback as the Call-site table gives. Use the tokens of Step 4. Change the leak macros.
 **Inventory:** Type table; Call-site table rows for `CastModel`.
 **Validation:** Zero `juce::` in the four files. `getConfigFile` returns `jam::File`.
 
 ### Step 7: CastAppProcessor
 **Scope:** `Source/CastAppProcessor.{h,cpp}`, `Source/CastApplication.{h,cpp}`.
+**State:** Done. Zero `flush()` and zero `storeValue` in `CastAppProcessor.cpp`; zero `juce::` in `CastAppProcessor.h` and `CastApplication.{h,cpp}`. The three lines of item 3 belong to Step 19.
 **Action:**
 1. Change each `storeValue` and `flush()` group to `Model::setValue`.
 2. Change `console.onOutput` to `setValue`. Delete the else branch with `flush()` at `:409`.
-3. Change `juce::File`, `juce::Result` and `juce::CommandID`. The map is `jam::Function::Map<jam::CommandID, jam::Function::pointerCapacity, void ()>`.
+3. Change `juce::CommandID`. The map is `jam::Function::Map<jam::CommandID, jam::Function::pointerCapacity, void ()>`. `juce::Result` and `juce::File` at `:173,180,185` move in Step 19, with `Processor`: `result` comes from `Validator::isFormat` (`:164`), and `Processor::format`, `generateOutputs` and `applyToolchainRows` return `juce::Result` and take a `std::function` with `const juce::File&` (`Processor.h:63,71-72`). Both bridges convert in each direction (`jam_Result.h:30,32`, `jam_File.h:612,617`), so a conditional with one JAM and one JUCE operand at `:173` is ill-formed.
 **Inventory:** Pattern row "State change on the message thread"; Thread table.
 **Validation:** Zero `flush()` calls. Each changed write runs on the message thread, proved by its call chain. `Properties::setValue` asserts the owner thread (`jam_Properties.cpp:1773-1780`). The tracker line of `DEBT-20261216T124200` loses `cast`.
 
 ### Step 8: CastView
 **Scope:** `Source/CastView.{h,cpp}`.
+**State:** Done. Zero `juce::` and zero `ApplicationCommandTarget` in `CastView.{h,cpp}`.
 **Action:** Change the base to `jam::CommandTarget` and its four members, as the Call-site table gives. Register with `CommandManager::registerAllCommandsForTarget (CommandTarget*)`. `fileChanged` takes `const jam::File&`.
 **Inventory:** API row "Commands".
 **Validation:** The view holds no state (MANIFESTO S). The tracker line of `DEBT-20261210T105612` loses `cast`.
 
 ### Step 9: Toolchain
 **Scope:** `Source/Toolchain.{h,cpp}`.
+**State:** Done. Zero `juce::` in `Toolchain.{h,cpp}`; the texts are rows of `## tokens` (`cast/text.md:84`).
 **Action:** Change `Result`, `File`, `WaitableEvent`, `SystemStats` and the platform macro. Use the tokens of Step 4.
 **Inventory:** Type table.
 **Validation:** The text of `failToolchain` and the exit code stay equal.
 
 ### Step 10: Compile corrections of Part A
-**Scope:** The files that Steps 6 to 9 name, and each `Source/` file that the first verification build names.
+**Scope:** The files that Steps 6 to 9 name, each `Source/` file that the first verification build names, `help/HelpFrames.cpp`.
+**State:** The compile corrections are in the working tree. `help/HelpFrames.cpp` uses the JAM types (git diff +10 −23). The Debug binary `Builds/Debug/cast_artefacts/Debug/cast` is from 10:21, after the last source edit (06:20). No record shows a suite run on it. Items 1 and 2 are done: `help/HelpFrames.cpp` is the sibling verbatim, and Step 26 changed line 1 to `#include <jam.h>`. Steps 11 to 23, 25 items 1 and 6, 26, 27 and 29 are written in the working tree (2026-12-18); the build and suite of Step 28 are open.
 **Action:** The first verification build gives the compiler errors. Correct each call against the changed JAM call. A file with an error moves to its JAM types completely, and its later step then has no work. Do not add a conversion helper.
-**Inventory:** The type bridges (`jam_File.h:612,617`, `jam_Result.h:30,32`).
-**Validation:** Part A stays at 36 files or fewer. The Debug binary passes the suite. Then stop: `Implementation complete. Waiting for ARCHITECT runtime report.` ARCHITECT runs the terminal view.
+1. `help/HelpFrames.cpp` is `whatdbg/help/HelpFrames.cpp:1-68` verbatim. ARCHITECT: *"no need to reinvent the wheel, whatdbg, caroline have the same help page why not just follow verbatim"*. The two siblings differ at one line. `whatdbg/help/HelpFrames.cpp:52` takes the extension from the erase file name (`cast/cmake.cast:253`), so the project gets no other copy of the text `.frame` (MANIFESTO S). Correction of 2026-12-18: the earlier text of this item kept `main`, `ScopedJuceInitialiser_GUI`, a local `frameExtension` and `firstDocumentIndex { 3 }`.
+2. One substitution: line 1 is `#include <JuceHeader.h>`. The help target of Part A generates `JuceHeader.h` (`cast/cmake.cast:234`), not `jam.h`. `jam_events` is in the help target (`CMakeLists.txt:328`). Step 26 item 4 writes the line of the sibling.
+**Inventory:** The type bridges (`jam_File.h:612,617`, `jam_Result.h:30,32`); Pattern row "Typed string tokens".
+**Validation:** Steps 1 to 10 stay at 36 files or fewer. The Debug binary passes the suite with `--debug-banner`, against the baseline of `jam/cli-backup/cast`.
+
+### Step 10.1: Orders of ARCHITECT during Part A (`cast` files)
+**Scope:** `cast/cmake.cast`, `project-info.md`, `Source/CastModel.cpp:21`, `Source/CastAppProcessor.cpp:9`.
+**State:** Done. The `jam` files and the other projects of the same orders are logged in `whatdbg` Sprint 42 (`whatdbg/carol/SPRINT-LOG.md:135-138,153-166`).
+1. ARCHITECT: *"remove cast banner for config. cast is now part of jam. jam can only build with cast. no individual banner for each project, remove all"*. The configure banner and the `banner` row leave `cast/cmake.cast` and `project-info.md`.
+2. ARCHITECT: *"fix it"*, for the build blockers of the first verification build. `Source/CastModel.cpp:21` and `Source/CastAppProcessor.cpp:9` use `jam::File::getUserHomeDirectory()`.
+**Validation:** `saw find ":::banner:::"` in `cast/cmake.cast` and `saw find "| banner"` in `project-info.md` give no line.
+
+Steps 10.2 and 10.3 of the locked text (grand scheme Steps 13.1 and 17.1) are deleted. `whatdbg` Sprint 42 did and logged them as Stage 2 part B (`whatdbg/carol/SPRINT-LOG.md:119,153-154,176-177`; tracker line 92). Grand scheme line 30: *"No stage does completed work again."*
+
+Then stop: `Implementation complete. Waiting for ARCHITECT runtime report.` ARCHITECT runs the terminal view and `cast --format` in nvim.
 
 ### Part B — Byte writers
 
@@ -431,20 +485,22 @@ The gate counts per part. The eight points of grand scheme lines 694 to 703 also
 ### Part C — Engine
 
 ### Step 19: Model, TemplateDocument, Processor
-**Scope:** `Source/Model.{h,cpp}`, `Source/TemplateDocument.{h,cpp}`, `Source/Processor.{h,cpp}`.
-**Action:** Change `File`, `Result` and the callback, as the Call-site table gives. Move the date patterns (`TemplateDocument.cpp:139-142`) into a table of `cast/text.md`. Drop `\r` before the write at `Processor.cpp:180`.
-**Inventory:** Type table; Call-site table.
-**Validation:** Cases `format-*`, `live-*`.
+**Scope:** `Source/Model.{h,cpp}`, `Source/TemplateDocument.{h,cpp}`, `Source/Processor.{h,cpp}`, `Source/CastAppProcessor.cpp:173,180,185`, `jam/jam_core/streams/jam_OutputStream.{h,cpp}`, `jam/jam_core/files/jam_File.{h,cpp}`.
+**Action:**
+1. Add the members of Layer 5, row 6. The existing `writeText` and `replaceWithText` do not change.
+2. Change `File`, `Result` and the callback, as the Call-site table gives. Move the date patterns (`TemplateDocument.cpp:139-142`) into a table of `cast/text.md`. The write at `Processor.cpp:180` uses the overload of row 6.
+**Inventory:** Layer 5 row 6; Type table; Call-site table.
+**Validation:** Cases `format-*`, `live-*`. The existing `writeText` and `replaceWithText` give the same bytes as before.
 
 ### Step 20: Sync
 **Scope:** `Source/Sync.{h,cpp}`.
-**Action:** Change `File`, `Result`, `MemoryBlock`, `Array` and the wildcard call. The reads at `:532` and `:651` use `createInputStream()`, so `failSyncRead` stays. Sort before each first match. Drop `\r` before the write at `:588`.
+**Action:** Change `File`, `Result`, `MemoryBlock`, `Array` and the wildcard call. The reads at `:532` and `:651` use `createInputStream()`, so `failSyncRead` stays. Sort before each first match. The write at `:588` uses the overload of Layer 5 row 6.
 **Inventory:** Call-site table rows for `Sync`.
 **Validation:** Cases `sync-*`. The result does not depend on the walk order of the file system (MANIFESTO D).
 
 ### Step 21: Validator, Writer, Transforms, Items, Shapes
 **Scope:** `Source/{Validator,Writer,Transforms}.{h,cpp}`, `Source/Items.cpp`, `Source/Shapes.cpp`.
-**Action:** Change `Result`, `File`, `Array` and the character tests. `Writer.cpp:119,177` drops `\r`, then calls the verbatim writer. Correct each `juce::` name in the header prose at the same line.
+**Action:** Change `Result`, `File`, `Array` and the character tests. `Writer.cpp:119,177` use the overload of Layer 5 row 6. Correct each `juce::` name in the header prose at the same line.
 **Inventory:** Call-site table; Synthesis rows.
 **Validation:** Cases `fatal-*`, `live-*`, `format-crlf`, `generate-crlf-region`. Each text of SPEC §10.1 is equal.
 
@@ -452,7 +508,7 @@ The gate counts per part. The eight points of grand scheme lines 694 to 703 also
 **Scope:** `Source/main.cpp`.
 **Action:** Change each `juce::ArgumentList`, `File`, `Result` and `StringArray` of the lanes for format, tables, sync, help and generation. The five `ScopedJuceInitialiser_GUI` scopes stay until Part D, because JUCE is still linked.
 **Inventory:** API row "Command line".
-**Validation:** `saw find` gives `juce::` only in the five scopes and in `help/HelpFrames.cpp`. Part C passes the suite. Then stop for the runtime report.
+**Validation:** `saw find` gives `juce::` only in the five scopes and in `help/HelpFrames.cpp`. Part C passes the suite, and `caroline` builds in Debug. Then stop for the runtime report.
 
 ### Part D — Zero JUCE
 
@@ -462,7 +518,7 @@ The gate counts per part. The eight points of grand scheme lines 694 to 703 also
 1. Delete the tables `juce module`, `user module` and `program module`. Add `## modules` with 15 of the 16 rows of `caroline/project-info.md:85-100`. Leave out `jam_model_context_protocol`: `cast` has no MCP server.
 2. Delete the alias `@juce-path`, the rows `juceTargetFunction`, `juceVersion`, `jucePath`, `documentExtensions`, `binaryDataNamespace`, `needsCurl`, `needsWebBrowser`, `needsWebview2`, `needsStoreKit`, `precompiledHeader`, `presetExtension` and `presetDefault`, and the 10 JUCE macro rows (`:196-202,206-208`).
 3. Add the macros `debugConfig` and `releaseConfig` (`caroline/project-info.md:112-124`), and the tables `## help binary` and `## app binary` (`:174-188`).
-4. Set `architecture` to `${CAST_HOST_PROCESSOR}`, `deploymentTarget` to `12.0` and `buildVersion` to `0.0.1`, as in `caroline` and `whatdbg`.
+4. Set `architecture` to `${CAST_HOST_PROCESSOR}` and `buildVersion` to `0.0.1`, as in `caroline` and `whatdbg`. `deploymentTarget` stays `11.0` (`project-info.md:52`), the OS floor (tracker line 9, grand scheme line 842). The two exemplars differ: `caroline/project-info.md:42` is `13.3`, `whatdbg/project-info.md:42` is `12.0`.
 5. In `## pack`, set the mac platform to `macOS ${CMAKE_OSX_ARCHITECTURES}` (`whatdbg/project-info.md:228`), because each host now makes a package of its own architecture.
 6. Correct the JUCE words in each description.
 **Inventory:** Pattern row "Zero-JUCE project tables".
@@ -496,7 +552,7 @@ The gate counts per part. The eight points of grand scheme lines 694 to 703 also
 1. Change `#include <JuceHeader.h>` to `#include <jam.h>`.
 2. Change the last leak macros and asserts (`Items.h`, `Jobs.h`, `JsonWriter.h`, `Shapes.h`).
 3. Delete the five `ScopedJuceInitialiser_GUI` scopes. Nothing replaces them.
-4. Move `help/HelpFrames.cpp` to the form of `caroline/help/HelpFrames.cpp:27-75`.
+4. `help/HelpFrames.cpp:1` becomes `#include <jam.h>`, the line of `whatdbg/help/HelpFrames.cpp:1`. Step 10 item 1 gave the rest of the form.
 **Inventory:** API row "Help program".
 **Validation:** Grand scheme ruling 20: each source file includes one framework header and no module header.
 
@@ -512,7 +568,7 @@ The gate counts per part. The eight points of grand scheme lines 694 to 703 also
 1. G3: `saw find` gives no `juce::`, `JUCE_`, `JuceHeader.h`, owning STL container, `std::string`, `std::mutex` and `std::thread` in `Source/`, `help/`, `binary/`, `cast/`, `project-info.md` and `CMakeLists.txt`.
 2. G4: build Debug, record the baseline again from the pristine binary, then run the suite with `--debug-banner`.
 **Inventory:** Pattern row "Suite that takes the binary path".
-**Validation:** One exception is named: `std::function` in `CastModel.{h,cpp}`, the parameter type of `ConfigDocument::getOrCreateFileDocument` (`jam_ConfigDocument.h:82`). `LeakDetector` reports zero leaks. The differences are `cli-help` (Step 27) and the live case of `cast` itself (its tables changed), and no other.
+**Validation:** No exception: `CastModel.{h,cpp}` and `ConfigDocument::getOrCreateFileDocument` (`jam_markdown/document/jam_ConfigDocument.h:82`) take `FixedSizeFunction`, and no `std::function` is left. `LeakDetector` reports zero leaks. The differences are `cli-help` (Step 27) and the live case of `cast` itself (its tables changed), and no other.
 
 ### Step 29: Self-build
 **Scope:** `test/Source/Main.cpp`, `test/Source/Harness.{h,cpp}`.
@@ -550,7 +606,7 @@ The gate counts per part. The eight points of grand scheme lines 694 to 703 also
 3. ARCHITECT restarts each MCP client that starts `cast`.
 4. Set the tracker lines of Steps 3 and 18 to 21.
 **Inventory:** Canary gate G7, G8.
-**Validation:** The pristine binary stays in `jam/cli-backup/` until Stage 14 ends (grand scheme line 1083).
+**Validation:** The pristine binary stays in `jam/cli-backup/` until Stage 14 ends (grand scheme line 1135).
 
 ### Part F — Icons and application blocks
 
@@ -570,12 +626,12 @@ The gate counts per part. The eight points of grand scheme lines 694 to 703 also
 ### Step 34: Application blocks
 **Scope:** `jam/cast/code.cast`, `jam/cast/jam.cast`.
 **Action:**
-1. `code.cast`: `[xml]property-list` with `property` rows, and `document-types` with its row block, in the form of `entitlements` (`:430-444`). The keys are those of grand scheme line 1094.
+1. `code.cast`: `[xml]property-list` with `property` rows, and `document-types` with its row block, in the form of `entitlements` (`:430-444`). The keys are those of grand scheme line 1146.
 2. `code.cast`: `version-resource` for the Windows resource file, with the fields of `juce_ResourceRc.cpp:49-104`. The version with commas is its own table value, because `cast` has no operation that splits a value (`SPEC.md:1291-1295`).
 3. `jam.cast`: `bundle` runs `cast --icon`, adds the icon to the resources, sets `MACOSX_BUNDLE_INFO_PLIST` to the generated file, and adds the `.rc` file on Windows. It writes `Contents/PkgInfo` from the rows `CFBundlePackageType` and `CFBundleSignature`, as the JUCE build does (`JUCEUtils.cmake:793-805`). `gui-app` (`:121-134`) uses it.
 4. A key with no row is not written. An empty value is never written.
 **Inventory:** Layer 5 row 4; Names row "CMake and code blocks".
-**Validation:** No value is in a block. Each `juceaide` command of grand scheme line 1093 has an owner: `property-list` (`plist`), `bundle` (`pkginfo`), `version-resource` (`rcfile`), `cast --icon` (`macicon`, `winicon`). `entitlements`, `binary-data` and `framework-header` already replace `entitlements`, `binarydata` and `header`.
+**Validation:** No value is in a block. Each `juceaide` command of grand scheme line 1145 has an owner: `property-list` (`plist`), `bundle` (`pkginfo`), `version-resource` (`rcfile`), `cast --icon` (`macicon`, `winicon`). `entitlements`, `binary-data` and `framework-header` already replace `entitlements`, `binarydata` and `header`.
 
 ### Step 35: Test application
 **Scope:** `test/bundle/{project-info.md,cast/spell.md,cast/cmake.cast,Source/Main.cpp,icon.png}` (new), `test/cases.md`.
@@ -589,28 +645,28 @@ Each slice has 6 files or fewer. A file that `cast` writes does not count.
 
 | Part | Slices |
 |---|---|
-| A | 1: `CastAppProcessor`, `CastApplication`, `CastModel` (6). 2: `CastView`, `CastStyle`, `Toolchain` (6). 3: `test/Source/{Harness,TreeSnapshot,Main}` (5). 4: `project-info.md`, `cast/{spell,text,files}.md`, `cast/cmake.cast`, `test/cases.md` (6). 5: the files of Step 10 |
+| A | 1: `CastAppProcessor`, `CastApplication`, `CastModel` (6). 2: `CastView`, `CastStyle`, `Toolchain` (6). 3: `test/Source/{Harness.h,Harness.cpp,TreeSnapshot.cpp,Main.cpp}`, `help/HelpFrames.cpp` (5). 4: `project-info.md`, `cast/{spell,text,files}.md`, `cast/cmake.cast`, `test/cases.md` (6). The `jam` files and the other projects of Step 10.1 were audited in `whatdbg` Sprint 42 (`whatdbg/carol/SPRINT-LOG.md:139,179`) |
 | B | 1: `jam_String`, `jam_InputStream.cpp`, `jam/cast/{core,spell}.md` (5). 2: `jam_CodecAscii.h`, `jam_ZipFile`, `ZipWriter` (5). 3: `BinaryDataWriter`, `main.cpp`, `jam_ArgumentList` (5). 4: `AliasWriter`, `BinaryWriter`, `PropertyListWriter` (6). 5: `Pack`, `IconWriter`, `cast/text.md` (5) |
-| C | 1: `Model`, `TemplateDocument`, `Processor` (6). 2: `Sync`, `Validator` (4). 3: `Writer`, `Transforms`, `Items.cpp`, `Shapes.cpp` (6). 4: `main.cpp`, `cast/text.md` (2) |
+| C | 1: `Model`, `TemplateDocument`, `Processor` (6). 2: `Sync`, `Validator` (4). 3: `Writer`, `Transforms`, `Items.cpp`, `Shapes.cpp` (6). 4: `main.cpp`, `cast/text.md` (2). 5: `jam_OutputStream`, `jam_File` (4) |
 | D | 1: `project-info.md`, `cast/spell.md`, `cast/cmake.cast`, `cast/source.cast`, `build.sh`, `binary/BinaryDataSource.cpp` (6). 2 to 5: the 24 headers, 6 in each slice. 6: `main.cpp`, `help/HelpFrames.cpp`, `HELP.md`, `test/Source/{Main,Harness}` (6) |
 | E | 1: `cast/{files,identifiers,text}.md`, `cast/installer.cast`, `Sync.cpp` (5). 2: `SPEC.md`, `HELP.md`, `test/cases.md` (3) |
 | F | 1: `IconFileWriter`, `main.cpp`, `SPEC.md`, `HELP.md`, `cast/text.md` (6). 2: `jam/cast/{code,jam}.cast`, `test/bundle/{project-info.md,cast/spell.md,cast/cmake.cast,Source/Main.cpp}` (6). 3: `cast/identifiers.md`, `test/cases.md` (2) |
 
 ## Rollback
 
-1. Parts A to D and F do not install a binary. The installed `cast` stays the pristine JUCE binary until Step 32. A failed part changes no tool.
+1. Parts A to D and F install no binary. The installed `cast` is not the pristine binary: a signed Release build of the Part A tree replaced it on 2026-12-18 06:33 (`cast 0.0.1 (96a824c)`, Risks item 1). The pristine binary is `jam/cli-backup/cast`. A failed part changes no tool.
 2. A red G8 copies `jam/cli-backup/cast` back to `~/.local/bin/cast` and opens the stage again. Check its SHA-256 first.
 3. Repair damaged files from the working tree (CAROL.md, Git). No step proposes a recovery from a commit. The uncommitted changes in `cast/` (`.gitignore`, `cast/cmake.cast`, `cast/spell.md`, `project-info.md`, `test/`) stay.
 
 ## Tracker lines
 
-| Part | Lines of `jam/TODO-jam-clean-room-juce.md` |
+| Part | Lines of `jam/TODO-jam-clean-room-juce.md` (numbers of 2026-12-18, after the deletion of tracker ruling 36) |
 |---|---|
-| A | 8, 19, 88 (letters A to F), 130 (Step 3), 239 (suite), 381 and 382 (`cast` leaves both debt lines) |
-| B, C | 88, 131 (18.2, 18.3), 132, 239 (`juce::` count) |
-| D | 88, 131, 132, 133, 239 (count 0) |
-| E | 72 (installed binary), 88, 133, 134, 239 |
-| F | 88, 135, 136 |
+| A | 8 (last update), 19 (next), 77 (installed `cast`), 93 (Stage 3 row), 138 (Step 3: 82 cases), 252 (`juce::` count, 82 cases), 394 and 395 (`cast` already left both debt lines). Grand scheme line 48: Stage 2 part B is done (Corrections row 18) |
+| B, C | 93, 139 (Step 18), 140 (Step 19), 252 (`juce::` count) |
+| D | 93, 139, 140, 141 (Step 20), 252 (count 0) |
+| E | 77 (installed binary), 93, 141, 142 (Step 21), 252 |
+| F | 93, 143 (Step 22), 144 (Step 23) |
 
 Windows stays open on the tracker for each part, with its exact open items, until a Windows host builds and runs the suite.
 
@@ -626,5 +682,5 @@ Windows stays open on the tracker for each part, with its exact open items, unti
 
 ## Risks / Open Questions
 
-None. The builds that need the words `build permission granted` are in "Validation Gate".
+1. The installed `cast` is the signed 06:33 build of the Part A tree: `~/.local/bin/cast`, 14,233,152 bytes, 2026-12-18 06:33:50, `cast 0.0.1 (96a824c)`. The pristine binary is `jam/cli-backup/cast` (17,861,328 bytes, 2026-12-14). Grand scheme Tool safety rule 1 (line 749): *"Keep its installed binary untouched."* Its rollback (line 767) acts only on a red G8. Closed. ARCHITECT: *"just don't install until you run conformance test with no regression, only install afterwards"*. The installed binary stays as it is. No step installs a binary before the suite passes with no regression against the baseline of `jam/cli-backup/cast`. The builds that need the words `build permission granted` are in "Validation Gate".
 

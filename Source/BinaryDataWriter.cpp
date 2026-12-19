@@ -1,15 +1,40 @@
 #include "BinaryDataWriter.h"
 
-juce::Result BinaryDataWriter::toDirectory (const juce::File& outputDirectory, const jam::String& namespaceName, const jam::String& headerName, const juce::Array<juce::File>& inputFiles)
+jam::Result BinaryDataWriter::toDirectory (const jam::ArgumentList& arguments)
 {
-    jassert (not inputFiles.isEmpty());
+    static constexpr int binaryOutputDirectoryCount { 1 };
+    const auto paths (arguments.getPositionalArguments());
 
-    const auto existence (isInputsExisting (inputFiles));
+    if (paths.size() > binaryOutputDirectoryCount)
+    {
+        const auto cwd { jam::File::getCurrentWorkingDirectory() };
+        const auto outputDirectory { cwd.getChildFile (paths.at (0)) };
+        jam::Array<jam::File> inputFiles;
+
+        for (int index { binaryOutputDirectoryCount }; index < paths.size(); ++index)
+            inputFiles.add (cwd.getChildFile (paths.at (index)));
+
+        const jam::String namespaceOption { arguments.getValueForOption (getNamespaceFlag()) };
+        const jam::String headerOption { arguments.getValueForOption (getHeaderFlag()) };
+        const jam::String namespaceName { namespaceOption.isEmpty() ? jam::String { text::Tokens::defaultNamespace } : namespaceOption };
+        const jam::String headerName { headerOption.isEmpty() ? jam::String { text::Tokens::defaultHeader } : headerOption };
+
+        return toDirectory (outputDirectory, namespaceName, headerName, inputFiles);
+    }
+
+    return jam::Result::fail (jam::String { Id::doubleDash.toStringView() } + Id::binary.toStringView() + Id::diagnosticSeparator + text::Diagnostics::failBinaryArguments);
+}
+
+jam::Result BinaryDataWriter::toDirectory (const jam::File& outputDirectory, const jam::String& namespaceName, const jam::String& headerName, const jam::Array<jam::File>& inputFiles)
+{
+    EXPECT (not inputFiles.isEmpty());
+
+    const auto existence { isInputsExisting (inputFiles) };
 
     if (existence.wasOk())
     {
         const auto originalNames (getOriginalNames (inputFiles));
-        const auto uniqueness (isOriginalNamesUnique (originalNames));
+        const auto uniqueness { isOriginalNamesUnique (originalNames) };
 
         if (uniqueness.wasOk())
             return writeDirectory (outputDirectory, namespaceName, headerName, inputFiles, originalNames);
@@ -20,17 +45,29 @@ juce::Result BinaryDataWriter::toDirectory (const juce::File& outputDirectory, c
     return existence;
 }
 
-juce::Result BinaryDataWriter::writeDirectory (const juce::File& outputDirectory, const jam::String& namespaceName, const jam::String& headerName, const juce::Array<juce::File>& inputFiles, const jam::Strings& originalNames)
+const jam::String& BinaryDataWriter::getNamespaceFlag()
 {
-    const auto [payloadResult, payloads] (getPayloads (inputFiles));
+    static const jam::String namespaceFlag { jam::String { Id::doubleDash.toStringView() } + Id::namespaceName.toStringView() };
+    return namespaceFlag;
+}
+
+const jam::String& BinaryDataWriter::getHeaderFlag()
+{
+    static const jam::String headerFlag { jam::String { Id::doubleDash.toStringView() } + Id::header.toStringView() };
+    return headerFlag;
+}
+
+jam::Result BinaryDataWriter::writeDirectory (const jam::File& outputDirectory, const jam::String& namespaceName, const jam::String& headerName, const jam::Array<jam::File>& inputFiles, const jam::Strings& originalNames)
+{
+    const auto [payloadResult, payloads] { getPayloads (inputFiles) };
 
     if (payloadResult.wasOk())
     {
         const auto symbolNames (getMangledNames (originalNames));
-        const auto headerResult { writeTextIfChanged (outputDirectory.getChildFile (headerName.toJuceString()), getHeaderText (namespaceName, symbolNames, payloads)) };
+        const auto headerResult { writeTextIfChanged (outputDirectory.getChildFile (headerName), getHeaderText (namespaceName, symbolNames, payloads)) };
 
         if (headerResult.wasOk())
-            return writeTextIfChanged (outputDirectory.getChildFile (sourceFileName), getSourceText (headerName, namespaceName, symbolNames, originalNames, payloads));
+            return writeTextIfChanged (outputDirectory.getChildFile (text::Tokens::sourceFileName), getSourceText (headerName, namespaceName, symbolNames, originalNames, payloads));
 
         return headerResult;
     }
@@ -38,67 +75,63 @@ juce::Result BinaryDataWriter::writeDirectory (const juce::File& outputDirectory
     return payloadResult;
 }
 
-juce::Result BinaryDataWriter::writeTextIfChanged (const juce::File& file, const jam::String& contents)
+jam::Result BinaryDataWriter::writeTextIfChanged (const jam::File& file, const jam::String& contents)
 {
     const jam::String current { file.loadFileAsString() };
     const auto isWritten { current.compare (contents) == 0
                            or (file.getParentDirectory().createDirectory().wasOk()
-                               and file.replaceWithText (contents.toJuceString(), false, false, jam::String::charToString (Chars::newline).c_str())) };
+                               and file.replaceWithText (contents).wasOk()) };
 
     return isWritten
-               ? juce::Result::ok()
-               : juce::Result::fail (file.getFullPathName() + Id::diagnosticSeparator.toString().toJuceString() + text::Diagnostics::failOutputWrite);
+               ? jam::Result::ok()
+               : jam::Result::fail (file.getFullPathName() + Id::diagnosticSeparator + text::Diagnostics::failOutputWrite);
 }
 
-juce::Result BinaryDataWriter::isInputsExisting (const juce::Array<juce::File>& inputFiles)
+jam::Result BinaryDataWriter::isInputsExisting (const jam::Array<jam::File>& inputFiles)
 {
     for (const auto& file : inputFiles)
         if (not file.existsAsFile())
-            return juce::Result::fail (file.getFullPathName() + Id::diagnosticSeparator.toString().toJuceString() + text::Diagnostics::failNotFound);
+            return jam::Result::fail (file.getFullPathName() + Id::diagnosticSeparator + text::Diagnostics::failNotFound);
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-juce::Result BinaryDataWriter::isOriginalNamesUnique (const jam::Strings& originalNames)
+jam::Result BinaryDataWriter::isOriginalNamesUnique (const jam::Strings& originalNames)
 {
-    jam::Strings seenNames;
-
     for (int index { 0 }; index < originalNames.size(); ++index)
     {
-        const jam::String originalName { originalNames.getView (index) };
+        const auto originalName { originalNames.getView (index) };
 
-        if (seenNames.contains (originalName))
-            return juce::Result::fail ((jam::String { text::Diagnostics::failDuplicate } + originalName + static_cast<char> (Chars::doubleQuote)).toJuceString());
-
-        seenNames.add (originalName);
+        if (originalNames.indexOf (originalName) < index)
+            return jam::Result::fail (jam::String { text::Diagnostics::failDuplicate } + originalName + static_cast<char> (Chars::doubleQuote));
     }
 
-    return juce::Result::ok();
+    return jam::Result::ok();
 }
 
-std::pair<juce::Result, std::vector<juce::MemoryBlock>> BinaryDataWriter::getPayloads (const juce::Array<juce::File>& inputFiles)
+std::pair<jam::Result, jam::Array<jam::MemoryBlock>> BinaryDataWriter::getPayloads (const jam::Array<jam::File>& inputFiles)
 {
-    std::vector<juce::MemoryBlock> payloads;
+    jam::Array<jam::MemoryBlock> payloads;
 
     for (const auto& file : inputFiles)
     {
-        juce::MemoryBlock payload;
+        const auto stream { file.createInputStream() };
 
-        if (not file.loadFileAsData (payload))
-            return { juce::Result::fail (file.getFullPathName() + Id::diagnosticSeparator.toString().toJuceString() + text::Diagnostics::failNotFound), {} };
+        if (stream == nullptr)
+            return { jam::Result::fail (file.getFullPathName() + Id::diagnosticSeparator + text::Diagnostics::failNotFound), jam::Array<jam::MemoryBlock> {} };
 
-        payloads.push_back (std::move (payload));
+        payloads.add (stream->readIntoMemoryBlock());
     }
 
-    return { juce::Result::ok(), std::move (payloads) };
+    return { jam::Result::ok(), std::move (payloads) };
 }
 
-jam::Strings BinaryDataWriter::getOriginalNames (const juce::Array<juce::File>& inputFiles)
+jam::Strings BinaryDataWriter::getOriginalNames (const jam::Array<jam::File>& inputFiles)
 {
     jam::Strings originalNames;
 
     for (const auto& file : inputFiles)
-        originalNames.add (jam::String { file.getFileName() });
+        originalNames.add (file.getFileName());
 
     return originalNames;
 }
@@ -121,12 +154,11 @@ jam::String BinaryDataWriter::getMangledName (std::string_view originalFilename)
     while (offset < originalFilename.size())
     {
         const auto [codepoint, byteCount] (jam::Codec::Utf8::getDecoded (originalFilename.substr (offset)));
-        mangledName.pushBack (isAsciiAlphanumeric (codepoint) ? static_cast<char> (codepoint) : static_cast<char> (Chars::underscore));
+        mangledName.pushBack (jam::Codec::Ascii::isLetterOrDigit (codepoint) ? static_cast<char> (codepoint) : static_cast<char> (Chars::underscore));
         offset += byteCount;
     }
 
-    const std::string_view mangledView { mangledName };
-    const auto needsLeadingUnderscore { isAsciiDigit (static_cast<char32_t> (mangledView.at (0))) };
+    const auto needsLeadingUnderscore { jam::Codec::Ascii::isDigit (mangledName.at (0)) };
 
     return needsLeadingUnderscore ? jam::String::prependWithUnderscore (mangledName, {}) : mangledName;
 }
@@ -145,87 +177,75 @@ jam::String BinaryDataWriter::getUniqueName (const jam::Strings& names, const ja
     return uniqueName;
 }
 
-bool BinaryDataWriter::isAsciiDigit (char32_t character)
+jam::String BinaryDataWriter::getHeaderText (const jam::String& namespaceName, const jam::Strings& symbolNames, const jam::Array<jam::MemoryBlock>& payloads)
 {
-    return character >= U'0' and character <= U'9';
-}
-
-bool BinaryDataWriter::isAsciiAlphanumeric (char32_t character)
-{
-    return isAsciiDigit (character)
-           or (character >= U'A' and character <= U'Z')
-           or (character >= U'a' and character <= U'z');
-}
-
-jam::String BinaryDataWriter::getHeaderText (const jam::String& namespaceName, const jam::Strings& symbolNames, const std::vector<juce::MemoryBlock>& payloads)
-{
-    jam::String contents { headerOpening };
+    jam::String contents { text::Tokens::headerOpening };
     contents += namespaceName;
-    contents += namespaceOpening;
+    contents += text::Tokens::namespaceOpening;
 
     for (int index { 0 }; index < symbolNames.size(); ++index)
-        contents += getHeaderResource (jam::String { symbolNames.getView (index) }, payloads.at (static_cast<size_t> (index)));
+        contents += getHeaderResource (symbolNames.getView (index), payloads.at (index));
 
-    contents += headerCountOpening;
+    contents += text::Tokens::headerCountOpening;
     contents += jam::String { static_cast<int> (payloads.size()) };
-    contents += headerCountClosing;
-    contents += headerFooter;
+    contents += text::Tokens::headerCountClosing;
+    contents += text::Tokens::headerFooter;
 
     return contents;
 }
 
-jam::String BinaryDataWriter::getHeaderResource (const jam::String& symbolName, const juce::MemoryBlock& payload)
+jam::String BinaryDataWriter::getHeaderResource (std::string_view symbolName, const jam::MemoryBlock& payload)
 {
-    return jam::String { headerResourceOpening } + symbolName + headerResourceSizeOpening + symbolName + headerResourceSizeSuffix + jam::String { static_cast<int64_t> (payload.getSize()) } + headerResourceClosing;
+    return jam::String { text::Tokens::headerResourceOpening } + symbolName + text::Tokens::headerResourceSizeOpening + symbolName + text::Tokens::headerResourceSizeSuffix + jam::String { static_cast<int64_t> (payload.getSize()) } + text::Tokens::headerResourceClosing;
 }
 
-jam::String BinaryDataWriter::getSourceText (const jam::String& headerName, const jam::String& namespaceName, const jam::Strings& symbolNames, const jam::Strings& originalNames, const std::vector<juce::MemoryBlock>& payloads)
+jam::String BinaryDataWriter::getSourceText (const jam::String& headerName, const jam::String& namespaceName, const jam::Strings& symbolNames, const jam::Strings& originalNames, const jam::Array<jam::MemoryBlock>& payloads)
 {
-    jam::String contents { sourceOpening };
+    jam::String contents { text::Tokens::sourceOpening };
     contents += headerName;
-    contents += sourceIncludes;
+    contents += text::Tokens::sourceIncludes;
     contents += namespaceName;
-    contents += namespaceOpening;
+    contents += text::Tokens::namespaceOpening;
 
     for (int index { 0 }; index < symbolNames.size(); ++index)
-        contents += getResourceDefinition (index, jam::String { symbolNames.getView (index) }, payloads.at (static_cast<size_t> (index)));
+        contents += getResourceDefinition (index, symbolNames.getView (index), payloads.at (index));
 
-    contents += sourceNamedResourceListOpening;
+    contents += text::Tokens::sourceNamedResourceListOpening;
     contents += getLiteralList (symbolNames);
-    contents += listClosing;
-    contents += sourceOriginalFilenamesOpening;
+    contents += text::Tokens::listClosing;
+    contents += text::Tokens::sourceOriginalFilenamesOpening;
     contents += getLiteralList (originalNames);
-    contents += listClosing;
-    contents += sourcePointersOpening;
-    contents += symbolNames.joinIntoString (listSeparator);
-    contents += listClosing;
-    contents += sourceSizesOpening;
+    contents += text::Tokens::listClosing;
+    contents += text::Tokens::sourcePointersOpening;
+    contents += symbolNames.joinIntoString (text::Tokens::listSeparator);
+    contents += text::Tokens::listClosing;
+    contents += text::Tokens::sourceSizesOpening;
     contents += getSizeList (payloads);
-    contents += listClosing;
-    contents += lookupSourceText;
-    contents += sourceFooter;
+    contents += text::Tokens::listClosing;
+    contents += text::Tokens::lookupSourceText;
+    contents += text::Tokens::sourceFooter;
 
     return contents;
 }
 
-jam::String BinaryDataWriter::getResourceDefinition (int index, const jam::String& symbolName, const juce::MemoryBlock& payload)
+jam::String BinaryDataWriter::getResourceDefinition (int index, std::string_view symbolName, const jam::MemoryBlock& payload)
 {
-    const jam::String arrayName { jam::String { resourceArrayPrefix } + jam::String { index } };
+    const jam::String arrayName { jam::String { text::Tokens::resourceArrayPrefix } + jam::String { index } };
 
-    jam::String contents { dataArrayOpening };
+    jam::String contents { text::Tokens::dataArrayOpening };
     contents += arrayName;
-    contents += dataArrayBodyOpening;
+    contents += text::Tokens::dataArrayBodyOpening;
     contents += getHexText (payload);
-    contents += dataArrayClosing;
+    contents += text::Tokens::dataArrayClosing;
     contents += symbolName;
-    contents += resourcePointerCast;
+    contents += text::Tokens::resourcePointerCast;
     contents += arrayName;
-    contents += resourcePointerClosing;
+    contents += text::Tokens::resourcePointerClosing;
 
     return contents;
 }
 
-jam::String BinaryDataWriter::getHexText (const juce::MemoryBlock& data)
+jam::String BinaryDataWriter::getHexText (const jam::MemoryBlock& data)
 {
     static constexpr size_t hexEntryBytes { 10 };
     static constexpr size_t hexTokenBytes { 5 };
@@ -233,11 +253,11 @@ jam::String BinaryDataWriter::getHexText (const juce::MemoryBlock& data)
 
     for (size_t byteIndex { 0 }; byteIndex <= data.getSize(); ++byteIndex)
     {
-        const auto byte { byteIndex < data.getSize() ? static_cast<std::uint8_t> (data[byteIndex]) : nulByte };
+        const auto byte { byteIndex < data.getSize() ? static_cast<std::uint8_t> (data.at (byteIndex)) : nulByte };
         const auto highDigit { jam::Codec::Hex::lowerDigits.at (static_cast<size_t> ((byte >> jam::Codec::Hex::nibbleShift) & jam::Codec::Hex::nibbleMask)) };
         const auto lowDigit { jam::Codec::Hex::lowerDigits.at (static_cast<size_t> (byte & jam::Codec::Hex::nibbleMask)) };
-        const std::string_view prefixView { byteIndex % bytesPerLine == 0 ? linePrefix : spacePrefix };
-        const std::array<char, hexTokenBytes> hexToken { hexPrefix[0], hexPrefix[1], highDigit, lowDigit, commaText[0] };
+        const std::string_view prefixView { byteIndex % bytesPerLine == 0 ? text::Tokens::linePrefix : text::Tokens::spacePrefix };
+        const std::array<char, hexTokenBytes> hexToken { text::Tokens::hexPrefix.at (0), text::Tokens::hexPrefix.at (1), highDigit, lowDigit, text::Tokens::commaText.at (0) };
 
         stream.write (prefixView.data(), prefixView.size());
         stream.write (hexToken.data(), hexToken.size());
@@ -253,15 +273,15 @@ jam::String BinaryDataWriter::getLiteralList (const jam::Strings& values)
     for (int index { 0 }; index < values.size(); ++index)
         literals.add (jam::String::toLiteral (values.getView (index)));
 
-    return literals.joinIntoString (listSeparator);
+    return literals.joinIntoString (text::Tokens::listSeparator);
 }
 
-jam::String BinaryDataWriter::getSizeList (const std::vector<juce::MemoryBlock>& payloads)
+jam::String BinaryDataWriter::getSizeList (const jam::Array<jam::MemoryBlock>& payloads)
 {
     jam::Strings sizes;
 
     for (const auto& payload : payloads)
         sizes.add (jam::String { static_cast<int64_t> (payload.getSize()) });
 
-    return sizes.joinIntoString (listSeparator);
+    return sizes.joinIntoString (text::Tokens::listSeparator);
 }

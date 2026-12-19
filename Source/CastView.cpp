@@ -29,7 +29,7 @@ void CastView::paint (jam::Graphics& g)
     if (not isSpaceAvailable())
     {
         g.setColour (findColour (map::ColourId::headerViewTextColourId));
-        g.drawText (jam::String { text::Diagnostics::consoleTooSmall }, getLocalBounds(), juce::Justification::centred);
+        g.drawText (jam::String { text::Diagnostics::consoleTooSmall }, getLocalBounds(), jam::Justification::centred);
     }
     else if (const auto progress { static_cast<float> (jam::PropertyConvert::toDouble (getProperties().getProperty (Id::progress))) }; progress >= 0.0f)
     {
@@ -79,7 +79,7 @@ void CastView::focusGained (jam::Component::FocusChangeType)
         consoleView.grabKeyboardFocus();
 }
 
-void CastView::fileChanged (const juce::File& file, jam::File::Watcher::Event event)
+void CastView::fileChanged (const jam::File& file, jam::File::Watcher::Event event)
 {
     if (file.hasFileExtension (Extensions::md))
     {
@@ -94,24 +94,27 @@ bool CastView::isSpaceAvailable() const
            and getHeight() >= getStyle().getMetric<int> (Id::minRows);
 }
 
-juce::ApplicationCommandTarget* CastView::getNextCommandTarget()
+jam::CommandTarget* CastView::getNextCommandTarget()
 {
-    return findParentComponentOfClass<juce::ApplicationCommandTarget>();
+    return findParentComponentOfClass<jam::CommandTarget>();
 }
 
-void CastView::getAllCommands (juce::Array<juce::CommandID>& commands)
+jam::Array<jam::CommandID> CastView::getAllCommands() const
 {
+    jam::Array<jam::CommandID> commands {};
     jam::CommandManager::addCommands (commands, *commandIds);
+    return commands;
 }
 
-void CastView::getCommandInfo (juce::CommandID commandID, juce::ApplicationCommandInfo& result)
+jam::CommandInfo CastView::getCommandInfo (jam::CommandID commandID) const
 {
-    auto& castProcessor { static_cast<CastAppProcessor&> (processor) };
+    jam::CommandInfo result { commandID };
     jam::CommandManager::setInfo (result, jam::Strings::getView (commandIds->get (commandID)));
-    result.setActive (castProcessor.isCommandActive (commandID));
+    result.setActive (static_cast<CastAppProcessor&> (processor).isCommandActive (commandID));
+    return result;
 }
 
-bool CastView::perform (const InvocationInfo& info)
+bool CastView::perform (const jam::CommandTarget::InvocationInfo& info)
 {
     static_cast<CastAppProcessor&> (processor).perform (info.commandID);
     return true;
