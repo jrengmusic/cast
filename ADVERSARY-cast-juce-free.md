@@ -466,7 +466,7 @@ Documents:
 
 ### Discrepancies
 
-- `cli-version` holds the short commit hash `96a824c`. The signed binary was built from the working tree at that HEAD. After the commit, a new build fails this case until the baseline is recorded again.
+- `cli-version` held the short commit hash `96a824c`, so a build from a later commit failed this case. Resolved in `bd11864`: the harness replaces the commit of the binary under test with `<commit>` (`test/Source/Harness.cpp:102-119,402`), and the installed `b295858` binary passes 88 of 88.
 - `CastAppProcessor` keeps `bool hasStarted` for its first run. `jam_TerminalAppProcessor.h:17-80` has no hook for a view that is ready, and `CastAppProcessor` is its only subclass.
 - Violations in this session, each reported and corrected: a turn that ended with text only; doxygen blocks written before a Housekeeper run; the Engineer ran the self-build as a background command.
 

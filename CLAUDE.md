@@ -16,7 +16,7 @@
 
 **Previous Sprint:** Sprint 19 — cast Model, Processor and views on `jam::Model` ✅
 
-**Active Work:** Stage 3 Step 23 (application bundle blocks) and the Windows build are open (`jam/TODO-jam-clean-room-juce.md`). The `cli-version` baseline holds the commit hash `96a824c` and is recorded again with the next build. Open from the release-lane sprint (2026-10-05): the six archetype stubs (`archetype/{cli,app}/{project-info.md,cast/spell.md,cast/signing.md}`) are still to be restored after the `cast INIT.md <dir> --no-format` overwrite incident
+**Active Work:** Stage 3 Step 23 (application bundle blocks) and the Windows build are open (`jam/TODO-jam-clean-room-juce.md`). Open from the release-lane sprint (2026-10-05): the six archetype stubs (`archetype/{cli,app}/{project-info.md,cast/spell.md,cast/signing.md}`) are still to be restored after the `cast INIT.md <dir> --no-format` overwrite incident
 
 **Active ODE:** None
 

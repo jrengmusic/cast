@@ -142,7 +142,7 @@
 - Adversary audit: F1 to F91 resolved, except F19, F21 and F41 (rejected) and F10, F17 and F46 (partly resolved), each with its read in the Adversary Report.
 
 ### State for Continuation
-- `cli-version` holds the commit hash `96a824c`; after this commit, record the baseline again with the next build.
+- `cli-version` resolved after the log (`bd11864`): the harness replaces the commit of the binary under test with `<commit>`; the installed `b295858` binary and the Debug binary pass 88 of 88.
 - `CastAppProcessor` keeps `bool hasStarted`: `jam_TerminalAppProcessor.h:17-80` has no hook for a view that is ready.
 - Open in Stage 3: Step 23 (application bundle blocks) and the Windows build.
 
