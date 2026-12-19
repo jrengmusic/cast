@@ -99,11 +99,33 @@ static jam::String getTextWithoutBanners (std::string_view text)
     return result;
 }
 
+static jam::String getVersionLine (const jam::File& castBinary, bool shouldStripDebugBanners)
+{
+    static constexpr std::string_view versionFlag { "--version" };
+
+    jam::ChildProcess process;
+    [[maybe_unused]] const auto isStarted { process.start (jam::Strings { castBinary.getFullPathName(), versionFlag }, castBinary.getParentDirectory(), jam::Array<std::pair<jam::String, jam::String>> {}) };
+    EXPECT (isStarted);
+    const auto [outputBytes, errorBytes] = process.readAllProcessOutputs (jam::Span<const uint8_t> {});
+    process.waitForProcessToFinish (jam::ChildProcess::waitForever);
+    const auto outputText { shouldStripDebugBanners ? getTextWithoutBanners (outputBytes.getView()) : jam::String { outputBytes.getView() } };
+    const auto versionLine { outputText.upTo (std::string_view { "\n" }) };
+    EXPECT (versionLine.contains (static_cast<char> (Chars::openParen)));
+    return versionLine;
+}
+
+static jam::String getCommitTokenLine (const jam::String& versionLine)
+{
+    static constexpr std::string_view commitToken { "<commit>" };
+    return versionLine.upToLast (std::string_view { "(" }, true) + commitToken + static_cast<char> (Chars::closeParen);
+}
+
 Harness::Harness (const jam::File& castBinaryFile, const jam::File& testDirectoryFile, bool shouldRecord, bool shouldStripDebugBanners)
     : castBinary (castBinaryFile)
     , testDirectory (testDirectoryFile)
     , isRecordMode (shouldRecord)
     , isDebugBannerMode (shouldStripDebugBanners)
+    , versionLine (getVersionLine (castBinaryFile, shouldStripDebugBanners))
     , sessionDirectory (jam::File::getOrCreateDirectory (jam::File::getTempDirectory(), jam::String { sessionPrefix } + jam::String { jam::UUID {}.value }))
 {
 }
@@ -376,7 +398,8 @@ jam::String Harness::getNormalizedText (std::string_view text, const jam::File& 
     const jam::String withRoot { replaceRoot (text, workRoot, rootToken) };
     const jam::String withBin { replaceRoot (withRoot, sessionDirectory.getChildFile (binDirectoryName), binToken) };
     const jam::String withLog { replaceRoot (withBin, sessionDirectory.getChildFile (logDirectoryName), logToken) };
-    return replaceRoot (withLog, sessionDirectory.getChildFile (homeDirectoryName), homeToken);
+    const jam::String withHome { replaceRoot (withLog, sessionDirectory.getChildFile (homeDirectoryName), homeToken) };
+    return withHome.replace (versionLine, getCommitTokenLine (versionLine));
 }
 
 Harness::Entries Harness::getBaseline (const jam::File& directory, const jam::String& prefix) const

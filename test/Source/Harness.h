@@ -187,6 +187,8 @@ private:
     bool isRecordMode;
     /** @brief True when Debug banners are removed from stdout and stderr. */
     bool isDebugBannerMode;
+    /** @brief Version line of the binary under test; normalization replaces its commit with `<commit>`. */
+    jam::String versionLine;
     /** @brief Temporary directory of this run: stubs, logs, homes, stages and work roots. */
     jam::File sessionDirectory;
 };
