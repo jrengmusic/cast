@@ -756,6 +756,7 @@ set_target_properties(${PROJECT_NAME}_BinaryDataSource PROPERTIES
 target_compile_definitions(${PROJECT_NAME}_BinaryDataSource PRIVATE
     $<$<PLATFORM_ID:Windows>:_CONSOLE=1>
     ${CAST_COMPILE_DEFINITIONS}
+    JAM_DISABLE_VERSION_PRINTING=1
 )
 
 target_include_directories(${PROJECT_NAME}_BinaryDataSource PRIVATE ${CAST_INCLUDE_DIRECTORIES})
@@ -806,6 +807,7 @@ set_target_properties(${PROJECT_NAME}_HelpFrames PROPERTIES
 target_compile_definitions(${PROJECT_NAME}_HelpFrames PRIVATE
     $<$<PLATFORM_ID:Windows>:_CONSOLE=1>
     ${CAST_COMPILE_DEFINITIONS}
+    JAM_DISABLE_VERSION_PRINTING=1
 )
 
 target_include_directories(${PROJECT_NAME}_HelpFrames PRIVATE ${CAST_INCLUDE_DIRECTORIES})
@@ -834,6 +836,7 @@ foreach(CAST_HELP_FILE ${CAST_HELP_FILES})
         get_filename_component(CAST_DOCUMENT_NAME "${CAST_HELP_FILE}" NAME)
         get_filename_component(CAST_DOCUMENT_STEM "${CAST_HELP_FILE}" NAME_WLE)
         list(APPEND CAST_DOCUMENT_NAMES "${CAST_DOCUMENT_NAME}")
+        list(APPEND CAST_DOCUMENT_FILES "${CAST_HELP_FILE}")
         list(APPEND CAST_FRAME_FILES "${CAST_FRAME_DIRECTORY}/${CAST_DOCUMENT_STEM}${CAST_FRAME_EXTENSION}")
     endif()
 endforeach()

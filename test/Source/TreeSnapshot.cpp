@@ -150,7 +150,7 @@ static jam::MemoryBlock runTool (const jam::Strings& arguments, const jam::File&
 {
     jam::ChildProcess process;
     [[maybe_unused]] const auto isStarted { process.start (arguments, workingDirectory, jam::Array<std::pair<jam::String, jam::String>> {}) };
-    [[maybe_unused]] auto [outputBytes, errorBytes] = process.readAllProcessOutputs (jam::Span<const uint8_t> {});
+    [[maybe_unused]] auto [outputBytes, errorBytes] { process.readAllProcessOutputs (jam::Span<const uint8_t> {}) };
     process.waitForProcessToFinish (jam::ChildProcess::waitForever);
     EXPECT (isStarted and process.getExitCode() == 0);
     return std::move (outputBytes);
@@ -214,8 +214,8 @@ TreeSnapshot::ChangeType TreeSnapshot::getChangeType (const TreeSnapshot& after,
 
     if (isInBefore and isInAfter)
     {
-        const auto& [beforeKey, beforeFingerprint] = *beforeEntry;
-        const auto& [afterKey, afterFingerprint] = *afterEntry;
+        const auto& [beforeKey, beforeFingerprint] { *beforeEntry };
+        const auto& [afterKey, afterFingerprint] { *afterEntry };
         const bool isSameFile { beforeFingerprint == afterFingerprint or rootDirectory.getChildFile (relativePath).hasIdenticalContentTo (after.rootDirectory.getChildFile (relativePath)) };
         return isSameFile ? ChangeType::unchanged : ChangeType::modified;
     }
