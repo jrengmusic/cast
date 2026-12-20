@@ -179,8 +179,10 @@ function(jam_link_module_libraries CAST_MODULE CAST_MODULE_FRAMEWORKS CAST_MODUL
 endfunction()
 
 jam_link_module_libraries(jam_animation              ""                                                                                 ""                                                          ""       "")
-jam_link_module_libraries(jam_audio_devices          ""                                                                                 ""                                                          ""       "")
+jam_link_module_libraries(jam_audio_basics           "Accelerate"                                                                       ""                                                          ""       "")
+jam_link_module_libraries(jam_audio_devices          "CoreAudio, CoreMIDI, AudioToolbox, CoreFoundation"                                "ole32 winmm avrt ksuser dsound"                            ""       "../sdk/ASIO")
 jam_link_module_libraries(jam_audio_processors       "AudioToolbox, CoreAudio, CoreFoundation, CoreMIDI, Cocoa"                         "ole32 user32"                                              "dl"     "../sdk/CLAP ../sdk/VST2 ../sdk/VST3")
+jam_link_module_libraries(jam_audio_utils            ""                                                                                 ""                                                          ""       "")
 jam_link_module_libraries(jam_clap                   ""                                                                                 ""                                                          ""       "")
 jam_link_module_libraries(jam_core                   "CoreFoundation, CoreServices, IOKit, Security"                                    "advapi32 shell32 ole32 shlwapi version ws2_32 iphlpapi"    ""       "")
 jam_link_module_libraries(jam_cryptography           ""                                                                                 ""                                                          ""       "")
@@ -188,7 +190,7 @@ jam_link_module_libraries(jam_data_structures        ""                         
 jam_link_module_libraries(jam_debug                  ""                                                                                 ""                                                          ""       "")
 jam_link_module_libraries(jam_document               ""                                                                                 ""                                                          ""       "")
 jam_link_module_libraries(jam_js                     ""                                                                                 ""                                                          ""       "")
-jam_link_module_libraries(jam_dsp                    ""                                                                                 ""                                                          ""       "")
+jam_link_module_libraries(jam_dsp                    "Accelerate"                                                                       ""                                                          ""       "")
 jam_link_module_libraries(jam_events                 "CoreFoundation, CoreServices"                                                     "user32 ws2_32 shell32 ole32"                               ""       "")
 jam_link_module_libraries(jam_finder                 ""                                                                                 ""                                                          ""       "")
 jam_link_module_libraries(jam_fuzzy                  ""                                                                                 ""                                                          ""       "")
@@ -207,7 +209,7 @@ jam_link_module_libraries(jam_style                  ""                         
 jam_link_module_libraries(jam_syntax_tree            ""                                                                                 ""                                                          ""       "")
 jam_link_module_libraries(jam_terminal               ""                                                                                 ""                                                          ""       "")
 jam_link_module_libraries(jam_tui                    ""                                                                                 ""                                                          ""       "")
-jam_link_module_libraries(jam_vulkan                 "QuartzCore Metal IOSurface"                                                       "d3d11 dxgi dcomp"                                          "vulkan" "")
+jam_link_module_libraries(jam_vulkan                 "QuartzCore Metal IOSurface CoreVideo"                                             "d3d11 dxgi dcomp dwmapi"                                   "vulkan" "")
 jam_link_module_libraries(jam_web                    ""                                                                                 ""                                                          ""       ".")
 
 file(GLOB_RECURSE CAST_SOURCE_FILES CONFIGURE_DEPENDS

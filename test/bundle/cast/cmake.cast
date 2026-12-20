@@ -1,0 +1,66 @@
+```cmake
+cmake_minimum_required(VERSION :::minimumVersion:::)
+
+set(CMAKE_CXX_STANDARD :::cxxStandard:::)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON CACHE INTERNAL "")
+
+cmake_host_system_information(RESULT CAST_HOST_PROCESSOR QUERY OS_PLATFORM)
+
+set(CMAKE_OSX_DEPLOYMENT_TARGET :::deploymentTarget::: CACHE STRING "macOS deployment target")
+
+if(APPLE)
+    set(CMAKE_OSX_ARCHITECTURES ":::architecture:::" CACHE STRING "macOS architectures")
+elseif(WIN32)
+    set(CMAKE_MSVC_RUNTIME_LIBRARY :::msvcRuntime:::)
+endif()
+
+project(:::targetName:::
+    VERSION :::versionString:::
+    LANGUAGES C CXX
+    DESCRIPTION ":::projectDescription:::"
+)
+
+if(APPLE)
+    enable_language(OBJC OBJCXX)
+endif()
+
+set(CAST_USER_MODULE_PATH ":::userModulePath:::")
+
+:::[list]:::
+
+:::[list]:::
+
+:::module-libraries:::
+
+file(GLOB_RECURSE CAST_SOURCE_FILES CONFIGURE_DEPENDS
+:::[list]:::
+)
+
+:::gui-app:::
+target_sources(${PROJECT_NAME} PRIVATE ${CAST_SOURCE_FILES})
+target_include_directories(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source")
+
+target_compile_definitions(${PROJECT_NAME} PRIVATE $<$<CONFIG:Debug>:DEBUG=1> $<$<CONFIG:Debug>:_DEBUG=1>)
+
+:::app-header:::
+
+find_package(Threads REQUIRED)
+
+target_link_libraries(${PROJECT_NAME} PRIVATE
+:::[list]:::
+)
+```
+
+```glob-pattern
+:::path:::/*.:::extension:::
+```
+
+```link
+:::name:::
+```
+
+```value
+":::value:::"
+```

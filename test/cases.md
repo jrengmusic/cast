@@ -53,6 +53,7 @@
 | sync-synthetic | sync-clean | --sync src dst |  | 0 |
 | live-caroline | live | dev/caroline/cast/spell.md |  | 0 |
 | live-cast | live | dev/cast/cast/spell.md |  | 0 |
+| live-cast-bundle | live | dev/cast/test/bundle/cast/spell.md |  | 0 |
 | live-end | live | dev/end/cast/spell.md |  | 0 |
 | live-eve | live | dev/eve/cast/spell.md |  | 0 |
 | live-eve-cygwinpty | live | dev/eve/cygwinPTY/cast/spell.md |  | 1 |

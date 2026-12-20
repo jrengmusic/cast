@@ -82,7 +82,7 @@ Every field is a complete literal; nothing downstream derives, concatenates, or 
 | @user-module | jam_document          | jam_core                                                                                                  | Universal line break and reflow (UAX #14)                                                        |
 | @user-module | jam_markdown          | jam_core jam_document jam_web                                                                             | Clean-room native CommonMark + GFM markdown parsing and rendering                                |
 | @user-module | jam_graphics          | jam_core jam_data_structures jam_events jam_style                                                         | Graphics utilities, blur, shadows, colours, fonts, mesh                                          |
-| @user-module | jam_data_structures   | jam_core jam_events                                                                                       | ValueTree management and data model utilities — model, parameters                                |
+| @user-module | jam_data_structures   | jam_core jam_events                                                                                       | Properties tree, lock-free Parameters, and the Model over both                                   |
 | @user-module | jam_web               | jam_core                                                                                                  | HTML authored-subset and CSS Syntax Level 3 subset tokenizers and parsers                        |
 | @user-module | jam_style             | jam_core                                                                                                  | JAM Style — colour, font, icon and metric ids                                                    |
 | @user-module | jam_gui_basics        | jam_core jam_events jam_graphics jam_data_structures jam_style jam_document                               | GUI foundation — Component, Window, widgets and style                                            |
@@ -91,7 +91,8 @@ Every field is a complete literal; nothing downstream derives, concatenates, or 
 | @user-module | jam_syntax_tree       | jam_core                                                                                                  | Module header aggregating all jam_syntax_tree submodule includes.                                |
 | @user-module | jam_terminal          | jam_core jam_events jam_data_structures                                                                   | VT read-side engine, TTY, protocol vocabulary, keyboard encoding                                 |
 | @user-module | jam_tui               | jam_core jam_events jam_graphics jam_style jam_markdown jam_markdown_graphics jam_gui_basics jam_terminal | Terminal user interface components, painted through the terminal graphics context                |
-| @user-module | jam_audio_devices     | jam_core                                                                                                  | JAM Audio Device Abstractions                                                                    |
+| @user-module | jam_audio_basics      | jam_core                                                                                                  | Clean-room audio buffers, MIDI, decibels, and load measurement                                   |
+| @user-module | jam_audio_devices     | jam_core jam_events jam_data_structures jam_audio_basics                                                  | JAM Audio Device Abstractions                                                                    |
 
 ## source glob
 
@@ -219,89 +220,89 @@ Every field is a complete literal; nothing downstream derives, concatenates, or 
 
 ## release
 
-+-------------------------+--------------------------------+----------------+--------+------------------------------------------+
-| name                    | mac                            | win            | stage  | description                              |
-+=========================+================================+================+========+==========================================+
-| shadow                  | -Wno-shadow                    | /wd4456        |        | Lambda captures / declarations mayshadow |
-|                         |                                |                |        |  intentionally                           |
-+-------------------------+--------------------------------+----------------+--------+------------------------------------------+
-| unusedParameter         | -Wno-unused-parameter          | /wd4100        |        | Debug/template code may not use          |
-|                         |                                |                |        |  allparameters                           |
-+-------------------------+--------------------------------+----------------+--------+------------------------------------------+
-| floatEqual              | -Wno-float-equal               |                |        | DSP exact float comparisons for          |
-|                         |                                |                |        |  bypassdetection                         |
-+-------------------------+--------------------------------+----------------+--------+------------------------------------------+
-| signConversion          | -Wno-sign-conversion           |                |        | Array indexing, safe in this context     |
-+-------------------------+--------------------------------+----------------+--------+------------------------------------------+
-| switchEnum              | -Wno-switch-enum               |                |        | Not every filter type needs every        |
-|                         |                                |                |        |  casehandled                             |
-+-------------------------+--------------------------------+----------------+--------+------------------------------------------+
-| floatToDoubleConversion | -Wno-implicit-float-conversion | /wd4244        |        | DSP double/float conversions             |
-+-------------------------+--------------------------------+----------------+--------+------------------------------------------+
-| permissiveMinus         |                                | /permissive-   |        | Standards conformance matching clang —   |
-|                         |                                |                |        | Function::Map identity-cast              |
-|                         |                                |                |        |  deductionneeds it                       |
-+-------------------------+--------------------------------+----------------+--------+------------------------------------------+
-| rvalueCast              |                                | /Zc:rvalueCast |        | Off by default, not implied by /         |
-|                         |                                |                |        | permissive- — needed for correct         |
-|                         |                                |                |        |  Tdeduction                              |
-+-------------------------+--------------------------------+----------------+--------+------------------------------------------+
-| warningLevel4           |                                | /W4            |        | Warning level 4                          |
-+-------------------------+--------------------------------+----------------+--------+------------------------------------------+
-| fullPathInPdb           |                                | /FC            |        | Full path in PDB, required for           |
-|                         |                                |                |        |  debuggersource-line resolution          |
-+-------------------------+--------------------------------+----------------+--------+------------------------------------------+
-| optimization            | -O3                            | /O2            |        | Full optimization                        |
-+-------------------------+--------------------------------+----------------+--------+------------------------------------------+
-| linkTimeOptimization    | -flto=thin                     | /GL            |        | Link-time optimization codegen           |
-+-------------------------+--------------------------------+----------------+--------+------------------------------------------+
-| linkTimeCodegen         |                                | /LTCG          | linker | MSVC whole-program link-time codegen     |
-+-------------------------+--------------------------------+----------------+--------+------------------------------------------+
-| deadCodeStripping       | -dead_strip                    | /OPT:REF       | linker | Strip unreferenced functions and data    |
-+-------------------------+--------------------------------+----------------+--------+------------------------------------------+
-| deadDylibStripping      | -Wl,-dead_strip_dylibs         |                | linker | Drop the libraries that no live code     |
-|                         |                                |                |        |  references.                             |
-+-------------------------+--------------------------------+----------------+--------+------------------------------------------+
-| exportedSymbols         | -Wl,-exported_symbol,_main     |                | linker | Export the entry point only.             |
-+-------------------------+--------------------------------+----------------+--------+------------------------------------------+
-| identicalCodeFolding    |                                | /OPT:ICF       | linker | Fold identical COMDATs                   |
-+-------------------------+--------------------------------+----------------+--------+------------------------------------------+
++-------------------------+--------------------------------+----------------+--------+-----------------------------------------+
+| name                    | mac                            | win            | stage  | description                             |
++=========================+================================+================+========+=========================================+
+| shadow                  | -Wno-shadow                    | /wd4456        |        | Lambda captures / declarations may      |
+|                         |                                |                |        |  shadow intentionally                   |
++-------------------------+--------------------------------+----------------+--------+-----------------------------------------+
+| unusedParameter         | -Wno-unused-parameter          | /wd4100        |        | Debug/template code may not use all     |
+|                         |                                |                |        |  parameters                             |
++-------------------------+--------------------------------+----------------+--------+-----------------------------------------+
+| floatEqual              | -Wno-float-equal               |                |        | DSP exact float comparisons for bypass  |
+|                         |                                |                |        |  detection                              |
++-------------------------+--------------------------------+----------------+--------+-----------------------------------------+
+| signConversion          | -Wno-sign-conversion           |                |        | Array indexing, safe in this context    |
++-------------------------+--------------------------------+----------------+--------+-----------------------------------------+
+| switchEnum              | -Wno-switch-enum               |                |        | Not every filter type needs every case  |
+|                         |                                |                |        |  handled                                |
++-------------------------+--------------------------------+----------------+--------+-----------------------------------------+
+| floatToDoubleConversion | -Wno-implicit-float-conversion | /wd4244        |        | DSP double/float conversions            |
++-------------------------+--------------------------------+----------------+--------+-----------------------------------------+
+| permissiveMinus         |                                | /permissive-   |        | Standards conformance matching clang —  |
+|                         |                                |                |        | Function::Map identity-cast deduction   |
+|                         |                                |                |        |  needs it                               |
++-------------------------+--------------------------------+----------------+--------+-----------------------------------------+
+| rvalueCast              |                                | /Zc:rvalueCast |        | Off by default, not implied by /        |
+|                         |                                |                |        | permissive- — needed for correct T      |
+|                         |                                |                |        |  deduction                              |
++-------------------------+--------------------------------+----------------+--------+-----------------------------------------+
+| warningLevel4           |                                | /W4            |        | Warning level 4                         |
++-------------------------+--------------------------------+----------------+--------+-----------------------------------------+
+| fullPathInPdb           |                                | /FC            |        | Full path in PDB, required for debugger |
+|                         |                                |                |        |  source-line resolution                 |
++-------------------------+--------------------------------+----------------+--------+-----------------------------------------+
+| optimization            | -O3                            | /O2            |        | Full optimization                       |
++-------------------------+--------------------------------+----------------+--------+-----------------------------------------+
+| linkTimeOptimization    | -flto=thin                     | /GL            |        | Link-time optimization codegen          |
++-------------------------+--------------------------------+----------------+--------+-----------------------------------------+
+| linkTimeCodegen         |                                | /LTCG          | linker | MSVC whole-program link-time codegen    |
++-------------------------+--------------------------------+----------------+--------+-----------------------------------------+
+| deadCodeStripping       | -dead_strip                    | /OPT:REF       | linker | Strip unreferenced functions and data   |
++-------------------------+--------------------------------+----------------+--------+-----------------------------------------+
+| deadDylibStripping      | -Wl,-dead_strip_dylibs         |                | linker | Drop the libraries that no live code    |
+|                         |                                |                |        |  references.                            |
++-------------------------+--------------------------------+----------------+--------+-----------------------------------------+
+| exportedSymbols         | -Wl,-exported_symbol,_main     |                | linker | Export the entry point only.            |
++-------------------------+--------------------------------+----------------+--------+-----------------------------------------+
+| identicalCodeFolding    |                                | /OPT:ICF       | linker | Fold identical COMDATs                  |
++-------------------------+--------------------------------+----------------+--------+-----------------------------------------+
 
 ## debug
 
-+-------------------------+--------------------------------+----------------+-------+------------------------------------------+
-| name                    | mac                            | win            | stage | description                              |
-+=========================+================================+================+=======+==========================================+
-| shadow                  | -Wno-shadow                    | /wd4456        |       | Lambda captures / declarations mayshadow |
-|                         |                                |                |       |  intentionally                           |
-+-------------------------+--------------------------------+----------------+-------+------------------------------------------+
-| unusedParameter         | -Wno-unused-parameter          | /wd4100        |       | Debug/template code may not use          |
-|                         |                                |                |       |  allparameters                           |
-+-------------------------+--------------------------------+----------------+-------+------------------------------------------+
-| floatEqual              | -Wno-float-equal               |                |       | DSP exact float comparisons for          |
-|                         |                                |                |       |  bypassdetection                         |
-+-------------------------+--------------------------------+----------------+-------+------------------------------------------+
-| signConversion          | -Wno-sign-conversion           |                |       | Array indexing, safe in this context     |
-+-------------------------+--------------------------------+----------------+-------+------------------------------------------+
-| switchEnum              | -Wno-switch-enum               |                |       | Not every filter type needs every        |
-|                         |                                |                |       |  casehandled                             |
-+-------------------------+--------------------------------+----------------+-------+------------------------------------------+
-| floatToDoubleConversion | -Wno-implicit-float-conversion | /wd4244        |       | DSP double/float conversions             |
-+-------------------------+--------------------------------+----------------+-------+------------------------------------------+
-| permissiveMinus         |                                | /permissive-   |       | Standards conformance matching clang —   |
-|                         |                                |                |       | Function::Map identity-cast              |
-|                         |                                |                |       |  deductionneeds it                       |
-+-------------------------+--------------------------------+----------------+-------+------------------------------------------+
-| rvalueCast              |                                | /Zc:rvalueCast |       | Off by default, not implied by /         |
-|                         |                                |                |       | permissive- — needed for correct         |
-|                         |                                |                |       |  Tdeduction                              |
-+-------------------------+--------------------------------+----------------+-------+------------------------------------------+
-| warningLevel4           |                                | /W4            |       | Warning level 4                          |
-+-------------------------+--------------------------------+----------------+-------+------------------------------------------+
-| fullPathInPdb           |                                | /FC            |       | Full path in PDB, required for           |
-|                         |                                |                |       |  debuggersource-line resolution          |
-+-------------------------+--------------------------------+----------------+-------+------------------------------------------+
-| optimization            | -O0                            | /Od            |       | No optimization                          |
-+-------------------------+--------------------------------+----------------+-------+------------------------------------------+
-| debugSymbols            | -g                             | /Zi            |       | Debug symbols                            |
-+-------------------------+--------------------------------+----------------+-------+------------------------------------------+
++-------------------------+--------------------------------+----------------+-------+-----------------------------------------+
+| name                    | mac                            | win            | stage | description                             |
++=========================+================================+================+=======+=========================================+
+| shadow                  | -Wno-shadow                    | /wd4456        |       | Lambda captures / declarations may      |
+|                         |                                |                |       |  shadow intentionally                   |
++-------------------------+--------------------------------+----------------+-------+-----------------------------------------+
+| unusedParameter         | -Wno-unused-parameter          | /wd4100        |       | Debug/template code may not use all     |
+|                         |                                |                |       |  parameters                             |
++-------------------------+--------------------------------+----------------+-------+-----------------------------------------+
+| floatEqual              | -Wno-float-equal               |                |       | DSP exact float comparisons for bypass  |
+|                         |                                |                |       |  detection                              |
++-------------------------+--------------------------------+----------------+-------+-----------------------------------------+
+| signConversion          | -Wno-sign-conversion           |                |       | Array indexing, safe in this context    |
++-------------------------+--------------------------------+----------------+-------+-----------------------------------------+
+| switchEnum              | -Wno-switch-enum               |                |       | Not every filter type needs every case  |
+|                         |                                |                |       |  handled                                |
++-------------------------+--------------------------------+----------------+-------+-----------------------------------------+
+| floatToDoubleConversion | -Wno-implicit-float-conversion | /wd4244        |       | DSP double/float conversions            |
++-------------------------+--------------------------------+----------------+-------+-----------------------------------------+
+| permissiveMinus         |                                | /permissive-   |       | Standards conformance matching clang —  |
+|                         |                                |                |       | Function::Map identity-cast deduction   |
+|                         |                                |                |       |  needs it                               |
++-------------------------+--------------------------------+----------------+-------+-----------------------------------------+
+| rvalueCast              |                                | /Zc:rvalueCast |       | Off by default, not implied by /        |
+|                         |                                |                |       | permissive- — needed for correct T      |
+|                         |                                |                |       |  deduction                              |
++-------------------------+--------------------------------+----------------+-------+-----------------------------------------+
+| warningLevel4           |                                | /W4            |       | Warning level 4                         |
++-------------------------+--------------------------------+----------------+-------+-----------------------------------------+
+| fullPathInPdb           |                                | /FC            |       | Full path in PDB, required for debugger |
+|                         |                                |                |       |  source-line resolution                 |
++-------------------------+--------------------------------+----------------+-------+-----------------------------------------+
+| optimization            | -O0                            | /Od            |       | No optimization                         |
++-------------------------+--------------------------------+----------------+-------+-----------------------------------------+
+| debugSymbols            | -g                             | /Zi            |       | Debug symbols                           |
++-------------------------+--------------------------------+----------------+-------+-----------------------------------------+
