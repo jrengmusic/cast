@@ -15,9 +15,9 @@ CastView::CastView (CastAppProcessor& processorToUse)
     watchDirectory (CastModel::getConfigFile ({}));
 
     consoleView.setMode (map::EditorMode::reader);
-    consolePane.setTopLeftLabel (jam::Strings::getView (jam::PropertyConvert::toString (getProperties().getProperty (Id::projectName))));
-    consolePane.setTopRightLabel (jam::Strings::getView (jam::PropertyConvert::toString (getProperties().getProperty (Id::status))));
-    consolePane.setBottomLabel (jam::Strings::getView (jam::PropertyConvert::toString (getProperties().getProperty (Id::footer))));
+    events.get (Id::projectName);
+    events.get (Id::status);
+    events.get (Id::footer);
     consolePane.addAndMakeVisible (consoleView);
     addAndMakeVisible (consolePane);
 }
@@ -79,7 +79,7 @@ void CastView::focusGained (jam::Component::FocusChangeType)
         consoleView.grabKeyboardFocus();
 }
 
-void CastView::fileChanged (const jam::File& file, jam::File::Watcher::Event event)
+void CastView::fileChanged (const jam::File& file, jam::FileWatcher::Event event)
 {
     if (file.hasFileExtension (Extensions::md))
     {

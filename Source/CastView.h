@@ -48,7 +48,7 @@ public:
      * @param file   Changed file path.
      * @param event  Filesystem watcher event type.
      */
-    void fileChanged (const jam::File& file, jam::File::Watcher::Event event) override;
+    void fileChanged (const jam::File& file, jam::FileWatcher::Event event) override;
 
     /** @brief Returns the parent command target in the component hierarchy. */
     jam::CommandTarget* getNextCommandTarget() override;
