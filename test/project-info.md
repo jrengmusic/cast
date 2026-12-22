@@ -5,7 +5,7 @@
 | alias        | symbol                                |
 | ------------ | ------------------------------------- |
 | @char        | const char* const                     |
-| @user-module | ${CMAKE_CURRENT_SOURCE_DIR}/../../jam |
+| @module-path | ${CMAKE_CURRENT_SOURCE_DIR}/../../jam |
 | @source      | ${CMAKE_CURRENT_SOURCE_DIR}/Source    |
 
 ## project info
@@ -31,16 +31,16 @@
 | deploymentTarget   | 11.0                                    | Minimum macOS deployment target |
 | architecture       | ${CAST_HOST_PROCESSOR}                  | macOS architectures             |
 | msvcRuntime        | `MultiThreaded$<$<CONFIG:Debug>:Debug>` | MSVC runtime library            |
-| userModulePath     | @user-module                            | User module root                |
+| modulePath         | @module-path                            | User module root                |
 
 ## modules
 
 | root         | name         | dependencies                  | description                                                               |
 | ------------ | ------------ | ----------------------------- | ------------------------------------------------------------------------- |
-| @user-module | jam_core     | Threads::Threads              | JAM Core                                                                  |
-| @user-module | jam_document | jam_core                      | Universal line break and reflow (UAX #14)                                 |
-| @user-module | jam_web      | jam_core                      | HTML authored-subset and CSS Syntax Level 3 subset tokenizers and parsers |
-| @user-module | jam_markdown | jam_core jam_document jam_web | Clean-room native CommonMark + GFM markdown parsing and rendering         |
+| @module-path | jam_core     | Threads::Threads              | JAM Core                                                                  |
+| @module-path | jam_document | jam_core                      | Universal line break and reflow (UAX #14)                                 |
+| @module-path | jam_web      | jam_core                      | HTML authored-subset and CSS Syntax Level 3 subset tokenizers and parsers |
+| @module-path | jam_markdown | jam_core jam_document jam_web | Clean-room native CommonMark + GFM markdown parsing and rendering         |
 
 ## source glob
 

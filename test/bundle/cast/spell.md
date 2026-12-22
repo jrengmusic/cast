@@ -47,6 +47,8 @@
 |                                                   |           | - module-libraries: @jam:module-libraries |                  |
 | - [list]: @modules:library                        |           | - [list]: @jam:module-library             |                  |
 |                                                   |           | - gui-app: @jam:gui-app                   |                  |
+|                                                   |           | - bundle: @jam:bundle                     |                  |
+|                                                   |           | - target: ${PROJECT_NAME}                 |                  |
 | - [list]: @project-info:icons                     |           | - [list]: @cmake:value                    |                  |
 |                                                   |           | - app-header: @jam:framework-header       |                  |
 |                                                   |           | - target: ${PROJECT_NAME}                 |                  |

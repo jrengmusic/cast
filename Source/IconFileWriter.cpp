@@ -214,7 +214,7 @@ jam::MemoryBlock IconFileWriter::getIcns (const jam::Array<jam::Image>& images)
         const auto scaled { getScaledImage (images, chunkSize) };
 
         if (scaled.isValid())
-            pngs.add (jam::ImageLoader::encodePng (scaled));
+            pngs.add (jam::encodePng (scaled));
     }
 
     size_t totalSize { chunkHeaderBytes };
@@ -256,7 +256,7 @@ jam::MemoryBlock IconFileWriter::getIco (const jam::Array<jam::Image>& images)
             scaledImages.add (scaled);
 
             if (scaled.getWidth() == icoPngWidth)
-                largePng = jam::ImageLoader::encodePng (scaled);
+                largePng = jam::encodePng (scaled);
         }
     }
 

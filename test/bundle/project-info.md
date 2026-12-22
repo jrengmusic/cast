@@ -5,7 +5,7 @@
 | alias             | symbol                                   |
 | ----------------- | ---------------------------------------- |
 | @char             | const char* const                        |
-| @user-module      | ${CMAKE_CURRENT_SOURCE_DIR}/../../../jam |
+| @module-path      | ${CMAKE_CURRENT_SOURCE_DIR}/../../../jam |
 | @source           | ${CMAKE_CURRENT_SOURCE_DIR}/Source       |
 | @productName      | END                                      |
 | @versionString    | 0.0.1                                    |
@@ -37,7 +37,7 @@
 | deploymentTarget   | 11.0                                     | Minimum macOS deployment target |
 | architecture       | ${CAST_HOST_PROCESSOR}                   | macOS architectures             |
 | msvcRuntime        | `MultiThreaded$<$<CONFIG:Debug>:Debug>`  | MSVC runtime library            |
-| userModulePath     | @user-module                             | User module root                |
+| modulePath         | @module-path                             | User module root                |
 | fileVersion        | 0,0,1,0                                  | Windows resource file version   |
 | winIconFile        | icon.ico                                 | Windows icon filename           |
 | plistFile          | ${CMAKE_CURRENT_SOURCE_DIR}/Info.plist   | macOS Info.plist path           |
@@ -96,8 +96,8 @@
 
 | root         | name       | dependencies     | description |
 | ------------ | ---------- | ---------------- | ----------- |
-| @user-module | jam_core   | Threads::Threads | JAM Core    |
-| @user-module | jam_events | jam_core         | JAM Events  |
+| @module-path | jam_core   | Threads::Threads | JAM Core    |
+| @module-path | jam_events | jam_core         | JAM Events  |
 
 ## source glob
 
