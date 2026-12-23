@@ -58,8 +58,6 @@
 |                                                   |           | - [list]: @code:property                  |                  |
 | - [list]: @project-info:property list:type=bool   |           | - [list]: @code:entitlement               |                  |
 |                                                   |           | - documentTypes: @code:document-types     |                  |
-|                                                   |           | - documentType: @code:document-type       |                  |
-|                                                   |           | - extensions: @code:document-extensions   |                  |
 | - [list]: @project-info:document extensions       |           | - [list]: @code:document-extension        |                  |
 | - [list]: @project-info:document type             |           | - [list]: @code:property                  |                  |
 +---------------------------------------------------+-----------+-------------------------------------------+------------------+
