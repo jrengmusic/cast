@@ -111,6 +111,49 @@
 
 ## SPRINT HISTORY
 
+## Sprint 23: `cast --format` Keeps the Authored Hard Break and Never Adds a Backslash ✅
+
+**Date:** 2026-12-23
+**Duration:** one session
+**Scope:** the hard break form in `cast --format`. ARCHITECT added two wrap bugs to the scope: a newline inserted where the text has no space, and a setext heading of more than one line. The code is in `jam_markdown`. See `jam` Sprint 223.
+
+### Agents Participated
+- CONDUCTOR: wrote `PLAN-markdown-hard-break.md`, validated each change, resolved the audit findings, wrote the doxygen, ran the conformance checks, logged the sprint.
+- Engineer: implemented the plan steps and the audit fixes.
+- Auditor: one pre-plan review and two post-code slices (parser and writer).
+- Housekeeper (`caroline`): doxygen drafts, git evidence and git operations.
+- Instrumentalist (`caroline`): Debug builds.
+
+### Files Modified (3, 2 new folders, plus this log)
+- `SPEC.md:400-404` — the rules for the hard break, the wrap point and the setext heading.
+- `test/cases.md`, `test/fixtures/format-hard-break/`, `test/baseline/format-hard-break/` — the new case `format-hard-break`.
+- `Source/generated/Text.h` — generated. It was modified before this sprint and is in the same commit.
+- `PLAN-markdown-hard-break.md` — deleted. Its objective is complete.
+
+### Alignment Check
+- [x] BLESSED principles followed
+- [x] NAMES.md adhered
+- [x] MANIFESTO.md principles applied
+
+### Problems Solved
+- **Added backslashes.** The formatter changed each hard break to a backslash. A break of two or more spaces is now written with exactly two spaces. An authored backslash stays. The formatter does not remove the backslashes that earlier versions added.
+- **Conformance.** The checks ran on the installed release of 17:47. The suite gives 72 of 90, and `format-hard-break` passes. The 18 failures are all in the set of 19 that failed with the earlier release. `live-jam` passes now.
+- **Same tree, two releases.** On one frozen copy of the projects, the only generated file that differs from the earlier release is `jam/modules.md`, in line wraps only.
+- **Fixpoint and width law.** Each Markdown file of all projects under `dev` and of `~/.carol`, except dependency, build and baseline folders, was formatted again and at a second width. No file breaks the law. The files that `cast` refuses hold malformed tables.
+
+### State for Continuation
+- **Changed reading.** A line such as `**Label:** text` directly below a list item or a quote now continues that block, as CommonMark requires. In `eve/PLAN-Grand-Scheme.md` the `**[AMENDED 2026-10-30]**` paragraph joins the bullet above it. A blank line before the paragraph keeps it apart.
+- The baselines of 15 `live-*` cases and `lane-debug` are older than the projects that they compare. `pack-dmg` and `pack-dmg-layout` differ in `stdout`. The cause is not proven, and an older release fails them too.
+- The first line of a task item can pass the wrap width by the four columns of `[ ] `.
+- Open from Sprint 21: Step 23 (application bundle blocks) and the Windows build.
+
+### Debts Paid
+- None
+
+### Debts Deferred
+- None
+
+---
 ## Sprint 22: Nested `cast` Console — One Banner, No Added Blank Lines, Hierarchy Lines Without Colour Bleed ✅
 
 **Date:** 2026-12-23

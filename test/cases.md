@@ -8,6 +8,7 @@
 | cli-manifest-missing |  | nofile.md |  | 1 |
 | format-file | format-basic | --format t.md |  | 0 |
 | format-line-wrap | format-paragraph | --format --line-wrap 40 para.md |  | 0 |
+| format-hard-break | format-hard-break | --format --line-wrap 40 breaks.md |  | 0 |
 | format-line-wrap-zero | format-paragraph | --format --line-wrap 0 para.md |  | 1 |
 | format-in-place-file | format-paragraph | --format -i para.md |  | 0 |
 | format-unknown-flag | format-paragraph | --format -x para.md |  | 1 |

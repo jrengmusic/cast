@@ -397,6 +397,12 @@ stands whole on its own line, never cut. A paragraph never breaks inside a backt
 inline depth: a line ending inside a span reads as a space, thus the span stands whole like a token.
 No wrapped line starts a block. The format stays a fixpoint under every rule.
 
+A hard break in a paragraph keeps the form that the author wrote. A line that ends in two or more
+spaces, with another line of the same paragraph after it, is written with exactly two spaces. A line
+that ends in a backslash keeps the backslash. The formatter never adds a backslash to mark a line
+break. A paragraph wraps only where a newline reads back as the text that it replaces, thus a
+hyphenated word stays whole. A setext heading of more than one line keeps the setext form.
+
 ### 3.4 Metadata Block
 
 A metadata block is the pandoc `yaml_metadata_block` extension. The reader finds it by these rules:
