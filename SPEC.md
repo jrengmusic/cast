@@ -129,7 +129,10 @@ cast --help
   TUI exits `0` automatically only when `close when finished` is `true` in `settings.md` (default
   `false`); otherwise it stays open until explicit quit (`q` / `Ctrl+C`). When piped, redirected, or
   launched with `CAST_HEADLESS` set, the run stays headless CLI and sets `CAST_HEADLESS=1` for child
-  invocations.
+  invocations. Each headless run gives its child processes `CAST_DEPTH` = its own depth + 1 and
+  `CAST_COLS` = the columns that remain beside its tree guide. The rule is the same at each level, so
+  the nesting has no limit. The framework banner of a project build prints only when `CAST_DEPTH` is
+  unset, `0` or `1`.
 - `--sync`: no manifest. Synchronises two framework roots (§2.2); a `--sync` line
   without exactly two roots is fatal (§10.1).
 - `--pack`: no manifest. The run packs one archive (§6.12) and follows §6.12 alone. The build system

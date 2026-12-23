@@ -254,7 +254,8 @@ void CastAppProcessor::runNextRow()
         if (winsize.isValid())
             Toolchain::setCols (winsize.cols);
 
-        console.run (program, flag, workingDirectory);
+        const auto flagText { Toolchain::getFlagText (Toolchain::getToolchainArguments (program, flag)) };
+        console.run (program, flagText, workingDirectory);
     }
 }
 

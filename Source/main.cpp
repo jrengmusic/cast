@@ -26,14 +26,18 @@ static void printBanner()
 }
 
 /**
- * @brief Prints @p message to stderr, prefixed with the project name and
- *        the diagnostic separator.
+ * @brief Prints an error of this run to stderr.
  *
- * @param message The diagnostic text to print.
+ * The line does not pass Toolchain::runProcess(), so it gets its tree guide here.
+ * Without the guide, the error of a nested run would look like an error of the
+ * parent. The project name tells the error apart from the output of the tools that
+ * the run starts.
+ *
+ * @param message The error text.
  */
 static void printError (const jam::String& message)
 {
-    fprintf (stderr, "%s%s\n", Toolchain::getTreeGuide (Toolchain::getDepth() > 0 ? 1 : 0).c_str(), (jam::String { ProjectInfo::projectName } + Id::diagnosticSeparator + message).c_str());
+    fprintf (stderr, "%s%s\n", Toolchain::getTreeGuide (Toolchain::getDepth()).c_str(), (jam::String { ProjectInfo::projectName } + Id::diagnosticSeparator + message).c_str());
 }
 
 static constexpr int flagArgIndex { 0 };///< arguments' own index for a flag authored as the first argument.
@@ -495,14 +499,18 @@ static void writeVersion()
 }
 
 /**
- * @brief Prints `cast: done` to stdout when stdout is a terminal.
+ * @brief Prints the end of a successful run for a person who waits at a terminal.
+ *
+ * A pipe or a file gets no line, because a script reads the exit code and the output
+ * must hold only the result. The line gets its tree guide here, for the same reason
+ * as in printError().
  */
 static void printDone()
 {
     if (CastApplication::isTerminalOutput())
     {
         const auto doneLine { jam::String { ProjectInfo::projectName } + Id::diagnosticSeparator + text::Diagnostics::done };
-        printf ("%s%s\n", Toolchain::getTreeGuide (Toolchain::getDepth() > 0 ? 1 : 0).c_str(), doneLine.c_str());
+        printf ("%s%s\n", Toolchain::getTreeGuide (Toolchain::getDepth()).c_str(), doneLine.c_str());
     }
 }
 

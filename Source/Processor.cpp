@@ -137,23 +137,17 @@ std::pair<jam::Result, jam::String> Processor::getText (const JsonWriter& tables
 jam::Result Processor::run (const jam::String& toolchainArgument)
 {
     const auto depth { Toolchain::getDepth() };
-    const auto guideDepth { depth > 0 ? 1 : 0 };
 
-    Toolchain::setDepth (1);
-    Toolchain::setHeadless();
-
-    const auto result { applyToolchainRows (toolchainArgument, [guideDepth] (const jam::String& command, const jam::String& flag, const jam::File& workingDirectory)
+    return applyToolchainRows (toolchainArgument, [depth] (const jam::String& command, const jam::String& flag, const jam::File& workingDirectory)
     {
         const auto arguments (Toolchain::getToolchainArguments (command, flag));
         const auto diagnosticLine { flag.isNotEmpty() ? command + static_cast<char> (Chars::space) + flag : command };
-        const auto echoLine { Toolchain::getEchoLine (guideDepth, diagnosticLine) + static_cast<char> (Chars::newline) };
+        const auto echoLine { Toolchain::getEchoLine (depth, diagnosticLine) + static_cast<char> (Chars::newline) };
 
         fwrite (echoLine.data(), sizeof (char), echoLine.size(), stdout);
         fflush (stdout);
-        return Toolchain::runProcess (arguments, workingDirectory, diagnosticLine, guideDepth);
-    }) };
-    Toolchain::setDepth (depth);
-    return result;
+        return Toolchain::runProcess (arguments, workingDirectory, diagnosticLine, depth);
+    });
 }
 
 jam::Strings Processor::getOrigins() const

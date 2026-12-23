@@ -111,6 +111,50 @@
 
 ## SPRINT HISTORY
 
+## Sprint 22: Nested `cast` Console — One Banner, No Added Blank Lines, Hierarchy Lines Without Colour Bleed ✅
+
+**Date:** 2026-12-23
+**Duration:** one session
+**Scope:** the console output of a `cast` run inside another `cast` run, at any depth. `jam` Sprint 222 holds the banner, console document and terminal row changes.
+
+### Agents Participated
+- CONDUCTOR: traced the nested run, validated each change, resolved the audit findings, wrote the doxygen and the `SPEC.md` rules, logged the sprint.
+- Engineer: implemented the run environment, the tree guide and the audit fixes.
+- Auditor: one slice, 10 findings and one naming item. All are fixed.
+- Instrumentalist (`caroline`): Debug builds and the three-level nested run.
+
+### Files Modified (9 plus this log)
+- `Source/Toolchain.{h,cpp}` — `runProcess` gives each child its own `CAST_DEPTH`, `CAST_COLS` and `CAST_HEADLESS` through the environment of the terminal. `writeChunk` writes the guide at a line start only and moves no cursor. `getTreeGuide` gives one unit, because each parent adds its own. `getFlagText` is new: it quotes only an empty argument and an argument with a space. The doxygen is rewritten.
+- `Source/Processor.{h,cpp}` — `run` uses the real depth and does not change the process environment.
+- `Source/CastAppProcessor.cpp:257-258` — the console view receives the flag text from `Toolchain::getFlagText`.
+- `Source/main.cpp` — `printError` and `printDone` write the guide of the real depth.
+- `cast/text.md` — the row `cursorHorizontalStart` is deleted. Nothing uses it.
+- `SPEC.md:132` — the rules for nested depth, columns and the banner.
+- `CMakeLists.txt` — generated.
+
+### Alignment Check
+- [x] BLESSED principles followed
+- [x] NAMES.md adhered
+- [x] MANIFESTO.md principles applied
+- [ ] The nested run was checked before the audit fixes and outside nvim. The conformance suite was not run in this sprint.
+
+### Problems Solved
+- **The banner printed two times.** A child did not know that it was a child. Each level now receives its depth, and the banner prints only in the outermost build, at any number of levels.
+- **Blank lines in nvim.** Each level wrote a cursor move for its line start, and each level counted the width of the full tree. A line then wrapped. Each child now receives the columns that remain after the guide of its parent.
+- **Red hierarchy line.** A row of the banner kept its colour open, so the guide of the next row was red. Each banner row now resets the colour.
+- **Checks.** The Debug build gives no error and no warning, after the audit fixes and after the doxygen. Three nested levels print the banner one time, one line end for each line, and a colour reset on each row.
+
+### State for Continuation
+- The installed `~/.local/bin/cast` is the build of 2026-12-20. It does not hold these fixes. The default toolchain signs, installs and uploads to the GitHub release, so ARCHITECT runs it.
+- Open from Sprint 21: Step 23 (application bundle blocks) and the Windows build.
+
+### Debts Paid
+- None
+
+### Debts Deferred
+- None
+
+---
 ## Sprint 21: cast Free From JUCE — Stage 3 Parts A to E, `cast --icon`, Adversary Audit F1 to F91 ✅
 
 **Date:** 2026-12-19

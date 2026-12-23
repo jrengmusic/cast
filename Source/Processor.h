@@ -128,21 +128,25 @@ struct Processor
 
 private:
     /**
-     * @brief Runs every @c ## toolchain row whose @c argument cell
-     *        equals @p toolchainArgument, in row order, starting each
-     *        one's own @c command, followed by its @c flag when it
-     *        declares one, and waiting for it to exit.
+     * @brief Runs the toolchain rows of one group, in row order.
      *
-     * The run stops at the first row that fails. A non-empty
-     * @p toolchainArgument that matches no row is a failure.
+     * The rows are the build steps of a project: each one can use the files of the
+     * row before it. The run therefore waits for each child and stops at the first
+     * failure, because a later step would work on old or missing files.
      *
-     * @param toolchainArgument The CLI-selected toolchain group -- runs
-     *                          only the @c ## toolchain rows whose
-     *                          @c argument column equals this value;
-     *                          empty selects the blank-cell, default rows.
-     * @returns jam::Result::ok() when @p toolchainArgument matches at
-     *          least one row when non-empty and every selected row starts
-     *          and exits zero, or the first failure encountered.
+     * This is the headless path. The TUI reads the same rows through
+     * applyToolchainRows() and runs them in its own console, so that the user can
+     * scroll while a child runs.
+     *
+     * The command shows before its child starts. A slow step then has a name on the
+     * screen while it runs.
+     *
+     * @param toolchainArgument The word of the group. An empty word selects the
+     *                          default rows, whose @c argument cell is empty. A word
+     *                          with no row is a failure, because it is almost always
+     *                          a typing error on the command line.
+     * @returns jam::Result::ok() when each selected row exits with zero, or the first
+     *          failure.
      */
     jam::Result run (const jam::String& toolchainArgument);
 
