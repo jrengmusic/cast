@@ -77,7 +77,7 @@ jam::Result Toolchain::runProcess (const jam::Strings& arguments, const jam::Fil
     bool isAtLineStart { true };
     int exitCode { -1 };
     jam::WaitableEvent ready;
-    auto tty { jam::RunProcessor::createTTY() };
+    auto tty { jam::TerminalTTY::create (false) };
 
     tty->onBytesReady = [&ready] (int) { ready.signal(); };
 

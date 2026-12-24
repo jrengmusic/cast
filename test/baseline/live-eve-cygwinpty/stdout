@@ -1,0 +1,4 @@
+   cast ../../jam/cast/spell.md
+│  cast: Fine.
+   cmake -S . -B Builds/Release -G Ninja -DCMAKE_BUILD_TYPE=Release
+   ninja -C Builds/Release

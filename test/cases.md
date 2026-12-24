@@ -57,7 +57,7 @@
 | live-cast-bundle | live | dev/cast/test/bundle/cast/spell.md |  | 0 |
 | live-end | live | dev/end/cast/spell.md |  | 0 |
 | live-eve | live | dev/eve/cast/spell.md |  | 0 |
-| live-eve-cygwinpty | live | dev/eve/cygwinPTY/cast/spell.md |  | 1 |
+| live-eve-cygwinpty | live | dev/eve/cygwinPTY/cast/spell.md |  | 0 |
 | live-ggwp | live | dev/ggwp/cast/spell.md |  | 0 |
 | live-jam | live | dev/jam/cast/spell.md |  | 0 |
 | live-ling | live | dev/ling/cast/spell.md |  | 0 |
