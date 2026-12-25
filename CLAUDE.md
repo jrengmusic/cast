@@ -10,13 +10,9 @@
 
 ## Current State
 
-**Last Sprint:** Sprint 21 — cast free from JUCE (Stage 3 parts A to E of `jam/PLAN-jam-clean-room-juce.md`): zero `juce::` / `JUCE_` / `JuceHeader`; `cast --icon`; build from nothing through `binary/BinaryDataSource.cpp`; adversary audit F1 to F91; Debug, unsigned Release and installed signed Release 88 of 88 ✅ (2026-12-19)
+**Last Sprint:** the first entry of `carol/SPRINT-LOG.md`. This file does not copy it.
 
-**Sprint before:** Sprint 20 — `cast --binary` replaces `juce_add_binary_data` ✅ (2026-12-12)
-
-**Previous Sprint:** Sprint 19 — cast Model, Processor and views on `jam::Model` ✅
-
-**Active Work:** Stage 3 Step 23 (application bundle blocks) and the Windows build are open (`jam/TODO-jam-clean-room-juce.md`). Open from the release-lane sprint (2026-10-05): the six archetype stubs (`archetype/{cli,app}/{project-info.md,cast/spell.md,cast/signing.md}`) are still to be restored after the `cast INIT.md <dir> --no-format` overwrite incident
+**Active Work:** the Windows build is open (`../jam/TODO-jam-clean-room-juce.md`, Windows conformance).
 
 **Active ODE:** None
 

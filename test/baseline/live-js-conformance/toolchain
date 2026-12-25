@@ -1,0 +1,2 @@
+cmake -S . -B Builds/Debug -G Ninja -DCMAKE_BUILD_TYPE=Debug
+ninja -C Builds/Debug
