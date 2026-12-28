@@ -653,7 +653,7 @@ jam_link_module_libraries(jam_audio_devices          "CoreAudio, CoreMIDI, Audio
 jam_link_module_libraries(jam_audio_processors       "AudioToolbox, CoreFoundation, Cocoa"                           "user32"                                                                                   "dl"     "../sdk/CLAP ../sdk/VST2 ../sdk/VST3")
 jam_link_module_libraries(jam_audio_utils            "CoreAudioKit, DiscRecording"                                   "ole32 oleaut32"                                                                           ""       "")
 jam_link_module_libraries(jam_core                   "CoreFoundation, CoreServices, IOKit, Security"                 "advapi32 shell32 ole32 version ws2_32 iphlpapi user32 dbghelp"                            ""       "")
-jam_link_module_libraries(jam_cryptography           "Security"                                                      "bcrypt"                                                                                   ""       "")
+jam_link_module_libraries(jam_cryptography           ""                                                              "bcrypt"                                                                                   ""       "")
 jam_link_module_libraries(jam_data_structures        ""                                                              ""                                                                                         ""       "")
 jam_link_module_libraries(jam_debug                  ""                                                              ""                                                                                         ""       "")
 jam_link_module_libraries(jam_document               ""                                                              ""                                                                                         ""       "")
@@ -684,7 +684,6 @@ jam_link_module_libraries(jam_audio_formats          "AudioToolbox, CoreFoundati
 jam_link_module_libraries(jam_box2d                  ""                                                              ""                                                                                         ""       "")
 jam_link_module_libraries(jam_gui_extra              "Cocoa, UserNotifications"                                      "shell32 ole32"                                                                            ""       "")
 jam_link_module_libraries(jam_http                   "Foundation"                                                    "winhttp"                                                                                  ""       "")
-jam_link_module_libraries(jam_json_filter            ""                                                              ""                                                                                         ""       "")
 jam_link_module_libraries(jam_midi_ci                ""                                                              ""                                                                                         ""       "")
 jam_link_module_libraries(jam_osc                    ""                                                              ""                                                                                         ""       "")
 jam_link_module_libraries(jam_oversampling           ""                                                              ""                                                                                         ""       "")
@@ -1116,12 +1115,12 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND CAST_SIGN)
     set(CAST_POST_BUILD_STAMP_FILE "${CMAKE_BINARY_DIR}/post-build.stamp")
     add_custom_command(OUTPUT "${CAST_POST_BUILD_STAMP_FILE}"
         DEPENDS ${CAST_POST_BUILD_DEPENDS}
-        COMMAND ${CMAKE_COMMAND} -E make_directory "$ENV{HOME}/.local/bin"
-        COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:${PROJECT_NAME}> "$ENV{HOME}/.local/bin/${PROJECT_NAME}.tmp"
-        COMMAND ${CMAKE_COMMAND} -E rm -f "$ENV{HOME}/.local/bin/${PROJECT_NAME}.old"
-        COMMAND ${CMAKE_COMMAND} -E touch "$ENV{HOME}/.local/bin/${PROJECT_NAME}${CMAKE_EXECUTABLE_SUFFIX}"
-        COMMAND ${CMAKE_COMMAND} -E rename "$ENV{HOME}/.local/bin/${PROJECT_NAME}${CMAKE_EXECUTABLE_SUFFIX}" "$ENV{HOME}/.local/bin/${PROJECT_NAME}.old"
-        COMMAND ${CMAKE_COMMAND} -E rename "$ENV{HOME}/.local/bin/${PROJECT_NAME}.tmp" "$ENV{HOME}/.local/bin/${PROJECT_NAME}${CMAKE_EXECUTABLE_SUFFIX}"
+        COMMAND ${CMAKE_COMMAND} -E make_directory "$<IF:$<PLATFORM_ID:Windows>,$ENV{USERPROFILE},$ENV{HOME}>/.local/bin"
+        COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:${PROJECT_NAME}> "$<IF:$<PLATFORM_ID:Windows>,$ENV{USERPROFILE},$ENV{HOME}>/.local/bin/${PROJECT_NAME}.tmp"
+        COMMAND ${CMAKE_COMMAND} -E rm -f "$<IF:$<PLATFORM_ID:Windows>,$ENV{USERPROFILE},$ENV{HOME}>/.local/bin/${PROJECT_NAME}.old"
+        COMMAND ${CMAKE_COMMAND} -E touch "$<IF:$<PLATFORM_ID:Windows>,$ENV{USERPROFILE},$ENV{HOME}>/.local/bin/${PROJECT_NAME}${CMAKE_EXECUTABLE_SUFFIX}"
+        COMMAND ${CMAKE_COMMAND} -E rename "$<IF:$<PLATFORM_ID:Windows>,$ENV{USERPROFILE},$ENV{HOME}>/.local/bin/${PROJECT_NAME}${CMAKE_EXECUTABLE_SUFFIX}" "$<IF:$<PLATFORM_ID:Windows>,$ENV{USERPROFILE},$ENV{HOME}>/.local/bin/${PROJECT_NAME}.old"
+        COMMAND ${CMAKE_COMMAND} -E rename "$<IF:$<PLATFORM_ID:Windows>,$ENV{USERPROFILE},$ENV{HOME}>/.local/bin/${PROJECT_NAME}.tmp" "$<IF:$<PLATFORM_ID:Windows>,$ENV{USERPROFILE},$ENV{HOME}>/.local/bin/${PROJECT_NAME}${CMAKE_EXECUTABLE_SUFFIX}"
         COMMAND ${CMAKE_COMMAND} -E touch "${CAST_POST_BUILD_STAMP_FILE}"
         COMMENT "CAST: post-build"
     )

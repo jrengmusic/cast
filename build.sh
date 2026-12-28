@@ -5,9 +5,15 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
 
 BUILD_DIR="Builds/Release"
+EXE_SUFFIX=""
+INSTALL_DIR="$HOME/.local/bin"
 
 case "$(uname -s)" in
     MINGW*|MSYS*|CYGWIN*)
+        EXE_SUFFIX=".exe"
+        if [[ -n "${USERPROFILE:-}" ]]; then
+            INSTALL_DIR="$(cygpath -u "$USERPROFILE")/.local/bin"
+        fi
         VSWHERE="$(cygpath -u "$(printenv 'ProgramFiles(x86)')/Microsoft Visual Studio/Installer/vswhere.exe")"
         VS_PATH="$("$VSWHERE" -latest -property installationPath | tr -d '\r')"
         VCVARSALL="$VS_PATH\\VC\\Auxiliary\\Build\\vcvarsall.bat"
@@ -32,3 +38,13 @@ cmake -S "$ROOT" -B "$BUILD_DIR" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCAST_SIGN
 
 echo "Building cast..."
 ninja -C "$BUILD_DIR"
+
+echo "Installing cast to $INSTALL_DIR..."
+mkdir -p "$INSTALL_DIR"
+cp "$BUILD_DIR/cast$EXE_SUFFIX" "$INSTALL_DIR/cast.tmp"
+rm -f "$INSTALL_DIR/cast.old"
+if [[ -f "$INSTALL_DIR/cast$EXE_SUFFIX" ]]; then
+    mv "$INSTALL_DIR/cast$EXE_SUFFIX" "$INSTALL_DIR/cast.old"
+fi
+mv "$INSTALL_DIR/cast.tmp" "$INSTALL_DIR/cast$EXE_SUFFIX"
+rm -f "$INSTALL_DIR/cast.old"

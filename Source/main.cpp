@@ -15,7 +15,6 @@
 #if JAM_WINDOWS
 #include <io.h>
 #include <fcntl.h>
-#include <windows.h>
 #endif
 
 /// @brief Prints the generated banner rows to stdout.
@@ -1422,6 +1421,8 @@ int main (int argc, char* argv[])
 
 #if JAM_WINDOWS
     SetConsoleOutputCP (CP_UTF8);
+    _setmode (_fileno (stdout), _O_BINARY);
+    _setmode (_fileno (stderr), _O_BINARY);
 #endif
 
     const jam::ArgumentList arguments { argc, argv };
