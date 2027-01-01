@@ -1,0 +1,137 @@
+{
+  "instructions": "cast reads markdown tables, formats them deterministically, generates declared outputs, and runs manifest toolchain rows.\nUse these three tools to inspect CAST markdown tables without reading full files, format or generate outputs without building, and run isolated headless builds.\nEvery file and directory path passed to any tool must be an absolute path.",
+  "tools": [
+    {
+      "name": "tables",
+      "title": "Read CAST markdown tables as filtered JSON",
+      "description": "Parses one or more markdown files with the CAST reader (.cast-format reflow joining and file-local @alias resolution). Returns { \"files\": [...] } where each element is a per-file table object ({ file, tables: [{ name, columns, rows }] }). Mutates zero files and runs zero toolchain commands.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "description": "Absolute paths of markdown files to parse."
+          },
+          "styleFile": {
+            "type": "string",
+            "description": "Optional absolute path to an explicit style file."
+          },
+          "table": {
+            "type": "string",
+            "description": "Optional table heading name filter."
+          },
+          "column": {
+            "type": "string",
+            "description": "Optional column name for row filtering."
+          },
+          "value": {
+            "type": "string",
+            "description": "Optional exact cell value filter for the specified column."
+          },
+          "match": {
+            "type": "string",
+            "description": "Optional case-insensitive substring filter."
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Optional list of column names to keep in each returned row."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Optional maximum number of rows returned per table."
+          }
+        },
+        "required": [
+          "files"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "generate",
+      "title": "Format CAST tables and generate declared outputs without building",
+      "description": "Validates CAST inputs against SPEC §10.1, formats declared markdown files in place (unless skipFormat is true), and writes declared generated files write-if-different via Processor::generateOutputs() without running ## toolchain build rows. Also supports formatOnly on markdown files and sourceRoot -> targetRoot kernel sync. Returns { \"writtenFiles\": [...] }.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "manifest": {
+            "type": "string",
+            "description": "Absolute path to the CAST manifest file."
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "description": "Absolute paths of markdown files for formatOnly mode."
+          },
+          "formatOnly": {
+            "type": "boolean",
+            "description": "When true, format the specified markdown files in place without generating outputs."
+          },
+          "skipFormat": {
+            "type": "boolean",
+            "description": "When true, skip formatting markdown files before generating outputs."
+          },
+          "outputDirectory": {
+            "type": "string",
+            "description": "Optional absolute output directory override for generated files."
+          },
+          "line-wrap": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Optional positive integer line-wrap override."
+          },
+          "styleFile": {
+            "type": "string",
+            "description": "Optional absolute path to an explicit style file."
+          },
+          "sourceRoot": {
+            "type": "string",
+            "description": "Absolute source framework root directory for kernel sync."
+          },
+          "targetRoot": {
+            "type": "string",
+            "description": "Absolute target framework root directory for kernel sync."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "build",
+      "title": "Run CAST codegen and ## toolchain build rows",
+      "description": "Runs cast <manifest> [--no-format] [--<toolchain>] in an isolated headless child process. Streams live [n/N] progress via notifications/progress. Returns { exitCode, warningCount, errorCount } on a clean build (exitCode == 0, warningCount == 0, errorCount == 0), omitting raw build output. Returns { exitCode, warningCount, errorCount, diagnostics } with verbatim diagnostics on any warning or error.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "manifest": {
+            "type": "string",
+            "description": "Absolute path to the CAST manifest file."
+          },
+          "toolchain": {
+            "type": "string",
+            "description": "Optional toolchain argument word matching a ## toolchain argument cell."
+          },
+          "skipFormat": {
+            "type": "boolean",
+            "description": "When true, pass --no-format to skip formatting markdown files."
+          }
+        },
+        "required": [
+          "manifest"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

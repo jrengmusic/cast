@@ -608,23 +608,54 @@ target_compile_definitions(jam_audio_devices INTERFACE
     $<$<NOT:$<CONFIG:Debug>>:NDEBUG=1>
 )
 
+add_library(jam_model_context_protocol INTERFACE)
+file(GLOB _jam_mod_sources_jam_model_context_protocol CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/../jam/jam_model_context_protocol/jam_model_context_protocol.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../jam/jam_model_context_protocol/jam_model_context_protocol_*.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../jam/jam_model_context_protocol/jam_model_context_protocol.cc"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../jam/jam_model_context_protocol/jam_model_context_protocol_*.cc"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../jam/jam_model_context_protocol/jam_model_context_protocol.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../jam/jam_model_context_protocol/jam_model_context_protocol_*.cpp")
+foreach(_jam_mod_src IN LISTS _jam_mod_sources_jam_model_context_protocol)
+    if(APPLE)
+        string(REGEX REPLACE "\\.cpp$" ".mm" _jam_mod_mm "${_jam_mod_src}")
+        if(NOT "${_jam_mod_mm}" STREQUAL "${_jam_mod_src}" AND EXISTS "${_jam_mod_mm}")
+            set(_jam_mod_src "${_jam_mod_mm}")
+        endif()
+    endif()
+    target_sources(jam_model_context_protocol INTERFACE "${_jam_mod_src}")
+    set_source_files_properties("${_jam_mod_src}" PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+    if("${_jam_mod_src}" MATCHES "\\.c$")
+        set_source_files_properties("${_jam_mod_src}" PROPERTIES LANGUAGE C C_STANDARD 11 C_STANDARD_REQUIRED ON)
+        if(MSVC AND NOT CMAKE_C_COMPILER_ID MATCHES "Clang")
+            set_source_files_properties("${_jam_mod_src}" PROPERTIES COMPILE_OPTIONS "/experimental:c11atomics")
+        endif()
+    endif()
+endforeach()
+target_include_directories(jam_model_context_protocol INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/../jam")
+target_compile_definitions(jam_model_context_protocol INTERFACE
+    JAM_MODULE_AVAILABLE_jam_model_context_protocol=1
+    $<$<NOT:$<CONFIG:Debug>>:NDEBUG=1>
+)
 
-target_link_libraries(jam_core              INTERFACE Threads::Threads)
-target_link_libraries(jam_events            INTERFACE jam_core)
-target_link_libraries(jam_document          INTERFACE jam_core)
-target_link_libraries(jam_markdown          INTERFACE jam_core jam_document jam_web)
-target_link_libraries(jam_graphics          INTERFACE jam_core jam_data_structures jam_events jam_style)
-target_link_libraries(jam_data_structures   INTERFACE jam_core jam_events)
-target_link_libraries(jam_web               INTERFACE jam_core)
-target_link_libraries(jam_style             INTERFACE jam_core)
-target_link_libraries(jam_gui_basics        INTERFACE jam_core jam_events jam_graphics jam_data_structures jam_style jam_document)
-target_link_libraries(jam_mermaid_diagram   INTERFACE jam_core jam_document jam_web)
-target_link_libraries(jam_markdown_graphics INTERFACE jam_core jam_document jam_graphics jam_gui_basics jam_markdown jam_mermaid_diagram jam_style jam_terminal)
-target_link_libraries(jam_syntax_tree       INTERFACE jam_core)
-target_link_libraries(jam_terminal          INTERFACE jam_core jam_events jam_data_structures)
-target_link_libraries(jam_tui               INTERFACE jam_core jam_events jam_graphics jam_style jam_markdown jam_markdown_graphics jam_gui_basics jam_terminal)
-target_link_libraries(jam_audio_basics      INTERFACE jam_core)
-target_link_libraries(jam_audio_devices     INTERFACE jam_core jam_events jam_data_structures jam_audio_basics)
+
+target_link_libraries(jam_core                   INTERFACE Threads::Threads)
+target_link_libraries(jam_events                 INTERFACE jam_core)
+target_link_libraries(jam_document               INTERFACE jam_core)
+target_link_libraries(jam_markdown               INTERFACE jam_core jam_document jam_web)
+target_link_libraries(jam_graphics               INTERFACE jam_core jam_data_structures jam_events jam_style)
+target_link_libraries(jam_data_structures        INTERFACE jam_core jam_events)
+target_link_libraries(jam_web                    INTERFACE jam_core)
+target_link_libraries(jam_style                  INTERFACE jam_core)
+target_link_libraries(jam_gui_basics             INTERFACE jam_core jam_events jam_graphics jam_data_structures jam_style jam_document)
+target_link_libraries(jam_mermaid_diagram        INTERFACE jam_core jam_document jam_web)
+target_link_libraries(jam_markdown_graphics      INTERFACE jam_core jam_document jam_graphics jam_gui_basics jam_markdown jam_mermaid_diagram jam_style jam_terminal)
+target_link_libraries(jam_syntax_tree            INTERFACE jam_core)
+target_link_libraries(jam_terminal               INTERFACE jam_core jam_events jam_data_structures)
+target_link_libraries(jam_tui                    INTERFACE jam_core jam_events jam_graphics jam_style jam_markdown jam_markdown_graphics jam_gui_basics jam_terminal)
+target_link_libraries(jam_audio_basics           INTERFACE jam_core)
+target_link_libraries(jam_audio_devices          INTERFACE jam_core jam_events jam_data_structures jam_audio_basics)
+target_link_libraries(jam_model_context_protocol INTERFACE jam_core jam_events jam_data_structures jam_terminal)
 
 include("${CAST_MODULE_PATH}/generated/jam_Banner.cmake")
 
@@ -747,6 +778,7 @@ jam_terminal
 jam_tui
 jam_audio_basics
 jam_audio_devices
+jam_model_context_protocol
 )
 set(CAST_HEADER_DIRECTORY_${PROJECT_NAME} "${CMAKE_CURRENT_BINARY_DIR}/jam_header_${PROJECT_NAME}")
 set(CAST_HEADER_INCLUDES_${PROJECT_NAME} "")
@@ -781,6 +813,7 @@ jam_terminal
 jam_tui
 jam_audio_basics
 jam_audio_devices
+jam_model_context_protocol
 "$<$<AND:$<PLATFORM_ID:Windows>,$<CONFIG:Debug>>:DbgHelp>"
 )
 
@@ -802,6 +835,7 @@ jam_terminal
 jam_tui
 jam_audio_basics
 jam_audio_devices
+jam_model_context_protocol
 "$<$<AND:$<PLATFORM_ID:Windows>,$<CONFIG:Debug>>:DbgHelp>"
 )
 
@@ -974,6 +1008,7 @@ jam_terminal
 jam_tui
 jam_audio_basics
 jam_audio_devices
+jam_model_context_protocol
 )
 set(CAST_HEADER_DIRECTORY_${PROJECT_NAME}_HelpFrames "${CMAKE_CURRENT_BINARY_DIR}/jam_header_${PROJECT_NAME}_HelpFrames")
 set(CAST_HEADER_INCLUDES_${PROJECT_NAME}_HelpFrames "")
@@ -998,6 +1033,7 @@ Source/settings.md
 Source/theme.md
 Source/parameters.md
 Source/resources/scrollbar.svg
+Source/tools.json
 )
 
 if(NOT CAST_EXECUTABLE)
@@ -1113,16 +1149,41 @@ endif()
 
 if(CMAKE_BUILD_TYPE STREQUAL "Release" AND CAST_SIGN)
     set(CAST_POST_BUILD_STAMP_FILE "${CMAKE_BINARY_DIR}/post-build.stamp")
+    set(CAST_INSTALL_SCRIPT_FILE "${CMAKE_BINARY_DIR}/cast_install.cmake")
+    file(WRITE "${CAST_INSTALL_SCRIPT_FILE}" [=[
+file(MAKE_DIRECTORY "${CAST_INSTALL_DIR}")
+set(CAST_DEST_EXE "${CAST_INSTALL_DIR}/${CAST_PROJECT_NAME}${CAST_EXE_SUFFIX}")
+set(CAST_TEMP_EXE "${CAST_INSTALL_DIR}/${CAST_PROJECT_NAME}.tmp")
+file(COPY_FILE "${CAST_TARGET_FILE}" "${CAST_TEMP_EXE}")
+file(GLOB CAST_STALE_BINARIES "${CAST_INSTALL_DIR}/${CAST_PROJECT_NAME}.old*")
+foreach(CAST_STALE_BINARY IN LISTS CAST_STALE_BINARIES)
+    execute_process(
+        COMMAND "${CMAKE_COMMAND}" -E rm -f "${CAST_STALE_BINARY}"
+        RESULT_VARIABLE CAST_REMOVE_RESULT
+        OUTPUT_QUIET
+        ERROR_QUIET
+    )
+endforeach()
+if(EXISTS "${CAST_DEST_EXE}")
+    string(TIMESTAMP CAST_STAMP "%Y%m%dT%H%M%S" UTC)
+    string(RANDOM LENGTH 6 ALPHABET "0123456789abcdef" CAST_RAND)
+    file(RENAME "${CAST_DEST_EXE}" "${CAST_INSTALL_DIR}/${CAST_PROJECT_NAME}.old.${CAST_STAMP}_${CAST_RAND}")
+endif()
+file(RENAME "${CAST_TEMP_EXE}" "${CAST_DEST_EXE}")
+file(TOUCH "${CAST_STAMP_FILE}")
+]=]
+    )
     add_custom_command(OUTPUT "${CAST_POST_BUILD_STAMP_FILE}"
         DEPENDS ${CAST_POST_BUILD_DEPENDS}
-        COMMAND ${CMAKE_COMMAND} -E make_directory "$<IF:$<PLATFORM_ID:Windows>,$ENV{USERPROFILE},$ENV{HOME}>/.local/bin"
-        COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:${PROJECT_NAME}> "$<IF:$<PLATFORM_ID:Windows>,$ENV{USERPROFILE},$ENV{HOME}>/.local/bin/${PROJECT_NAME}.tmp"
-        COMMAND ${CMAKE_COMMAND} -E rm -f "$<IF:$<PLATFORM_ID:Windows>,$ENV{USERPROFILE},$ENV{HOME}>/.local/bin/${PROJECT_NAME}.old"
-        COMMAND ${CMAKE_COMMAND} -E touch "$<IF:$<PLATFORM_ID:Windows>,$ENV{USERPROFILE},$ENV{HOME}>/.local/bin/${PROJECT_NAME}${CMAKE_EXECUTABLE_SUFFIX}"
-        COMMAND ${CMAKE_COMMAND} -E rename "$<IF:$<PLATFORM_ID:Windows>,$ENV{USERPROFILE},$ENV{HOME}>/.local/bin/${PROJECT_NAME}${CMAKE_EXECUTABLE_SUFFIX}" "$<IF:$<PLATFORM_ID:Windows>,$ENV{USERPROFILE},$ENV{HOME}>/.local/bin/${PROJECT_NAME}.old"
-        COMMAND ${CMAKE_COMMAND} -E rename "$<IF:$<PLATFORM_ID:Windows>,$ENV{USERPROFILE},$ENV{HOME}>/.local/bin/${PROJECT_NAME}.tmp" "$<IF:$<PLATFORM_ID:Windows>,$ENV{USERPROFILE},$ENV{HOME}>/.local/bin/${PROJECT_NAME}${CMAKE_EXECUTABLE_SUFFIX}"
-        COMMAND ${CMAKE_COMMAND} -E touch "${CAST_POST_BUILD_STAMP_FILE}"
+        COMMAND "${CMAKE_COMMAND}"
+            "-DCAST_INSTALL_DIR=$<IF:$<PLATFORM_ID:Windows>,$ENV{USERPROFILE},$ENV{HOME}>/.local/bin"
+            "-DCAST_TARGET_FILE=$<TARGET_FILE:${PROJECT_NAME}>"
+            "-DCAST_PROJECT_NAME=${PROJECT_NAME}"
+            "-DCAST_EXE_SUFFIX=${CMAKE_EXECUTABLE_SUFFIX}"
+            "-DCAST_STAMP_FILE=${CAST_POST_BUILD_STAMP_FILE}"
+            -P "${CAST_INSTALL_SCRIPT_FILE}"
         COMMENT "CAST: post-build"
+        VERBATIM
     )
     add_custom_target(post-build ALL DEPENDS "${CAST_POST_BUILD_STAMP_FILE}")
 endif()

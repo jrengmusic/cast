@@ -117,6 +117,21 @@ extern const jam::Identifier word;             ///< Sync identity-row boundary k
 extern const jam::Identifier zip;              ///< Zip archive extension.
 extern const jam::Identifier closeWhenFinished;///< TUI preference to close console on clean finish.
 extern const jam::Identifier preferences;      ///< User settings preferences table key.
+extern const jam::Identifier mcp;              ///< --mcp CLI flag word.
+extern const jam::Identifier generate;         ///< --generate CLI flag word and MCP generate tool name.
+extern const jam::Identifier build;            ///< MCP build tool name.
+extern const jam::Identifier files;            ///< MCP tables and generate file-list key.
+extern const jam::Identifier column;           ///< MCP tables row-filter column key.
+extern const jam::Identifier match;            ///< MCP tables case-insensitive substring filter key.
+extern const jam::Identifier limit;            ///< MCP tables maximum rows per table key.
+extern const jam::Identifier styleFile;        ///< MCP optional explicit style file path key.
+extern const jam::Identifier formatOnly;       ///< MCP generate format-only mode flag key.
+extern const jam::Identifier skipFormat;       ///< MCP generate and build skip-format flag key.
+extern const jam::Identifier outputDirectory;  ///< MCP generate output directory override key.
+extern const jam::Identifier sourceRoot;       ///< MCP generate sync source root key.
+extern const jam::Identifier targetRoot;       ///< MCP generate sync target root key.
+extern const jam::Identifier writtenFiles;     ///< MCP generate written file paths output key.
+extern const jam::Identifier diagnostics;      ///< MCP build verbatim diagnostic output key.
 
 /**______________________________END OF NAMESPACE______________________________*/
 }// namespace Id

@@ -39,6 +39,7 @@ The engine hardcodes these items and no other items:
 - the `--format` flag words `-i`, `--style=file`, `--style=file:`, `--assume-filename=`, and the stdin
   file name `<stdin>` (§2.1)
 - the `--tables` flag word and its output keys `file`, `tables`, `name`, `columns` and `rows` (§2.1)
+- the `--generate` and `--mcp` flag words (§2.1)
 - the manifest-syntax table name (§5.4)
 - the operation keywords
 - the sync file name `modules.md`, its table names `identity`, `modules`, `submodule`, `cast`, `resources`, `patch`, `region` and `ignore`, the
@@ -94,10 +95,12 @@ The command line selects what runs. The command line never carries a generation 
 cast --format [-i] [--style=file:<path>] [--assume-filename=<path>] [--line-wrap n] [<file> ...]
 cast --tables [--style=file:<path>] [--assume-filename=<path>] [<file> ...]
 cast <manifest> [<directory> | --no-format | --<word>] [--line-wrap n]
+cast <manifest> --generate [<directory> | --no-format] [--line-wrap n]
 cast --sync [--style=file:<path>] <source-root> <target-root>
 cast --pack <archive> [--<layout-key>=<n> ...] [--background=<path>] <item> [--link=<name>=<target>] [...]
 cast --binary <output-dir> [--namespace=<ns>] [--header=<name>] <file> [...]
 cast --icon <output> <image> [...]
+cast --mcp
 cast --version
 cast --help
 ```
@@ -115,6 +118,7 @@ cast --help
 - The default order is format, then generate, then the default-flow toolchain rows (§6.9). The run
   resolves its style file before the parse (§6.11), with or without `--no-format`.
 - `--no-format`: generate only. No format occurs.
+- `--generate`: runs format (unless `--no-format`) and generates declared outputs (`Processor::generateOutputs()`), skipping `## toolchain` rows and the interactive terminal console. Composes with `<directory>`, `--no-format`, and `--line-wrap n`.
 - `--<word>`: after format and generate, the engine runs only the `## toolchain` rows whose
   `argument` cell equals `word` (§6.9). The default-flow rows do not run.
 - **Interactive terminal console**: when a manifest run starts with both stdin and stdout attached to
@@ -150,6 +154,7 @@ cast --help
   (§10.1).
 - `--binary`: no manifest. The run encodes one or more input files into one C++ header and one C++ source file in `<output-dir>` (§6.13). `--namespace=<ns>` names the namespace (default `BinaryData`). `--header=<name>` names the header file (default `BinaryData.h`). A line with no `<output-dir>` or no input file is fatal (§10.1).
 - `--icon`: no manifest. The run encodes one or more input images into one icon file. The output extension selects the format, `icns` or `ico` (§6.14). A line with no `<output>` or no input image is fatal (§10.1). An output extension that is neither `icns` nor `ico` is fatal (§10.1).
+- `--mcp`: starts the stateless JSON-RPC 2.0 `stdio` MCP server exposing `tables`, `generate`, and `build`. Every file or directory argument must be an absolute path.
 - `--version`: the version and the source commit — the same stamp that the banners embed.
 - `--help`: the guide. HELP.md is derived from this specification and has no authority of its own
   (§1).

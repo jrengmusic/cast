@@ -40,15 +40,14 @@ struct Writer : jam::Document::Writer
     jam::String getText (const jam::Document& document) const override;
 
     /**
-     * @brief Writes every output table's rows to their declared files
-     *        under @p outputPath, delegating each table to the private
-     *        toFile() overload.
+     * @brief Renders every output table in @ref model under @p outputPath,
+     *        writing each file only when its rendered content changes.
      *
-     * @param outputPath The directory output files are resolved against.
-     * @returns jam::Result::ok() when every file wrote successfully, or a
-     *          failure naming every file that failed to write.
+     * @param outputPath Root directory against which declared output paths resolve.
+     * @returns `jam::Result::ok()` paired with every path written to disk, or
+     *          the first write error.
      */
-    jam::Result toFile (const jam::File& outputPath) const;
+    std::pair<jam::Result, jam::Strings> toFile (const jam::File& outputPath) const;
 
 private:
     /** The model whose declared outputs are rendered. */
@@ -85,38 +84,20 @@ private:
         const jam::Array<const Model::Element*>& rows, const jam::Array<int>& groupStarts) const;
 
     /**
-     * @brief Delegates a region group -- one whose first row carries both
-     *        the @c \[begin\] and @c \[end\] bindings (Model::isRegionRow())
-     *        -- to toRegionFile(); otherwise renders and writes the
-     *        group's own rows through apply(), framed by its own banner
-     *        and file-header description, write-if-different. The group's own
-     *        comment-syntax key is read from its own first shape line's
-     *        fence prefix when one is authored -- @c \[no-banner\]
-     *        excepted -- or resolved through
-     *        Transforms::getCommentSyntaxKey() otherwise. When any of the
-     *        group's own rows carries an @c \[no-banner\] fence, no
-     *        banner renders; otherwise the rendered banner either
-     *        substitutes a @c :::\[banner\]::: marker authored anywhere
-     *        in the group's own shape text, or, absent one, is prepended
-     *        before it. When the banner is empty and a marker is
-     *        authored, the marker's own line is dropped rather than left
-     *        blank.
+     * @brief Renders and writes one output-file group identified by @p index.
      *
-     * @param rows        The table's own rows, sliced to @p index's own
-     *                    group by @p groupStarts.
-     * @param tables      The tables searched when a nested @c list token
-     *                    expands.
-     * @param groupStarts Each group's own first index into @p rows.
-     * @param outputFiles Each group's own resolved output file, index by
-     *                    index with @p groupStarts.
-     * @param index       The group's own index into @p groupStarts and
-     *                    @p outputFiles.
-     * @returns toRegionFile()'s own result for a region group; otherwise
-     *          @p index's own resolved output file's full path when it
-     *          needed rewriting and the write failed, or an empty string
-     *          when its text was already canonical or wrote successfully.
+     * Dispatches to toRegionFile() for region-patch groups or renders the full
+     * file with banner and body for whole-file groups, writing only on change.
+     *
+     * @param rows        All data rows belonging to the active output table.
+     * @param tables      All model tables available for nested `list` expansion.
+     * @param groupStarts Start indices of each consecutive output-file group.
+     * @param outputFiles Resolved destination files parallel to @p groupStarts.
+     * @param index       Index of the group to render within @p groupStarts.
+     * @returns Pair of `(errorMessage, writtenPath)`; `second` is non-empty only
+     *          when the destination file was modified.
      */
-    jam::String toFile (const jam::Array<const Model::Element*>& rows,
+    std::pair<jam::String, jam::String> toFile (const jam::Array<const Model::Element*>& rows,
         const jam::Array<const Model::Element*>& tables, const jam::Array<int>& groupStarts,
         const jam::Array<jam::File>& outputFiles, int index) const;
 
@@ -158,47 +139,31 @@ private:
         const jam::String& beginValue, const jam::String& endValue) const;
 
     /**
-     * @brief Splices @p rows' own rendered shapes into @p outputFile's own
-     *        regions -- the lines strictly between each @c \[begin\] and
-     *        @c \[end\] delimiter pair -- write-if-different, every line
-     *        outside the regions kept byte-for-byte. Consecutive rows that
-     *        resolve the same pair render into one region; the regions
-     *        apply in manifest order. No banner and no file documentation
-     *        render; Validator has already established each region's
-     *        pairing, the file's existence, the delimiters' own presence
-     *        and order, and that the regions do not overlap, so this
-     *        trusts all of it unconditionally.
+     * @brief Splices every region run in `rows[start, groupEnd)` into
+     *        @p outputFile and writes the file only if its content changed.
      *
-     * @param rows          The table's own rows, sliced to the group's
-     *                      own [@p start, @p groupEnd) range.
-     * @param tables        The tables searched when a nested @c list
-     *                      token expands.
-     * @param start         The group's own first index into @p rows.
-     * @param groupEnd      The index one past the group's own last row in
-     *                      @p rows.
-     * @param outputFile    The region file patched, already resolved
-     *                      without creation by getOutputFiles().
-     * @param extension     The target file extension the shape renders
-     *                      for.
-     * @returns @p outputFile's own full path when it needed rewriting and
-     *          the write failed, or an empty string when its text was
-     *          already canonical or wrote successfully.
+     * @param rows       All data rows belonging to the active output table.
+     * @param tables     All model tables available for nested `list` expansion.
+     * @param start      First row index of this file group in @p rows.
+     * @param groupEnd   One-past-last row index of this file group in @p rows.
+     * @param outputFile Existing target file whose delimited regions are patched.
+     * @param extension  Target file extension used for comment/shape transforms.
+     * @returns Pair of `(errorMessage, writtenPath)`; `second` is non-empty only
+     *          when @p outputFile changed on disk.
      */
-    jam::String toRegionFile (const jam::Array<const Model::Element*>& rows,
+    std::pair<jam::String, jam::String> toRegionFile (const jam::Array<const Model::Element*>& rows,
         const jam::Array<const Model::Element*>& tables, int start, int groupEnd,
         const jam::File& outputFile, const jam::String& extension) const;
 
     /**
-     * @brief Renders and writes @p table's rows to their declared files
-     *        under @p outputPath, one jam::ThreadPool job per
-     *        output-file group.
+     * @brief Renders and writes every output-file group in one @p table in
+     *        parallel through Jobs::run().
      *
-     * @param table      The output table whose rows are written.
-     * @param outputPath The directory output files are resolved against.
-     * @returns Every failed file's diagnostic line, or an empty
-     *          jam::Strings when every file wrote successfully.
+     * @param table      Output table element whose rows are grouped and rendered.
+     * @param outputPath Root directory against which declared output paths resolve.
+     * @returns Pair of `(errors, writtenPaths)` collected across all groups in @p table.
      */
-    jam::Strings toFile (const Model::Element& table, const jam::File& outputPath) const;
+    std::pair<jam::Strings, jam::Strings> toFile (const Model::Element& table, const jam::File& outputPath) const;
 
     /**
      * @brief Resolves @p firstRow's separator column's row join, when it

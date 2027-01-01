@@ -11,6 +11,7 @@
 #include "BinaryDataWriter.h"
 #include "IconFileWriter.h"
 #include "CastApplication.h"
+#include "ToolServer.h"
 
 #if JAM_WINDOWS
 #include <io.h>
@@ -74,6 +75,18 @@ static const jam::String& getNoFormatFlag()
 {
     static const jam::String noFormatFlag { jam::String { Id::doubleDash.toStringView() } + Id::noFormat.toStringView() };
     return noFormatFlag;
+}
+
+static const jam::String& getGenerateFlag()
+{
+    static const jam::String generateFlag { jam::String { Id::doubleDash.toStringView() } + Id::generate.toStringView() };
+    return generateFlag;
+}
+
+static const jam::String& getMcpFlag()
+{
+    static const jam::String mcpFlag { jam::String { Id::doubleDash.toStringView() } + Id::mcp.toStringView() };
+    return mcpFlag;
 }
 
 /**
@@ -315,6 +328,29 @@ static bool isTablesFlag (const jam::ArgumentList& arguments)
     return arguments.containsOption (getTablesFlag());
 }
 
+static bool isGenerateFlag (const jam::ArgumentList& arguments)
+{
+    return arguments.containsOption (getGenerateFlag());
+}
+
+static bool isMcpFlag (const jam::ArgumentList& arguments)
+{
+    return arguments.size() == flagOnlyArgumentCount and arguments[flagArgIndex].text.compare (getMcpFlag()) == 0;
+}
+
+static std::unique_ptr<jam::ApplicationBase> createToolServer()
+{
+    return std::make_unique<ToolServer>();
+}
+
+static int runToolServer (const char* programPath)
+{
+    const char* toolArguments[] { programPath };
+
+    jam::ApplicationBase::createInstance = &createToolServer;
+    return jam::ApplicationBase::main (static_cast<int> (std::size (toolArguments)), toolArguments);
+}
+
 /**
  * @brief Answers whether @p arguments declares the @c --no-format flag at
  *        either the flag or post-flag position.
@@ -376,7 +412,7 @@ static jam::String getManifestArgument (const jam::ArgumentList& arguments)
  */
 static bool isToolchainArgument (const jam::String& manifestArgument)
 {
-    static const jam::Strings reservedFlags { getFormatFlag(), getNoFormatFlag(), getVersionFlag(), getHelpFlag(), getSyncFlag(), getPackFlag(), getBinaryFlag(), getIconFlag() };
+    static const jam::Strings reservedFlags { getFormatFlag(), getNoFormatFlag(), getGenerateFlag(), getMcpFlag(), getVersionFlag(), getHelpFlag(), getSyncFlag(), getPackFlag(), getBinaryFlag(), getIconFlag() };
 
     return manifestArgument.startsWith (Id::doubleDash.toStringView())
            and not reservedFlags.contains (manifestArgument, false);
@@ -843,7 +879,7 @@ static int runDocument (int lineWrap, const jam::File& documentFile, bool skipFo
             if (skipFormat)
                 return processor.generate (outputDirectory, toolchainArgument);
 
-            const auto formatResult { processor.format (formatter) };
+            const auto [formatResult, formattedFiles] { processor.format (formatter) };
 
             return formatResult.wasOk() ? processor.generate (outputDirectory, toolchainArgument) : formatResult;
         }) };
@@ -862,6 +898,51 @@ static int runDocumentNotFound (const jam::File& documentFile)
 {
     printBannerAndHelp();
     printError (jam::String { text::Diagnostics::failNotFound } + Id::diagnosticSeparator + documentFile.getFileName());
+    return 1;
+}
+
+static int runGenerate (int lineWrap, const jam::ArgumentList& arguments)
+{
+    jam::ArgumentList generateArguments (arguments);
+    generateArguments.removeOptionIfFound (getGenerateFlag());
+
+    if (isManifestDeclared (generateArguments) and getToolchainArgument (generateArguments).isEmpty())
+    {
+        const auto documentFile { getDocumentFile (generateArguments) };
+
+        if (documentFile.existsAsFile())
+        {
+            const auto skipFormat { isSkipFormat (generateArguments) };
+            const auto outputDirectory { getOutputDirectory (generateArguments) };
+            const auto result { applyStyle (lineWrap, Processor::getNearestStyleFile (documentFile.getParentDirectory()),
+                [&documentFile, skipFormat, &outputDirectory]
+                (const jam::MarkdownWriter& formatter, jam::HashMap<jam::Identifier, double> reflowWidths)
+                {
+                    Processor processor { documentFile.loadFileAsString(), documentFile, std::move (reflowWidths) };
+                    auto runResult { jam::Result::ok() };
+
+                    if (not skipFormat)
+                    {
+                        const auto [formatResult, formattedFiles] { processor.format (formatter) };
+                        runResult = formatResult;
+                    }
+
+                    if (runResult.wasOk())
+                    {
+                        const auto [outputResult, generatedFiles] { processor.generateOutputs (outputDirectory) };
+                        runResult = outputResult;
+                    }
+
+                    return runResult;
+                }) };
+
+            return printResult (result);
+        }
+
+        return runDocumentNotFound (documentFile);
+    }
+
+    printError (getGenerateFlag() + Id::diagnosticSeparator + text::Diagnostics::failGenerateArguments);
     return 1;
 }
 
@@ -939,7 +1020,8 @@ static jam::Result runFormatWrite (int lineWrap, const jam::String& stylePath, c
             [&file] (const jam::MarkdownWriter& formatter, jam::HashMap<jam::Identifier, double> reflowWidths)
             {
                 Processor processor { file.loadFileAsString(), file, std::move (reflowWidths) };
-                return processor.format (formatter);
+                const auto [writeResult, formattedFiles] { processor.format (formatter) };
+                return writeResult;
             }) };
 
         if (not formatResult.wasOk())
@@ -1372,6 +1454,9 @@ static int runCommandLine (int argc, char* argv[], const jam::ArgumentList& argu
     if (isFormatOnly (arguments))
         return runFormat (arguments, lineWrap);
 
+    if (isGenerateFlag (arguments))
+        return runGenerate (lineWrap, arguments);
+
     if (isManifestDeclared (arguments))
     {
         const auto documentFile { getDocumentFile (arguments) };
@@ -1426,6 +1511,10 @@ int main (int argc, char* argv[])
 #endif
 
     const jam::ArgumentList arguments { argc, argv };
+
+    if (isMcpFlag (arguments))
+        return runToolServer (argv[0]);
+
     const auto lineWrap { getFlagValue (arguments, getLineWrapFlag(), absentFlagValue) };
 
     const auto flag { getFlagArgument (arguments) };

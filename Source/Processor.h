@@ -55,12 +55,20 @@ struct Processor
      * @returns jam::Result::ok() when validation, writes, and toolchain succeed, or the first failure.
      */
     jam::Result generate (const jam::String& output = {}, const jam::String& toolchainArgument = {});
+
     /**
-     * @brief Validates the manifest, stamps chains, and writes declared outputs without running toolchain rows.
-     * @param output  Output directory path relative to the manifest directory, or empty for the manifest directory.
-     * @returns jam::Result::ok() when validation and all output writes succeed, or the first failure.
+     * @brief Validates the parsed manifest, stamps wrapper chains, and writes
+     *        every declared output file without running `## toolchain` rows.
+     *
+     * Used by `cast --generate` and the MCP `generate` tool when callers need
+     * deterministic code generation and the exact list of modified paths.
+     *
+     * @param output Optional output root resolved against the manifest directory;
+     *               empty resolves to the manifest's own directory.
+     * @returns `jam::Result::ok()` paired with the sorted list of written paths
+     *          that changed on disk, or the first validation/write failure.
      */
-    jam::Result generateOutputs (const jam::String& output = {});
+    std::pair<jam::Result, jam::Strings> generateOutputs (const jam::String& output = {});
 
     /**
      * @brief Invokes @p callback for every `## toolchain` row matching @p toolchainArgument.
@@ -85,17 +93,14 @@ struct Processor
     static jam::File getNearestStyleFile (const jam::File& directory);
 
     /**
-     * @brief Re-canonicalizes every origin file the manifest declares,
-     *        rewriting each one, in parallel, whose canonical text
-     *        differs from what is currently on disk.
+     * @brief Re-canonicalizes every origin file declared by the manifest in
+     *        parallel, writing each file only when its canonical bytes differ.
      *
-     * @param formatter The formatter every changed origin's canonical text
-     *                  is read from.
-     * @returns jam::Result::ok() when the manifest's own markdown
-     *          validates and every changed file writes successfully, or a
-     *          failure naming every file that failed to write.
+     * @param formatter Markdown writer configured with the active style and line wrap.
+     * @returns `jam::Result::ok()` paired with the paths that were rewritten on disk,
+     *          or the first validation/write failure.
      */
-    jam::Result format (const jam::MarkdownWriter& formatter);
+    std::pair<jam::Result, jam::Strings> format (const jam::MarkdownWriter& formatter);
 
     /**
      * @brief Returns the manifest origin's own canonical text, paired with
@@ -110,21 +115,16 @@ struct Processor
     std::pair<jam::Result, jam::String> getText (const jam::MarkdownWriter& formatter) const;
 
     /**
-     * @brief Returns the manifest origin's own tables as JSON text, encoded
-     *        through @p tablesWriter, paired with the validation that gates
-     *        them.
+     * @brief Encodes the manifest origin's own tables as JSON through
+     *        @p tablesWriter, gated by markdown validation.
      *
-     * The markdown validation of format() runs first, then the Model-only
-     * checks of Validator::isValid(const Model&). Either failure returns
-     * that failure paired with an empty string.
-     *
-     * @param tablesWriter The writer that encodes the tables.
-     * @param file         The file name written into the JSON output.
-     * @returns jam::Result::ok() paired with the JSON text when both checks
-     *          pass, or the first failing check's result paired with an
-     *          empty string.
+     * @param tablesWriter Stateless JSON table encoder.
+     * @param file         File label written into the JSON `file` property.
+     * @param filter       Optional table, row, column, and limit filter.
+     * @returns `jam::Result::ok()` paired with the JSON payload, or the
+     *          validation failure paired with an empty string.
      */
-    std::pair<jam::Result, jam::String> getText (const JsonWriter& tablesWriter, const jam::String& file) const;
+    std::pair<jam::Result, jam::String> getText (const JsonWriter& tablesWriter, const jam::String& file, const JsonWriter::Filter& filter = {}) const;
 
 private:
     /**
@@ -159,33 +159,26 @@ private:
     jam::Strings getOrigins() const;
 
     /**
-     * @brief Rewrites @p origin's own file with @p formatter's own
-     *        canonical text, when that text differs from what is
-     *        currently on disk.
+     * @brief Validates and formats one origin file, writing it only if its
+     *        canonical text differs from the file currently on disk.
      *
-     * @param origin    The origin path to canonicalize, resolved against
-     *                  the manifest's own directory.
-     * @param formatter The formatter @p origin's canonical text is read
-     *                  from.
-     * @returns @p origin's own resolved file's full path when it needed
-     *          rewriting and the write failed, or an empty string when
-     *          @p origin's text was already canonical or wrote
-     *          successfully.
+     * @param origin    Full path of the origin file to canonicalize.
+     * @param formatter Markdown writer producing the canonical text.
+     * @returns Pair of `(errorMessage, writtenPath)`. On success `first` is
+     *          empty and `second` is @p origin when written or empty when unchanged.
      */
-    jam::String writeOriginIfChanged (const jam::String& origin, const jam::MarkdownWriter& formatter) const;
+    std::pair<jam::String, jam::String> writeOriginIfChanged (const jam::String& origin, const jam::MarkdownWriter& formatter) const;
 
     /**
-     * @brief Collects @p formatFailures' own non-empty entries into one
-     *        failure result.
+     * @brief Aggregates per-origin write results into a single `jam::Result`
+     *        and list of modified file paths.
      *
-     * @param formatFailures Every output-file group's own writeOriginIfChanged()
-     *                       result, one per origin, empty when that origin
-     *                       wrote successfully or needed no write.
-     * @returns jam::Result::ok() when every entry is empty, or a failure
-     *          naming every file that failed to write.
+     * @param writeResults Per-origin `(errorMessage, writtenPath)` pairs collected
+     *                     from parallel writeOriginIfChanged() jobs.
+     * @returns First failure encountered, or `jam::Result::ok()` paired with
+     *          every non-empty written path.
      */
-    jam::Result getWriteResult (const jam::Array<jam::String>& formatFailures) const;
-
+    std::pair<jam::Result, jam::Strings> getWriteResult (const jam::Array<std::pair<jam::String, jam::String>>& writeResults) const;
 
     //==============================================================================
     /** The parsed manifest, spliced into one addressable document. */

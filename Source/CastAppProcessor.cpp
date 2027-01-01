@@ -162,6 +162,7 @@ void CastAppProcessor::prepareManifest()
 {
     const auto style { Model::load (Processor::getNearestStyleFile (documentFile.getParentDirectory())) };
     auto result { Validator::isFormat (*style) };
+    jam::String projectName;
 
     if (result.wasOk())
     {
@@ -169,11 +170,18 @@ void CastAppProcessor::prepareManifest()
                                               lineWrap > 0 ? std::optional<int> { lineWrap } : std::nullopt };
         Processor processor { documentFile.loadFileAsString(), documentFile, style->getReflowWidths() };
 
-        preparedProjectName = processor.getProjectName();
-        result = shouldSkipFormat ? jam::Result::ok() : processor.format (formatter);
+        projectName = processor.getProjectName();
+        if (not shouldSkipFormat)
+        {
+            const auto [formatResult, formattedFiles] { processor.format (formatter) };
+            result = formatResult;
+        }
 
         if (result.wasOk())
-            result = processor.generateOutputs (outputDirectory);
+        {
+            const auto [outputResult, generatedFiles] { processor.generateOutputs (outputDirectory) };
+            result = outputResult;
+        }
 
         if (result.wasOk())
         {
@@ -189,6 +197,7 @@ void CastAppProcessor::prepareManifest()
 
     if (not isCancelled.load (std::memory_order_acquire))
     {
+        preparedProjectName = projectName;
         preparedResult = result;
         isPrepared.store (true, std::memory_order_release);
         triggerAsyncUpdate();

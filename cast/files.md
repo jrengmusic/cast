@@ -17,4 +17,5 @@
 | parameters          | `parameters.md`  | TUI model parameter schema file name.                 |
 | settings            | `settings.md`    | TUI keybinding config file name.                      |
 | modulesInfo         | `modules.md`     | Sync root info file name.                             |
+| castTools           | `tools.json`     | MCP tool manifest resource file name.                 |
 +---------------------+------------------+-------------------------------------------------------+

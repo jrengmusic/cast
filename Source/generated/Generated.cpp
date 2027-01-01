@@ -113,6 +113,21 @@ namespace Id
     const jam::Identifier zip               { "zip" };
     const jam::Identifier closeWhenFinished { "closeWhenFinished" };
     const jam::Identifier preferences       { "preferences" };
+    const jam::Identifier mcp               { "mcp" };
+    const jam::Identifier generate          { "generate" };
+    const jam::Identifier build             { "build" };
+    const jam::Identifier files             { "files" };
+    const jam::Identifier column            { "column" };
+    const jam::Identifier match             { "match" };
+    const jam::Identifier limit             { "limit" };
+    const jam::Identifier styleFile         { "styleFile" };
+    const jam::Identifier formatOnly        { "formatOnly" };
+    const jam::Identifier skipFormat        { "skipFormat" };
+    const jam::Identifier outputDirectory   { "outputDirectory" };
+    const jam::Identifier sourceRoot        { "sourceRoot" };
+    const jam::Identifier targetRoot        { "targetRoot" };
+    const jam::Identifier writtenFiles      { "writtenFiles" };
+    const jam::Identifier diagnostics       { "diagnostics" };
 
 /**______________________________END OF NAMESPACE______________________________*/
 }// namespace Id
@@ -132,6 +147,7 @@ const jam::Identifier standardInput       { "<stdin>" };
 const jam::Identifier parameters          { "parameters.md" };
 const jam::Identifier settings            { "settings.md" };
 const jam::Identifier modulesInfo         { "modules.md" };
+const jam::Identifier castTools           { "tools.json" };
 
 /**______________________________END OF NAMESPACE______________________________*/
 }// namespace files

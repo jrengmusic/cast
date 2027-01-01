@@ -97,6 +97,21 @@
 | zip               | `zip`                | Zip archive extension.                                      |
 | closeWhenFinished | `closeWhenFinished`  | TUI preference to close console on clean finish.            |
 | preferences       | `preferences`        | User settings preferences table key.                        |
+| mcp               | `mcp`                | --mcp CLI flag word.                                        |
+| generate          | `generate`           | --generate CLI flag word and MCP generate tool name.        |
+| build             | `build`              | MCP build tool name.                                        |
+| files             | `files`              | MCP tables and generate file-list key.                      |
+| column            | `column`             | MCP tables row-filter column key.                           |
+| match             | `match`              | MCP tables case-insensitive substring filter key.           |
+| limit             | `limit`              | MCP tables maximum rows per table key.                      |
+| styleFile         | `styleFile`          | MCP optional explicit style file path key.                  |
+| formatOnly        | `formatOnly`         | MCP generate format-only mode flag key.                     |
+| skipFormat        | `skipFormat`         | MCP generate and build skip-format flag key.                |
+| outputDirectory   | `outputDirectory`    | MCP generate output directory override key.                 |
+| sourceRoot        | `sourceRoot`         | MCP generate sync source root key.                          |
+| targetRoot        | `targetRoot`         | MCP generate sync target root key.                          |
+| writtenFiles      | `writtenFiles`       | MCP generate written file paths output key.                 |
+| diagnostics       | `diagnostics`        | MCP build verbatim diagnostic output key.                   |
 +-------------------+----------------------+-------------------------------------------------------------+
 
 ## CommandId

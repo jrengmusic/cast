@@ -7,10 +7,10 @@ Processor::Processor (const jam::String& text, const jam::File& documentFile, ja
 {
 }
 
-jam::Result Processor::generateOutputs (const jam::String& output)
+std::pair<jam::Result, jam::Strings> Processor::generateOutputs (const jam::String& output)
 {
     if (const auto validation { Validator::isValid (*model, templateDocument) }; not validation.wasOk())
-        return validation;
+        return { validation, {} };
 
     model->addChains ([this] (const Model::Element& wrapper)
                       { return Items::getNextShapeLine (*model, templateDocument, wrapper); });
@@ -20,8 +20,8 @@ jam::Result Processor::generateOutputs (const jam::String& output)
 
 jam::Result Processor::generate (const jam::String& output, const jam::String& toolchainArgument)
 {
-    if (const auto written { generateOutputs (output) }; not written.wasOk())
-        return written;
+    if (const auto [writtenResult, writtenFiles] { generateOutputs (output) }; not writtenResult.wasOk())
+        return writtenResult;
 
     return run (toolchainArgument);
 }
@@ -91,25 +91,25 @@ jam::File Processor::getNearestStyleFile (const jam::File& directory)
     }
 }
 
-jam::Result Processor::format (const jam::MarkdownWriter& formatter)
+std::pair<jam::Result, jam::Strings> Processor::format (const jam::MarkdownWriter& formatter)
 {
     if (const auto result { validator.isValid (*model) }; not result.wasOk())
-        return result;
+        return { result, {} };
 
     if (const auto result { Validator::isFrontmatterFormat (*model) }; not result.wasOk())
-        return result;
+        return { result, {} };
 
     const auto origins (getOrigins());
-    jam::Array<jam::String> formatFailures;
-    formatFailures.resize (origins.size());
+    jam::Array<std::pair<jam::String, jam::String>> writeResults;
+    writeResults.resize (origins.size());
 
     Jobs::run (origins.size(),
-        [this, &origins, &formatFailures, &formatter] (int index)
+        [this, &origins, &writeResults, &formatter] (int index)
         {
-            formatFailures.at (index) = writeOriginIfChanged (origins.at (index), formatter);
+            writeResults.at (index) = writeOriginIfChanged (origins.at (index), formatter);
         });
 
-    return getWriteResult (formatFailures);
+    return getWriteResult (writeResults);
 }
 
 std::pair<jam::Result, jam::String> Processor::getText (const jam::MarkdownWriter& formatter) const
@@ -123,7 +123,7 @@ std::pair<jam::Result, jam::String> Processor::getText (const jam::MarkdownWrite
     return { jam::Result::ok(), formatter.getText (*model, model->getManifestOrigin()) };
 }
 
-std::pair<jam::Result, jam::String> Processor::getText (const JsonWriter& tablesWriter, const jam::String& file) const
+std::pair<jam::Result, jam::String> Processor::getText (const JsonWriter& tablesWriter, const jam::String& file, const JsonWriter::Filter& filter) const
 {
     if (const auto result { validator.isValid (*model) }; not result.wasOk())
         return { result, {} };
@@ -131,7 +131,7 @@ std::pair<jam::Result, jam::String> Processor::getText (const JsonWriter& tables
     if (const auto result { Validator::isValid (*model) }; not result.wasOk())
         return { result, {} };
 
-    return { jam::Result::ok(), tablesWriter.getText (*model, model->getManifestOrigin(), file) };
+    return { jam::Result::ok(), tablesWriter.getText (*model, model->getManifestOrigin(), file, filter) };
 }
 
 jam::Result Processor::run (const jam::String& toolchainArgument)
@@ -163,7 +163,7 @@ jam::Strings Processor::getOrigins() const
     return origins;
 }
 
-jam::String Processor::writeOriginIfChanged (const jam::String& origin, const jam::MarkdownWriter& formatter) const
+std::pair<jam::String, jam::String> Processor::writeOriginIfChanged (const jam::String& origin, const jam::MarkdownWriter& formatter) const
 {
     static const auto newlineText { jam::String::charToString (Chars::newline) };
 
@@ -171,25 +171,34 @@ jam::String Processor::writeOriginIfChanged (const jam::String& origin, const ja
     const jam::String current { file.loadFileAsString() };
 
     if (const auto canonical { formatter.getText (*model, origin) }; canonical.compare (current) != 0)
+    {
         if (file.replaceWithText (canonical, newlineText).failed())
-            return file.getFullPathName();
+            return { file.getFullPathName(), {} };
 
-    return {};
+        return { {}, file.getFullPathName() };
+    }
+
+    return { {}, {} };
 }
 
-jam::Result Processor::getWriteResult (const jam::Array<jam::String>& formatFailures) const
+std::pair<jam::Result, jam::Strings> Processor::getWriteResult (const jam::Array<std::pair<jam::String, jam::String>>& writeResults) const
 {
     static const auto newlineText { jam::String::charToString (Chars::newline) };
 
     jam::Strings failures;
+    jam::Strings writtenFiles;
 
-    for (const auto& failedFile : formatFailures)
+    for (const auto& [failedFile, writtenFile] : writeResults)
+    {
         if (failedFile.isNotEmpty())
             failures.add (failedFile + Id::diagnosticSeparator + text::Diagnostics::failOutputWrite);
 
+        if (writtenFile.isNotEmpty())
+            writtenFiles.add (writtenFile);
+    }
+
     if (failures.size() > 0)
-        return jam::Result::fail (failures.joinIntoString (newlineText, 0, -1));
+        return { jam::Result::fail (failures.joinIntoString (newlineText, 0, -1)), {} };
 
-    return jam::Result::ok();
+    return { jam::Result::ok(), std::move (writtenFiles) };
 }
-

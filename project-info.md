@@ -83,24 +83,25 @@ Every field is a complete literal; nothing downstream derives, concatenates, or 
 
 ## modules
 
-| root         | name                  | dependencies                                                                                              | description                                                                                      |
-| ------------ | --------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| @module-path | jam_core              | Threads::Threads                                                                                          | JAM Core                                                                                         |
-| @module-path | jam_events            | jam_core                                                                                                  | Clean-room MessageManager, Timer, MessageUpdater, ChangeBroadcaster, and IPC                     |
-| @module-path | jam_document          | jam_core                                                                                                  | Universal line break and reflow (UAX #14)                                                        |
-| @module-path | jam_markdown          | jam_core jam_document jam_web                                                                             | Clean-room native CommonMark + GFM markdown parsing and rendering                                |
-| @module-path | jam_graphics          | jam_core jam_data_structures jam_events jam_style                                                         | Graphics utilities, blur, shadows, colours, fonts, mesh                                          |
-| @module-path | jam_data_structures   | jam_core jam_events                                                                                       | Properties tree, lock-free Parameters, and the Model over both                                   |
-| @module-path | jam_web               | jam_core                                                                                                  | HTML authored-subset and CSS Syntax Level 3 subset tokenizers and parsers                        |
-| @module-path | jam_style             | jam_core                                                                                                  | JAM Style — colour, font, icon and metric ids                                                    |
-| @module-path | jam_gui_basics        | jam_core jam_events jam_graphics jam_data_structures jam_style jam_document                               | GUI foundation — Component, Window, widgets and style                                            |
-| @module-path | jam_mermaid_diagram   | jam_core jam_document jam_web                                                                             | Clean-room native mermaid diagram parsing over jam::Document producing the semantic Element tree |
-| @module-path | jam_markdown_graphics | jam_core jam_document jam_graphics jam_gui_basics jam_markdown jam_mermaid_diagram jam_style jam_terminal | Markdown and mermaid materialisation, layout and view component                                  |
-| @module-path | jam_syntax_tree       | jam_core                                                                                                  | Module header aggregating all jam_syntax_tree submodule includes.                                |
-| @module-path | jam_terminal          | jam_core jam_events jam_data_structures                                                                   | VT read-side engine, TTY, protocol vocabulary, keyboard encoding                                 |
-| @module-path | jam_tui               | jam_core jam_events jam_graphics jam_style jam_markdown jam_markdown_graphics jam_gui_basics jam_terminal | Terminal user interface components, painted through the terminal graphics context                |
-| @module-path | jam_audio_basics      | jam_core                                                                                                  | Clean-room audio buffers, MIDI, decibels, and load measurement                                   |
-| @module-path | jam_audio_devices     | jam_core jam_events jam_data_structures jam_audio_basics                                                  | JAM Audio Device Abstractions                                                                    |
+| root         | name                       | dependencies                                                                                              | description                                                                                      |
+| ------------ | -------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| @module-path | jam_core                   | Threads::Threads                                                                                          | JAM Core                                                                                         |
+| @module-path | jam_events                 | jam_core                                                                                                  | Clean-room MessageManager, Timer, MessageUpdater, ChangeBroadcaster, and IPC                     |
+| @module-path | jam_document               | jam_core                                                                                                  | Universal line break and reflow (UAX #14)                                                        |
+| @module-path | jam_markdown               | jam_core jam_document jam_web                                                                             | Clean-room native CommonMark + GFM markdown parsing and rendering                                |
+| @module-path | jam_graphics               | jam_core jam_data_structures jam_events jam_style                                                         | Graphics utilities, blur, shadows, colours, fonts, mesh                                          |
+| @module-path | jam_data_structures        | jam_core jam_events                                                                                       | Properties tree, lock-free Parameters, and the Model over both                                   |
+| @module-path | jam_web                    | jam_core                                                                                                  | HTML authored-subset and CSS Syntax Level 3 subset tokenizers and parsers                        |
+| @module-path | jam_style                  | jam_core                                                                                                  | JAM Style — colour, font, icon and metric ids                                                    |
+| @module-path | jam_gui_basics             | jam_core jam_events jam_graphics jam_data_structures jam_style jam_document                               | GUI foundation — Component, Window, widgets and style                                            |
+| @module-path | jam_mermaid_diagram        | jam_core jam_document jam_web                                                                             | Clean-room native mermaid diagram parsing over jam::Document producing the semantic Element tree |
+| @module-path | jam_markdown_graphics      | jam_core jam_document jam_graphics jam_gui_basics jam_markdown jam_mermaid_diagram jam_style jam_terminal | Markdown and mermaid materialisation, layout and view component                                  |
+| @module-path | jam_syntax_tree            | jam_core                                                                                                  | Module header aggregating all jam_syntax_tree submodule includes.                                |
+| @module-path | jam_terminal               | jam_core jam_events jam_data_structures                                                                   | VT read-side engine, TTY, protocol vocabulary, keyboard encoding                                 |
+| @module-path | jam_tui                    | jam_core jam_events jam_graphics jam_style jam_markdown jam_markdown_graphics jam_gui_basics jam_terminal | Terminal user interface components, painted through the terminal graphics context                |
+| @module-path | jam_audio_basics           | jam_core                                                                                                  | Clean-room audio buffers, MIDI, decibels, and load measurement                                   |
+| @module-path | jam_audio_devices          | jam_core jam_events jam_data_structures jam_audio_basics                                                  | JAM Audio Device Abstractions                                                                    |
+| @module-path | jam_model_context_protocol | jam_core jam_events jam_data_structures jam_terminal                                                      | JSON-RPC 2.0 Model Context Protocol stdio server                                                 |
 
 ## source glob
 
@@ -154,6 +155,7 @@ Every field is a complete literal; nothing downstream derives, concatenates, or 
 | theme      | Source/theme.md                 | Default theme header, embedded as BinaryData       |
 | parameters | Source/parameters.md            | TUI model parameter schema, embedded as BinaryData |
 | scrollbar  | Source/resources/scrollbar.svg  | Default flex scrollbar, embedded as BinaryData     |
+| tools      | Source/tools.json               | MCP tool manifest, embedded as BinaryData          |
 
 ## help binary
 

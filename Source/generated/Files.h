@@ -37,6 +37,7 @@ extern const jam::Identifier standardInput;      ///< Stdin file name in a diagn
 extern const jam::Identifier parameters;         ///< TUI model parameter schema file name.
 extern const jam::Identifier settings;           ///< TUI keybinding config file name.
 extern const jam::Identifier modulesInfo;        ///< Sync root info file name.
+extern const jam::Identifier castTools;          ///< MCP tool manifest resource file name.
 
 /**______________________________END OF NAMESPACE______________________________*/
 }// namespace files

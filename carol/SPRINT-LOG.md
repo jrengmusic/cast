@@ -111,6 +111,46 @@
 
 ## SPRINT HISTORY
 
+## Sprint 25: `cast --mcp` Stdio MCP Server, `--generate` Parity, Filtered `--tables`, Audit, Conformance & Doxygen Pass ✅
+
+**Date:** 2027-01-01
+**Duration:** one session
+
+### Agents Participated
+- CONDUCTOR: ran pre- and post-audit conformance suites (`cast_test.exe`), coordinated 3 `@Auditor` slices, triaged and applied all 7 confirmed audit fixes, deleted `PLAN-mcp.md`, executed the post-audit Doxygen pass across all 4 modified headers with zero Doxygen warnings/errors, rebuilt Release via `cast`, logged Sprint 25, and committed and pushed.
+- Auditor (3 slices): audited `JsonWriter`, `Processor`, `Writer`, `CastAppProcessor`, `main`, `ToolServer`, and `tools.json` against `SPEC.md` and `CODING.md`.
+
+### Files Modified (24 total, plus this log)
+- `RFC-mcp.md` — specification for `cast --mcp`, `--generate`, and filtered `--tables`.
+- `Source/ToolServer.h`, `Source/ToolServer.cpp`, `Source/tools.json` — stdio MCP server exposing `tables`, `generate`, and `build` tools, worker-pool dispatch, subprocess streaming, argument validation, teardown safety, and full Doxygen coverage.
+- `Source/JsonWriter.h`, `Source/JsonWriter.cpp` — `JsonWriter::Filter` (`table`, `column`, `value`, `match`, `columns`, `limit`) for filtered `--tables` and MCP `tables`, plus Doxygen coverage.
+- `Source/Processor.h`, `Source/Processor.cpp` — `generateOutputs()`, modified-path reporting from `format()`, filtered `getText()`, and Doxygen coverage.
+- `Source/Writer.h`, `Source/Writer.cpp` — write-if-changed path tracking across whole-file and region outputs, and Doxygen coverage.
+- `Source/CastAppProcessor.cpp` — cancellation-safe `preparedProjectName` assignment in `prepareManifest()`.
+- `Source/main.cpp` — `--mcp`, `--generate`, and filtered `--tables` CLI routing.
+- `cast/files.md`, `cast/identifiers.md`, `cast/text.md`, `project-info.md`, `Source/generated/*`, `CMakeLists.txt`, `test/CMakeLists.txt`, `SPEC.md`, `AGENTS.md` (renamed from `CLAUDE.md`) — cast manifest declarations, regenerated sources, build configuration, and spec updates.
+
+### Alignment Check
+- [x] BLESSED principles followed
+- [x] NAMES.md adhered
+- [x] MANIFESTO.md principles applied
+
+### Problems Solved
+- **Conformance (`cast_test.exe`).** Pre-audit (269s) and post-audit (155s) runs both passed 63 of 90 cases byte-identically against macOS baselines (+7 over Sprint 24's 56 of 90 Windows baseline, zero regressions). Remaining 27 mismatches are Windows/environment-only (2 macOS-only DMG, 2 Windows symlink/chmod, 23 sibling-repo `live-*` / `lane-debug`).
+- **Audit fixes (7 confirmed findings).** Bound `columnName` once in `JsonWriter::appendTable`; guarded `preparedProjectName` behind the cancellation check in `CastAppProcessor::prepareManifest`; added blank line after `runToolServer` return in `main.cpp`; added `jobStopTimeoutMs` pool-job teardown and `cancelPendingUpdate()` in `ToolServer`; added `isValidToolchainArgument()` rejecting leading `-` and reserved CLI flags; applied `.getLinkedTarget()` to `manifestFile` in `runBuildTool()`; guarded `Sync::run()` with `not shouldExit()` in `GenerateJob::runJob()`; renamed `newlinePos` to `newlinePosition`.
+- **Doxygen pass.** Documented all classes, nested structs, methods, parameters, and members in `Source/JsonWriter.h`, `Source/Processor.h`, `Source/Writer.h`, and `Source/ToolServer.h`; verified with `/ucrt64/bin/doxygen` (`EXTRACT_PRIVATE=YES`, `WARN_IF_UNDOCUMENTED=YES`, `WARN_NO_PARAMDOC=YES`, `WARN_AS_ERROR=YES`) with 0 warnings and 0 errors.
+
+### State for Continuation
+- Release build (`cast cast/spell.md --no-sign`) builds clean on Windows with 0 warnings and 0 errors.
+- `Source/HELP.md` intentionally left unchanged to preserve `cli-help` byte-identical conformance against the macOS baseline.
+
+### Debts Paid
+- None
+
+### Debts Deferred
+- None
+
+---
 ## Sprint 24: Windows Build, Bootstrap Self-Build, Conformance, Audit and Doxygen Pass ✅
 
 **Date:** 2026-12-28

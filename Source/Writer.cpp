@@ -11,20 +11,28 @@ jam::String Writer::getText (const jam::Document& document) const
     return document.getRoot()->getAllSubText();
 }
 
-jam::Result Writer::toFile (const jam::File& outputPath) const
+std::pair<jam::Result, jam::Strings> Writer::toFile (const jam::File& outputPath) const
 {
     static const auto newlineText { jam::String::charToString (Chars::newline) };
 
     jam::Strings failures;
+    jam::Strings writtenFiles;
     const auto tables (model.getTables());
 
     for (auto* table : tables)
+    {
         if (model.isOutputTable (*table))
-            failures.addArray (toFile (*table, outputPath), 0, -1);
+        {
+            const auto [tableFailures, tableWritten] { toFile (*table, outputPath) };
+            failures.addArray (tableFailures, 0, -1);
+            writtenFiles.addArray (tableWritten, 0, -1);
+        }
+    }
 
     if (failures.size() > 0)
-        return jam::Result::fail (failures.joinIntoString (newlineText, 0, -1));
-    return jam::Result::ok();
+        return { jam::Result::fail (failures.joinIntoString (newlineText, 0, -1)), {} };
+
+    return { jam::Result::ok(), std::move (writtenFiles) };
 }
 
 jam::Array<int> Writer::getGroupStarts (const jam::Array<const Model::Element*>& rows) const
@@ -63,7 +71,7 @@ jam::Array<jam::File> Writer::getOutputFiles (const jam::File& outputPath,
     return outputFiles;
 }
 
-jam::String Writer::toFile (const jam::Array<const Model::Element*>& rows,
+std::pair<jam::String, jam::String> Writer::toFile (const jam::Array<const Model::Element*>& rows,
     const jam::Array<const Model::Element*>& tables, const jam::Array<int>& groupStarts,
     const jam::Array<jam::File>& outputFiles, int index) const
 {
@@ -111,9 +119,15 @@ jam::String Writer::toFile (const jam::Array<const Model::Element*>& rows,
     const auto current (outputFile.loadFileAsString());
     const auto canonical { getBody (getText (rendered), banner) };
 
-    return canonical.compare (current) != 0 and not toFile (canonical, outputFile)
-               ? outputFile.getFullPathName() + Id::diagnosticSeparator + text::Diagnostics::failOutputWrite
-               : jam::String {};
+    if (canonical.compare (current) != 0)
+    {
+        if (toFile (canonical, outputFile))
+            return { {}, outputFile.getFullPathName() };
+
+        return { outputFile.getFullPathName() + Id::diagnosticSeparator + text::Diagnostics::failOutputWrite, {} };
+    }
+
+    return { {}, {} };
 }
 
 int Writer::getRunEnd (const jam::Array<const Model::Element*>& rows, int runStart, int groupEnd,
@@ -146,7 +160,7 @@ jam::Strings Writer::getSplicedLines (const jam::Strings& lines, const jam::Arra
     return Transforms::getSplicedLines (lines, beginLine, endLine, renderedLines, 0, renderedLines.size());
 }
 
-jam::String Writer::toRegionFile (const jam::Array<const Model::Element*>& rows,
+std::pair<jam::String, jam::String> Writer::toRegionFile (const jam::Array<const Model::Element*>& rows,
     const jam::Array<const Model::Element*>& tables, int start, int groupEnd,
     const jam::File& outputFile, const jam::String& extension) const
 {
@@ -167,33 +181,43 @@ jam::String Writer::toRegionFile (const jam::Array<const Model::Element*>& rows,
 
     const auto canonical { Transforms::getJoinedText (lines, current) };
 
-    return canonical.compare (current) != 0
-               and outputFile.replaceWithText (canonical, newlineText).failed()
-               ? outputFile.getFullPathName() + Id::diagnosticSeparator
-                     + text::Diagnostics::failOutputWrite
-               : jam::String {};
+    if (canonical.compare (current) != 0)
+    {
+        if (outputFile.replaceWithText (canonical, newlineText).failed())
+            return { outputFile.getFullPathName() + Id::diagnosticSeparator + text::Diagnostics::failOutputWrite, {} };
+
+        return { {}, outputFile.getFullPathName() };
+    }
+
+    return { {}, {} };
 }
 
-jam::Strings Writer::toFile (const Model::Element& table, const jam::File& outputPath) const
+std::pair<jam::Strings, jam::Strings> Writer::toFile (const Model::Element& table, const jam::File& outputPath) const
 {
     jam::Strings failures;
+    jam::Strings writtenFiles;
     const auto tables (model.getTables());
     const auto rows (model.getTableRows (table));
     const auto groupStarts (getGroupStarts (rows));
     const auto outputFiles (getOutputFiles (outputPath, rows, groupStarts));
 
-    jam::Array<jam::String> tableFailures;
-    tableFailures.resize (groupStarts.size());
+    jam::Array<std::pair<jam::String, jam::String>> groupResults;
+    groupResults.resize (groupStarts.size());
 
     Jobs::run (groupStarts.size(),
-        [this, &rows, &groupStarts, &tables, &tableFailures, &outputFiles] (int index)
-        { tableFailures.at (index) = toFile (rows, tables, groupStarts, outputFiles, index); });
+        [this, &rows, &groupStarts, &tables, &groupResults, &outputFiles] (int index)
+        { groupResults.at (index) = toFile (rows, tables, groupStarts, outputFiles, index); });
 
-    for (const auto& failedFile : tableFailures)
+    for (const auto& [failedFile, writtenFile] : groupResults)
+    {
         if (failedFile.isNotEmpty())
             failures.add (failedFile);
 
-    return failures;
+        if (writtenFile.isNotEmpty())
+            writtenFiles.add (writtenFile);
+    }
+
+    return { std::move (failures), std::move (writtenFiles) };
 }
 
 jam::String Writer::getRowJoin (const Model::Element& firstRow) const
