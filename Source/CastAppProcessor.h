@@ -1,6 +1,6 @@
 /**
  * @file CastAppProcessor.h
- * @brief `jam::TerminalAppProcessor` orchestrating manifest formatting, codegen, and PTY toolchain runs.
+ * @brief `jam::TerminalAppProcessor` orchestrating asynchronous codegen and PTY toolchain execution.
  */
 
 #pragma once
@@ -11,9 +11,27 @@
 
 /**
  * @class CastAppProcessor
- * @brief Runs CAST manifest preparation on a single-thread `jam::ThreadPool`, executes matched
- *        `## toolchain` rows sequentially inside `jam::RunProcessor`, tracks `[n/N]` build progress
- *        and diagnostic counts, and auto-exits on clean success or holds open on warnings/errors.
+ * @brief Orchestrates manifest preparation on a worker thread and sequential `## toolchain` PTY runs for the TUI.
+ *
+ * Exists so the terminal UI stays responsive while `Processor` parses, formats, and writes manifest
+ * outputs, and while external build tools (`cmake`, `ninja`, `makensis`) stream output and Ninja
+ * `[n/N]` progress. Manifest preparation runs on a single-thread `jam::ThreadPool` and hands its
+ * result back to the message thread through `jam::AsyncUpdater`. Toolchain rows then execute one at
+ * a time inside `jam::RunProcessor`, updating `CastModel` atomic parameters for live progress and
+ * final warning/error counts. When `closeWhenFinished` is enabled and a run finishes with exit code
+ * `0`, zero warnings, and zero errors, the processor exits automatically; otherwise it holds the
+ * console open for inspection, cancellation, or rerun.
+ *
+ * Constructed exclusively by `CastApplication::createProcessor()` on the message thread. For
+ * headless CLI builds use `Processor` + `Toolchain`, and for stdio JSON-RPC builds use `ToolServer`.
+ *
+ * @code{.cpp}
+ * auto processor { std::make_unique<CastAppProcessor> (manifestFile, false, jam::String {}, jam::String {}, 0) };
+ * processor->prepare();
+ * auto rootView { processor->createView() };
+ * @endcode
+ *
+ * @see CastApplication, CastModel, CastView, Processor
  */
 class CastAppProcessor
     : public jam::TerminalAppProcessor
@@ -22,12 +40,13 @@ class CastAppProcessor
 {
 public:
     /**
-     * @brief Constructs the processor for one manifest invocation.
-     * @param documentFileToUse       Manifest file path.
+     * @brief Constructs the TUI processor for one manifest run and registers `quit`, `cancel`, and `rerun` commands.
+     *
+     * @param documentFileToUse       Validated manifest file to format, generate, and build.
      * @param shouldSkipFormatToUse   True when `--no-format` skips `Processor::format()`.
-     * @param outputDirectoryToUse    Output directory override, or empty for the manifest directory.
-     * @param toolchainArgumentToUse  Selected `--<arg>` toolchain group, or empty for default rows.
-     * @param lineWrapToUse           Explicit `--line-wrap` width, or `<= 0` to inherit from `.cast-format`.
+     * @param outputDirectoryToUse    Output directory override, or empty for the manifest parent directory.
+     * @param toolchainArgumentToUse  Selected `## toolchain` group name, or empty for default rows.
+     * @param lineWrapToUse           Positive `--line-wrap` override, or `0` or negative to inherit `.cast-format`.
      */
     CastAppProcessor (const jam::File& documentFileToUse,
                       bool shouldSkipFormatToUse,
@@ -35,151 +54,188 @@ public:
                       const jam::String& toolchainArgumentToUse,
                       int lineWrapToUse);
 
-    /** @brief Stops background jobs and releases terminal resources. */
+    /** @brief Cancels in-flight jobs, closes the PTY runner, and detaches model listeners via `releaseResources()`. */
     ~CastAppProcessor() override;
 
-    /** @brief Loads `~/.config/cast/` overlays, seeds initial header/footer state, and starts `console`. */
+    /**
+     * @brief Loads `~/.config/cast/` user overlays, seeds header/footer properties, and prepares `jam::RunProcessor`.
+     *
+     * Must run on the message thread before the window becomes visible. The first build starts once
+     * the PTY reports a valid terminal `winsize` in `propertyChanged()`.
+     */
     void prepare() override;
 
-    /** @brief Joins worker jobs, detaches listeners, and closes `console`. */
+    /**
+     * @brief Signals cancellation, drains the worker pool, detaches listeners, and closes `console`.
+     *
+     * Safe to call on teardown before destruction so background threads cannot touch destroyed members.
+     */
     void releaseResources() override;
 
-    /** @brief Returns the owned `CastModel`. */
+    /**
+     * @brief Provides the shared `CastModel` state container to `jam::TerminalApp` and `CastView`.
+     *
+     * @return Reference to the owned `CastModel` instance, valid for the lifetime of this processor.
+     */
     jam::Model& getModel() noexcept override;
 
-    /** @brief Creates the root `CastView`. */
+    /**
+     * @brief Materializes the stateless root `CastView` bound to this processor and its console streams.
+     *
+     * @return Newly allocated `CastView` transferred to the `jam::TerminalWindow` host.
+     */
     std::unique_ptr<jam::Component> createView() override;
 
-    /** @brief Closes active PTY sessions, publishes `Id::exitCode`, and requests application exit. */
+    /**
+     * @brief Closes any active PTY child, records `Id::exitCode` on `jam::ApplicationBase`, and quits the loop.
+     */
     void systemRequestedQuit() override;
 
-    /** @brief Returns `console.userInterfaceGetters` for `jam::ConsoleView`. */
+    /**
+     * @brief Exposes read-side terminal getters from `console` so `CastView` can wire `jam::ConsoleView`.
+     *
+     * @return Reference to `console.userInterfaceGetters`, valid for the lifetime of this processor.
+     */
     jam::TerminalProcessor::Getters& getConsoleGetters() noexcept;
 
-    /** @brief Returns `console.chainEvents` for `jam::ConsoleView`. */
+    /**
+     * @brief Exposes console chain events so `jam::ConsoleView` receives scroll, repaint, and selection callbacks.
+     *
+     * @return Reference to `console.chainEvents`, valid for the lifetime of this processor.
+     */
     jam::Registry::Events& getConsoleEvents() noexcept;
 
-    /** @brief Reloads `~/.config/cast/` keybindings and theme overlays into `CastModel`. */
+    /**
+     * @brief Re-reads `~/.config/cast/settings.md` and `theme.md` onto `CastModel` when `CastView` detects an edit.
+     */
     void reloadConfig();
 
     /**
-     * @brief Reports whether @p commandId is currently active.
-     * @param commandId  Key of `map::CommandId`.
-     * @return True when the command can be performed in the current run state.
+     * @brief Reports whether @p commandId is currently enabled in the TUI command manager.
+     *
+     * `rerun` is active only when `Id::isRunning` is `0`; `quit` and `cancel` remain active in all states.
+     *
+     * @param commandId Command identifier from `map::CommandId`.
+     * @return True when @p commandId is registered and permitted in the current run state.
      */
     bool isCommandActive (jam::CommandID commandId) const;
 
     /**
-     * @brief Executes @p commandId when registered.
-     * @param commandId  Key of `map::CommandId`.
+     * @brief Dispatches @p commandId through `commands` on the message thread.
+     *
+     * @param commandId Command identifier from `map::CommandId` (`quit`, `cancel`, or `rerun`).
      */
     void perform (jam::CommandID commandId);
 
 private:
-    /** @brief Stops queued jobs, resets the console, pending rows and run counters, and queues `prepareManifest()` on `pool`. */
+    /** @brief Cancels any prior job, resets console history and diagnostic counters, and queues `prepareManifest()` on `pool`. */
     void startRun();
 
     /**
-     * @brief Formats and generates the manifest on the worker thread, then collects its matched `## toolchain` rows.
+     * @brief Worker-thread job that formats origin tables, writes generated files, and collects matched `## toolchain` rows.
      *
-     * Publishes `preparedResult` and triggers an async update, unless the run was cancelled.
+     * Stores `preparedResult` and `preparedProjectName` before setting `isPrepared` with release
+     * ordering and triggering `AsyncUpdater`, unless `isCancelled` was raised.
      */
     void prepareManifest();
 
-    /** @brief Shows the project name in the header; prints the preparation failure, or starts the first toolchain row. */
+    /** @brief Publishes the prepared project title on the message thread and either prints a fatal diagnostic or starts row 0. */
     void startToolchain();
 
-    /** @brief Runs the first pending toolchain row in `console`, or finishes the run when no row is pending. */
+    /** @brief Pops and launches the next pending `## toolchain` command in `console`, or calls `finishRun()` when empty. */
     void runNextRow();
 
-    /** @brief Closes the exited row, records its exit code and status, drops the remaining rows on failure, and runs the next row. */
+    /** @brief Reaps the exited PTY child, marks its command header succeeded or failed, aborts remaining rows on non-zero exit, and advances. */
     void advanceToolchain();
 
-    /** @brief Counts the warnings and errors that the run wrote to the console, publishes them, and presents the result. */
+    /** @brief Scans console lines since `runStartLine` for compiler/linker warnings and errors, updates `CastModel`, and presents completion. */
     void finishRun();
 
     /**
-     * @brief Quits when `Id::closeWhenFinished` is set and the run is clean; otherwise prints the done or failed line.
-     * @param exitCode       Exit code of the last toolchain row.
-     * @param totalWarnings  Warnings counted in the run output.
-     * @param totalErrors    Errors counted in the run output.
+     * @brief Auto-closes the window on clean success when `Id::closeWhenFinished` is active, or appends the completion banner.
+     *
+     * @param exitCode      Exit status of the last executed toolchain row (`0` on success).
+     * @param totalWarnings Total warning diagnostics counted across console output lines of this run.
+     * @param totalErrors   Total error diagnostics counted across console output lines of this run.
      */
     void presentFinishResult (int exitCode, int32_t totalWarnings, int32_t totalErrors);
 
-    /** @brief Stops the worker job and the running row, prints the aborted line, and publishes a failed result. */
+    /** @brief Cancels worker preparation, terminates any active PTY child, records an aborted error state, and refreshes labels. */
     void cancelRun();
 
-    /** @brief Publishes the status text (working directory and diagnostic counts) and the footer text for the run state. */
+    /** @brief Formats the working directory, diagnostic summary, and keybinding hint into `Id::status` and `Id::footer`. */
     void setHeaderAndFooter();
 
-    /** @brief Adds the quit, cancel and rerun actions to `commands`. */
+    /** @brief Populates `commands` with `quit`, `cancel` (abort while running, quit while idle), and `rerun` actions. */
     void registerCommands();
 
-    /** @brief Starts the first run on the first update; starts the toolchain on each later update once preparation is done. */
+    /** @brief Message-thread callback starting the initial run after terminal sizing or transitioning from worker preparation to toolchain PTYs. */
     void handleAsyncUpdate() override;
 
     /**
-     * @brief Advances the toolchain when a console shell exits; triggers the first run when the console has a valid size.
-     * @param tree      Changed properties tree.
-     * @param property  Changed property.
+     * @brief Reacts to `console` subtree property notifications for PTY shell exits and initial terminal `winsize`.
+     *
+     * @param tree     Modified `jam::Properties` subtree.
+     * @param property Identifier of the changed property (`Id::numShellExits` or `Id::winsize`).
      */
     void propertyChanged (jam::Properties& tree, const jam::Identifier& property) override;
 
     /**
-     * @brief Returns the full path of @p directory, with the home directory replaced by `text::Tokens::homePrefix`.
-     * @param directory  Directory to show.
-     * @return Path text for the status line.
+     * @brief Formats @p directory for the top-right status label, substituting `~` for the user home prefix.
+     *
+     * @param directory Directory whose full path is displayed.
+     * @return Display path string with `~` home abbreviation when applicable.
      */
     static jam::String getDisplayPath (const jam::File& directory);
 
-    /** @brief One worker thread: manifest preparation runs one at a time. */
+    /** @brief Single worker thread capacity serializing manifest preparation runs. */
     static constexpr int numWorkerThreads { 1 };
-    /** @brief Time to wait for the worker job to stop, in milliseconds. */
+    /** @brief Millisecond timeout when joining an active `prepareManifest()` job during cancellation or shutdown. */
     static constexpr int jobStopTimeoutMs { 2000 };
-    /** @brief `Id::progress` value when no row reports progress. */
+    /** @brief Sentinel stored in `Id::progress` when no `[n/N]` progress bar should be drawn. */
     static constexpr float noProgress { -1.0f };
 
-    /** @brief Manifest file. */
+    /** @brief Manifest file under execution. */
     const jam::File documentFile;
     /** @brief True when `--no-format` skips `Processor::format()`. */
     const bool shouldSkipFormat;
-    /** @brief Output directory override, or empty for the manifest directory. */
+    /** @brief Output directory override, or empty for the manifest parent directory. */
     const jam::String outputDirectory;
-    /** @brief Selected toolchain argument, or empty for the default rows. */
+    /** @brief Selected `--<arg>` toolchain group, or empty for default rows. */
     const jam::String toolchainArgument;
-    /** @brief Explicit `--line-wrap` width, or `<= 0` to use `.cast-format`. */
+    /** @brief Positive `--line-wrap` width override, or `0` or negative to inherit `.cast-format`. */
     const int lineWrap;
-    /** @brief Properties type of the cast run state. */
+    /** @brief Root `Properties` type identifier for `cast` run parameters. */
     const jam::Identifier castTag { jam::Identifier::toType (Id::cast) };
-    /** @brief Properties type of the console state. */
+    /** @brief Child `Properties` type identifier for `console` PTY state. */
     const jam::Identifier consoleTag { jam::Identifier::toType (Id::console) };
-    /** @brief Model of the run state, configuration and console. */
+    /** @brief Shared `CastModel` owning all TUI parameters, console state, and user config trees. */
     jam::SharedInstance<CastModel> model { std::in_place };
-    /** @brief Runs each toolchain row in a PTY and keeps the console history. */
+    /** @brief PTY command runner streaming child output into `console` history. */
     jam::RunProcessor console { *model, Id::console };
-    /** @brief Worker pool that runs `prepareManifest()`. */
+    /** @brief Single-thread worker pool running `prepareManifest()` off the message thread. */
     jam::ThreadPool pool { numWorkerThreads };
-    /** @brief Result of the last preparation, read by `startToolchain()`. */
+    /** @brief Result written by `prepareManifest()` and consumed by `startToolchain()` after `isPrepared` acquire. */
     jam::Result preparedResult { jam::Result::ok() };
-    /** @brief Project name of the prepared manifest. */
+    /** @brief Project name extracted during `prepareManifest()` for the pane top-left title. */
     jam::String preparedProjectName;
-    /** @brief Commands of the toolchain rows that have not run. */
+    /** @brief Queued executable names for remaining `## toolchain` rows of the current run. */
     jam::Strings pendingPrograms;
-    /** @brief Flags of the toolchain rows that have not run. */
+    /** @brief Queued flag strings paired by index with `pendingPrograms`. */
     jam::Strings pendingFlags;
-    /** @brief Working directories of the toolchain rows that have not run. */
+    /** @brief Queued working directory paths paired by index with `pendingPrograms`. */
     jam::Strings pendingDirectories;
-    /** @brief Console line where the current run starts; `finishRun()` counts diagnostics from it. */
+    /** @brief Starting console line index of the active run for `finishRun()` diagnostic scanning. */
     int64_t runStartLine { 0 };
-    /** @brief Console line of the running row's echo, or `jam::ConsoleView::noCommandLine`. */
+    /** @brief Console line index of the currently running command echo, or `jam::ConsoleView::noCommandLine`. */
     int activeCommandLine { jam::ConsoleView::noCommandLine };
-    /** @brief Set by the worker when `preparedResult` is ready. */
+    /** @brief Release/acquire handoff flag set when `prepareManifest()` finishes populating `preparedResult`. */
     std::atomic<bool> isPrepared { false };
-    /** @brief Tells the worker to discard its result. */
+    /** @brief Cancellation flag telling an in-flight `prepareManifest()` worker to discard its output. */
     std::atomic<bool> isCancelled { false };
-    /** @brief True after the first run starts. */
+    /** @brief Latches true once the initial terminal `winsize` triggers the first `startRun()`. */
     bool hasStarted { false };
-    /** @brief Actions keyed by `map::CommandId`. */
+    /** @brief Fixed-signature dispatch map binding `map::CommandId` ordinals to message-thread handlers. */
     jam::Function::Map<jam::CommandID, jam::Function::pointerCapacity, void ()> commands;
 
     JAM_DECLARE_NON_COPYABLE (CastAppProcessor)

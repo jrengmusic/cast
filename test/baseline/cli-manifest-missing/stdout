@@ -39,6 +39,9 @@
 [0;39;49m     [0;38;2;255;255;255;49m• [0;38;2;255;0;255;48;2;18;18;18mcast --tables a.md b.md[0;38;2;255;255;255;49m — print the tables of each file as JSON; nothing changes (see --[0m
 [0;39;49m     [0;38;2;255;255;255;49mtables)[0m
 [0;39;49m     [0;38;2;255;255;255;49m• [0;38;2;255;0;255;48;2;18;18;18mcast spell.md --no-format[0;38;2;255;255;255;49m or [0;38;2;255;0;255;48;2;18;18;18mcast --no-format spell.md[0;38;2;255;255;255;49m — generate only, no formatting[0m
+[0;39;49m     [0;38;2;255;255;255;49m• [0;38;2;255;0;255;48;2;18;18;18mcast spell.md --generate [<directory> | --no-format] [--line-wrap n][0;38;2;255;255;255;49m — format (unless [0;38;2;255;0;255;48;2;18;18;18m--no-[0m
+[0;39;49m     [0;38;2;255;0;255;48;2;18;18;18mformat[0;38;2;255;255;255;49m) and generate declared outputs, skipping [0;38;2;255;0;255;48;2;18;18;18m## toolchain[0;38;2;255;255;255;49m rows and the interactive terminal[0m
+[0;39;49m     [0;38;2;255;255;255;49mconsole[0m
 [0;39;49m     [0;38;2;255;255;255;49m• [0;38;2;255;0;255;48;2;18;18;18mcast spell.md --<word>[0;38;2;255;255;255;49m — after format and generate, run only the [0;38;2;255;0;255;48;2;18;18;18m## toolchain[0;38;2;255;255;255;49m rows whose[0m
 [0;39;49m     [0;38;2;255;0;255;48;2;18;18;18margument[0;38;2;255;255;255;49m cell equals [0;38;2;255;0;255;48;2;18;18;18mword[0;38;2;255;255;255;49m; the default-flow rows do not run[0m
 [0;39;49m     [0;38;2;255;255;255;49m• [0;38;2;255;0;255;48;2;18;18;18mcast --pack <archive> … <item> [--link=<name>=<target>] …[0;38;2;255;255;255;49m — write one archive, [0;38;2;255;0;255;48;2;18;18;18mzip[0;38;2;255;255;255;49m or [0;38;2;255;0;255;48;2;18;18;18mdmg[0;38;2;255;255;255;49m,[0m
@@ -47,15 +50,17 @@
 [0;39;49m     [0;38;2;255;255;255;49mbytes of the files; no manifest (see binary)[0m
 [0;39;49m     [0;38;2;255;255;255;49m• [0;38;2;255;0;255;48;2;18;18;18mcast --icon <output> <image> …[0;38;2;255;255;255;49m — write one icon file, [0;38;2;255;0;255;48;2;18;18;18micns[0;38;2;255;255;255;49m or [0;38;2;255;0;255;48;2;18;18;18mico[0;38;2;255;255;255;49m, from the images; no[0m
 [0;39;49m     [0;38;2;255;255;255;49mmanifest (see icon)[0m
+[0;39;49m     [0;38;2;255;255;255;49m• [0;38;2;255;0;255;48;2;18;18;18mcast --mcp[0;38;2;255;255;255;49m — start the stateless JSON-RPC 2.0 [0;38;2;255;0;255;48;2;18;18;18mstdio[0;38;2;255;255;255;49m MCP server exposing [0;38;2;255;0;255;48;2;18;18;18mtables[0;38;2;255;255;255;49m, [0;38;2;255;0;255;48;2;18;18;18mgenerate[0;38;2;255;255;255;49m, and[0m
+[0;39;49m     [0;38;2;255;0;255;48;2;18;18;18mbuild[0;38;2;255;255;255;49m; every file or directory argument must be an absolute path[0m
 [0;39;49m     [0;38;2;255;255;255;49m• [0;38;2;255;0;255;48;2;18;18;18mcast --version[0;38;2;255;255;255;49m — the version and the source commit, the same stamp that the generated banners[0m
 [0;39;49m     [0;38;2;255;255;255;49membed[0m
 [0;39;49m     [0;38;2;255;255;255;49m• [0;38;2;255;0;255;48;2;18;18;18mcast --help[0;38;2;255;255;255;49m — this guide[0m
 [0;39;49m     [0;38;2;255;255;255;49m• [0;38;2;255;0;255;48;2;18;18;18m--line-wrap n[0;38;2;255;255;255;49m — a value pair, in any position on the line; it composes with [0;38;2;255;0;255;48;2;18;18;18m--format[0;38;2;255;255;255;49m, [0;38;2;255;0;255;48;2;18;18;18m--no-[0m
-[0;39;49m     [0;38;2;255;0;255;48;2;18;18;18mformat[0;38;2;255;255;255;49m and the manifest argument. It must be a positive integer — any other value is fatal. It[0m
-[0;39;49m     [0;38;2;255;255;255;49moverrides YAML frontmatter [0;38;2;255;0;255;48;2;18;18;18mline-wrap[0;38;2;255;255;255;49m and the style file's [0;38;2;255;0;255;48;2;18;18;18mline-wrap[0;38;2;255;255;255;49m row, and the default is 100.[0m
-[0;39;49m     [0;38;2;255;255;255;49mIt breaks a paragraph at UAX #14 line-break opportunities only: a token wider than the wrap[0m
-[0;39;49m     [0;38;2;255;255;255;49mstands whole on its own line. Grid cells wrap only where YAML frontmatter [0;38;2;255;0;255;48;2;18;18;18mcolumn-widths[0;38;2;255;255;255;49m or the[0m
-[0;39;49m     [0;38;2;255;255;255;49mstyle file's [0;38;2;255;0;255;48;2;18;18;18m## format[0;38;2;255;255;255;49m names a column[0m
+[0;39;49m     [0;38;2;255;0;255;48;2;18;18;18mformat[0;38;2;255;255;255;49m, [0;38;2;255;0;255;48;2;18;18;18m--generate[0;38;2;255;255;255;49m and the manifest argument. It must be a positive integer — any other value is[0m
+[0;39;49m     [0;38;2;255;255;255;49mfatal. It overrides YAML frontmatter [0;38;2;255;0;255;48;2;18;18;18mline-wrap[0;38;2;255;255;255;49m and the style file's [0;38;2;255;0;255;48;2;18;18;18mline-wrap[0;38;2;255;255;255;49m row, and the[0m
+[0;39;49m     [0;38;2;255;255;255;49mdefault is 100. It breaks a paragraph at UAX #14 line-break opportunities only: a token wider[0m
+[0;39;49m     [0;38;2;255;255;255;49mthan the wrap stands whole on its own line. Grid cells wrap only where YAML frontmatter [0;38;2;255;0;255;48;2;18;18;18mcolumn-[0m
+[0;39;49m     [0;38;2;255;0;255;48;2;18;18;18mwidths[0;38;2;255;255;255;49m or the style file's [0;38;2;255;0;255;48;2;18;18;18m## format[0;38;2;255;255;255;49m names a column[0m
 [0m
 [0;39;49m  [0;38;2;255;255;255;49mThe default order is format, then generate, then the default-flow toolchain rows. A manifest run[0m
 [0;39;49m  [0;38;2;255;255;255;49mfinds its style file before it reads anything, with or without [0;38;2;255;0;255;48;2;18;18;18m--no-format[0;38;2;255;255;255;49m (see Style File). [0;38;2;255;0;255;48;2;18;18;18m--[0m

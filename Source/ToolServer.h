@@ -1,3 +1,7 @@
+/**
+ * @file ToolServer.h
+ * @brief Headless `jam::ApplicationBase` hosting the `cast --mcp` stdio JSON-RPC 2.0 server.
+ */
 #pragma once
 #include <jam.h>
 #include "generated/Generated.h"

@@ -21,15 +21,17 @@ Arguments select what runs. They never carry generation rules.
 - `cast --format -i spell.md` — format only, in place: the manifest and each markdown file that its index declares; no generation
 - `cast --tables a.md b.md` — print the tables of each file as JSON; nothing changes (see --tables)
 - `cast spell.md --no-format` or `cast --no-format spell.md` — generate only, no formatting
+- `cast spell.md --generate [<directory> | --no-format] [--line-wrap n]` — format (unless `--no-format`) and generate declared outputs, skipping `## toolchain` rows and the interactive terminal console
 - `cast spell.md --<word>` — after format and generate, run only the `## toolchain`
   rows whose `argument` cell equals `word`; the default-flow rows do not run
 - `cast --pack <archive> … <item> [--link=<name>=<target>] …` — write one archive, `zip` or `dmg`, from the items on the line; no manifest (see pack)
 - `cast --binary <output-dir> … <file> …` — write one C++ header and one C++ source that hold the bytes of the files; no manifest (see binary)
 - `cast --icon <output> <image> …` — write one icon file, `icns` or `ico`, from the images; no manifest (see icon)
+- `cast --mcp` — start the stateless JSON-RPC 2.0 `stdio` MCP server exposing `tables`, `generate`, and `build`; every file or directory argument must be an absolute path
 - `cast --version` — the version and the source commit, the same stamp that the generated banners embed
 - `cast --help` — this guide
 - `--line-wrap n` — a value pair, in any position on the line; it composes with
-  `--format`, `--no-format` and the manifest argument. It must be a positive integer —
+  `--format`, `--no-format`, `--generate` and the manifest argument. It must be a positive integer —
   any other value is fatal. It overrides YAML frontmatter `line-wrap` and the style
   file's `line-wrap` row, and the default is 100. It breaks a paragraph at UAX #14
   line-break opportunities only: a token wider than the wrap stands whole on its own

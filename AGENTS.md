@@ -12,7 +12,7 @@
 
 **Last Sprint:** the first entry of `carol/SPRINT-LOG.md`. This file does not copy it.
 
-**Active Work:** the Windows build is open (`../jam/TODO-jam-clean-room-juce.md`, Windows conformance).
+**Active Work:** None
 
 **Active ODE:** None
 
@@ -26,7 +26,7 @@
 
 | File | Purpose | Key Responsibility |
 |------|---------|-------------------|
-| **main.cpp** | CLI entry point | Lane dispatch: generate, format, tables, `--pack`, `--binary`, `--icon`, `--version`, `--help` |
+| **main.cpp** | CLI entry point | Lane dispatch: generate, `--generate`, format, tables, `--pack`, `--binary`, `--icon`, `--mcp`, `--version`, `--help` |
 | **CastApplication.h** | Application | `jam::ApplicationBase` subclass; runs the command line, or the TUI window when input and output are terminals |
 | **CastAppProcessor.h, CastModel.h, CastView.h, CastStyle.h** | TUI | Processor, model, view and style of the interactive window |
 | **Processor.h** | Orchestrator | Owns Model + TemplateDocument + Writer; `generate()` (validate → write → run `## toolchain` rows), `format()` (canonicalize origin .md files, parallel via Jobs) |
@@ -40,6 +40,7 @@
 | **Transforms.h** | String transforms | Case/escape/comment framing per extension (`map::commentSyntax`) |
 | **Toolchain.h** | Toolchain rows | Runs the `## toolchain` rows as child processes |
 | **JsonWriter.h** | Tables request | Tables of one origin file as JSON text |
+| **ToolServer.h, tools.json** | `--mcp` | Stateless JSON-RPC 2.0 `stdio` MCP server exposing `tables`, `generate`, and `build` |
 | **Pack.h, ZipWriter.h, BinaryWriter.h, AliasWriter.h, PropertyListWriter.h** | `--pack` | `zip` and `dmg` archives; the `.DS_Store` image, its Mac alias record and property list |
 | **BinaryDataWriter.h** | `--binary` | One C++ header and one C++ source that hold the bytes of the input files |
 | **IconWriter.h, IconFileWriter.h** | `--icon` | `icns` and `ico` icon files from square images |
@@ -66,6 +67,16 @@
 | **cmake.cast** | Shared CMakeLists.txt template, wired by cast/spell.md and eve's manifest; also the `gh` fence that writes `gh.cmake` |
 | **installer.cast** | Installer templates: `distribution` → `cast/installer/mac/distribution.xml`, `installer` → `cast/installer/win/installer.nsi`, `[no-banner]release` → `RELEASE.md` |
 | **installer/resources/** | Installer artwork (placeholders): `background.png`, `background-dark.png` (1240×832 px, 144 dpi), `header.bmp` (150×57, 24-bit), `welcome.bmp` (164×314, 24-bit) |
+
+### `test/` — Conformance Suite
+
+| File | Purpose |
+|------|---------|
+| **cases.md** | 90 CLI conformance test rows (`name`, `fixture`, `command`, `stdin`, `exit`) |
+| **cases.ts, lanes.ts** | Case loader, output/archive digest normalizers, pruned live staging, toolchain stubs, and `McpSession` |
+| **run.test.ts, mcp.test.ts** | `bun test` parallel CLI conformance runner and `cast --mcp` session suite |
+| **fixtures/, stdin/, baseline/** | Input trees, stdin payloads, and expected output baselines |
+| **bundle/** | Live bundle manifest fixture |
 
 ### Doxygen
 
